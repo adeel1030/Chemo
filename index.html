@@ -644,6 +644,43 @@ section.block { padding-block: 64px; }
 .boards p { margin: 4px 0 0; font-size: .92rem; color: var(--night-muted); }
 .boards ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 2px; font-size: .92rem; }
 .boards ol button { border: 0; background: none; padding: 0; color: var(--night-fg); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); }
+/* The free test as the first offer: a card at the top of the hero, a pop-up, and the question of the day. */
+.ft-offer { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 560px; margin: 0 0 16px; padding: 10px 12px 10px 10px; border-radius: 18px; border: 2px solid var(--sun); background: linear-gradient(135deg, rgba(255, 209, 64, .22), rgba(255, 209, 64, .08)), var(--night); position: relative; z-index: 1; color: var(--night-fg); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: ftGlow 2.4s ease-in-out infinite; }
+.ft-offer .tag { flex: none; background: var(--sun); color: var(--sun-ink); font-weight: 800; font-size: .78rem; padding: 8px 9px; border-radius: 12px; letter-spacing: .04em; }
+.ft-offer .t { flex: 1; min-width: 0; display: grid; }
+.ft-offer .t b { font-family: var(--font-display); font-size: 1.08rem; line-height: 1.2; }
+.ft-offer .t small { color: var(--night-muted); font-size: .8rem; }
+.ft-offer .go { flex: none; font-weight: 800; color: var(--sun); white-space: nowrap; }
+@keyframes ftGlow { 0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,.25), 0 0 0 0 rgba(255, 209, 64, .0); } 50% { box-shadow: 0 10px 30px rgba(0,0,0,.25), 0 0 0 6px rgba(255, 209, 64, .18); } }
+@media (prefers-reduced-motion: reduce) { .ft-offer { animation: none; } }
+.ft-pop { position: fixed; z-index: 35; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(440px, calc(100% - 24px)); display: flex; gap: 14px; align-items: flex-start; padding: 16px 16px 16px 14px; border-radius: 22px;
+  background: linear-gradient(150deg, var(--night-2), var(--night-3)); color: var(--night-fg); border: 1.5px solid var(--sun); box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: ftUp .45s cubic-bezier(.2, .9, .3, 1.2); }
+.ft-pop b { font-family: var(--font-display); font-size: 1.12rem; display: block; padding-right: 26px; }
+.ft-pop p { margin: 4px 0 10px; font-size: .88rem; color: var(--night-muted); }
+.ft-pop .btn { box-shadow: none; padding: 10px 16px; }
+.ft-pop-art { flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--sun); display: grid; place-items: center; font-size: 1.7rem; transform: rotate(-6deg); }
+.ft-pop-x { position: absolute; right: 8px; top: 6px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); color: inherit; font-size: 1.3rem; cursor: pointer; }
+@keyframes ftUp { from { opacity: 0; transform: translate(-50%, 30px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 700px) { .ft-pop { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+.quick-bar a.hot i { position: relative; }
+.quick-bar a.hot i::after { content: ""; position: absolute; right: -4px; top: -1px; width: 8px; height: 8px; border-radius: 50%; background: #ff5c7a; box-shadow: 0 0 0 2px var(--night); }
+.qotd { margin-top: 16px; border-radius: 22px; padding: 18px; background: var(--surface); border: 1px solid var(--line); }
+.qotd .qh { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: baseline; }
+.qotd .qh b { font-family: var(--font-display); font-size: 1.2rem; }
+.qotd .streak { font-size: .86rem; font-weight: 700; color: var(--sun); }
+.qotd .q { margin-top: 8px; font-weight: 600; line-height: 1.45; }
+.qotd .ch { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+.qotd .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+.qotd .opts button { text-align: left; border: 1px solid var(--line); background: none; color: inherit; border-radius: 14px; padding: 10px 13px; font: inherit; cursor: pointer; }
+.qotd .opts button:hover:not(:disabled) { border-color: var(--sun); }
+.qotd .opts button.ok { background: rgba(61, 220, 132, .2); border-color: #3ddc84; }
+.qotd .opts button.no { background: rgba(255, 122, 147, .18); border-color: #ff7a93; }
+.qotd .opts button:disabled { cursor: default; }
+.qotd .after { margin-top: 10px; font-size: .9rem; }
+.qotd .after .btn { margin-top: 10px; box-shadow: none; }
+.ft-stars { font-size: 1.5rem; letter-spacing: 2px; margin-top: 6px; }
+.ft-weak { margin-top: 14px; display: grid; gap: 6px; }
+.ft-weak button { text-align: left; border: 1px dashed rgba(255,255,255,.35); background: none; color: #fff; border-radius: 12px; padding: 9px 12px; font: inherit; font-size: .88rem; cursor: pointer; }
 /* The free test band and its dialog. */
 .ft-band { display: flex; gap: 22px; align-items: center; border-radius: 26px; padding: 24px; background: linear-gradient(135deg, var(--night-2), var(--night-3)); border: 1px solid rgba(255,255,255,.12); }
 .ft-art { flex: none; width: 110px; height: 110px; border-radius: 28px; background: var(--sun); color: var(--sun-ink); display: grid; place-items: center; font-size: 3rem; position: relative; transform: rotate(-6deg); box-shadow: 0 16px 34px rgba(0,0,0,.3); }
@@ -1126,6 +1163,7 @@ body {
     <div class="chalk" id="chalk" aria-hidden="true"><span style="left: 3%; top: 30%">n = m / M</span><span style="left: 40%; top: 4%">E = hν</span><span style="left: 47%; top: 44%">pV = nRT</span><span style="left: 2%; top: 74%">pH = −log[H⁺]</span><span style="left: 56%; top: 95%">ΔG = ΔH − TΔS</span><span style="left: 86%; top: 5%">λ = h / mv</span><span style="left: 88%; top: 86%">K<sub>w</sub> = 10⁻¹⁴</span><span style="left: 30%; top: 60%">1s² 2s² 2p⁶</span><span style="left: 62%; top: 12%">Limiting reagent?</span></div>
     <div class="wrap">
       <div class="hero-copy">
+        <button class="ft-offer" type="button" data-ftgo hidden><span class="tag">🎁 FREE</span><span class="t"><b id="ft-offer-h">Free Chemistry test</b><small>5 questions · 2 minutes · no login · see your score</small></span><span class="go" aria-hidden="true">Start →</span></button>
         <div class="cover-top"><span class="opill" id="hero-pill">Class 9 to 12 Chemistry</span><span class="opill">NCERT syllabus 2026-27 par based</span></div>
         <p class="wordmark" aria-hidden="true">Chemophile</p>
         <span class="wpill">Hinglish booklets by Adeel Sir</span>
@@ -1136,7 +1174,8 @@ body {
         <p class="lede" id="hero-lede">Every concept starts with an everyday example, then a diagram, then the exam-ready answer. NCERT section-wise, for the board exam, with JEE/NEET extra boxes.</p>
         <p class="hero-subj" id="hero-subj">🧪 <b>Chemistry specialists</b>, with ⚡ Physics, 🧬 Biology and 📐 Maths too: <a href="#subjects">see what's inside →</a></p>
         <div class="hero-actions">
-          <a class="btn btn-sun" href="#free-sample">Read free</a>
+          <button class="btn btn-sun" type="button" data-ftgo id="hero-test" hidden>🎯 Take the free test</button>
+          <a class="btn btn-sun" href="#free-sample" id="hero-read">Read free</a>
           <a class="btn btn-ghost" href="#pack">Build your pack</a>
         </div>
         <div class="boards" id="boards" hidden></div>
@@ -1157,17 +1196,6 @@ body {
     <div class="rainbow"></div>
   </section>
 
-  <section class="block" id="free-sample">
-    <div class="wrap">
-      <div class="eyebrow">Free reading</div>
-      <h2 class="sec-title">Read <span class="hl">free</span> first</h2>
-      <p class="sec-intro">Real book pages, free. The sample books open with no login: flip through them like a book, or download the PDF. Free chapters open in the app after a free sign-up.</p>
-      <div class="samples-grid" id="samples-grid"></div>
-      <div id="samples-more"></div>
-      <div class="signup-cta"><div><b>Keep the sample in your own library</b><span>Sign up free, tick your class, and read it any time in the app. Buy chapters whenever you're ready: they open on the same ID.</span></div><a class="btn btn-sun" href="read.html#signup">Sign up free</a></div>
-    </div>
-  </section>
-
   <section class="block" id="free-test" hidden>
     <div class="wrap">
       <div class="ft-band">
@@ -1179,8 +1207,21 @@ body {
           <div class="ft-acts"><button class="btn btn-sun" type="button" id="ft-start">Start the free test</button><span class="hint" id="ft-count"></span></div>
         </div>
       </div>
+      <div class="qotd" id="qotd" hidden></div>
     </div>
   </section>
+
+  <section class="block" id="free-sample">
+    <div class="wrap">
+      <div class="eyebrow">Free reading</div>
+      <h2 class="sec-title">Read <span class="hl">free</span> first</h2>
+      <p class="sec-intro">Real book pages, free. The sample books open with no login: flip through them like a book, or download the PDF. Free chapters open in the app after a free sign-up.</p>
+      <div class="samples-grid" id="samples-grid"></div>
+      <div id="samples-more"></div>
+      <div class="signup-cta"><div><b>Keep the sample in your own library</b><span>Sign up free, tick your class, and read it any time in the app. Buy chapters whenever you're ready: they open on the same ID.</span></div><a class="btn btn-sun" href="read.html#signup">Sign up free</a></div>
+    </div>
+  </section>
+
 
   <section class="block" id="subjects">
     <div class="wrap">
@@ -1451,8 +1492,14 @@ body {
     <a class="btn btn-sun" href="#pack">View pack</a>
   </div>
 </div>
+<div class="ft-pop" id="ft-pop" role="dialog" aria-label="Free test offer" hidden>
+  <button class="ft-pop-x" type="button" id="ft-pop-x" aria-label="Close">×</button>
+  <div class="ft-pop-art" aria-hidden="true">🎯</div>
+  <div><b id="ft-pop-h">Chalo, dekhte hain kitna aata hai!</b><p id="ft-pop-p">Free test: 5 questions, 2 minutes. See your score and the right answers at once.</p>
+  <button class="btn btn-sun" type="button" data-ftgo>Start the free test →</button></div>
+</div>
 <nav class="quick-bar" id="quick-bar" aria-label="Quick links">
-  <a href="#free-test" id="qb-test"><i aria-hidden="true">📝</i>Free test</a>
+  <a href="#free-test" id="qb-test" class="hot"><i aria-hidden="true">🎯</i>Free test</a>
   <a class="go" href="read.html#signup">Sign up free</a>
   <a href="#pack"><i aria-hidden="true">🛒</i>Order</a>
   <a href="#" id="qb-help" target="_blank" rel="noopener"><i aria-hidden="true">💬</i>Help</a>
@@ -1748,7 +1795,13 @@ async function renderFreeTest() {
   const pool = c ? await ftPool(c) : [];
   const any = c ? pool.length >= 5 : (await Promise.all(ftClasses().map(ftPool))).some(p => p.length >= 5);
   sec.hidden = !any;
-  if (!any) return;
+  // The test is the first offer on the page: a card at the top of the hero and the first hero button.
+  document.querySelectorAll(".ft-offer, #hero-test").forEach(x => { x.hidden = !any; });
+  $("#hero-read").className = any ? "btn btn-ghost" : "btn btn-sun";
+  if (!any) { $("#qotd").hidden = true; return; }
+  $("#ft-offer-h").textContent = c ? `${clsName(c)} test: kitna aata hai?` : "Chemistry test: kitna aata hai?";
+  renderQotd(c, pool);
+  ftPopLater();
   $("#ft-intro").textContent = c ? `5 quick questions from your ${clsName(c)} chapters. See your score and the right answers at once.` : "5 quick questions from your class's chapters. See your score and the right answers at once.";
   $("#ft-count").textContent = c ? `${pool.length} questions in the ${clsName(c)} test bank` : "";
 }
@@ -1815,24 +1868,85 @@ function ftResult() {
       score: { integerValue: String(score) }, n: { integerValue: String(n) }, day: { stringValue: todayKey() },
       chapters: { arrayValue: { values: [...new Set(ft.qs.map(q => q.ch).filter(Boolean))].slice(0, 10).map(v => ({ stringValue: v })) } } } },
     currentDocument: { exists: false }, updateTransforms: [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }] }]).catch(() => {});
-  const share = `I scored ${score}/${n} in the free Chemophile ${clsName(ft.cls)} test! Try it: ${location.origin}${location.pathname}?class=${ft.cls}#free-test`;
-  ftShow(`<h2 id="ft-h">Well done, <span>${esc(ft.name.split(" ")[0])}</span>!</h2>
-    <div class="ft-score"><b>${score}/${n}</b>${esc(line)}</div>
-    <div class="ft-review">${ft.qs.map((q, i) => `<div><b>Q${i + 1}.</b> ${esc(q.q)}<br>${ft.picks[i] === q.a ? `<span class="r">✓ ${esc(q.o[q.a])}</span>` : `<span class="w">✗ ${esc(q.o[ft.picks[i]])}</span> · <span class="r">Right: ${esc(q.o[q.a])}</span>`}</div>`).join("")}</div>
-    <p class="hint" style="margin-top: 14px">These questions come from the Chemophile ${esc(clsName(ft.cls))} chapters. Read the full chapters, with examples, diagrams and exam answers:</p>
+  const link = `${location.origin}${location.pathname}?class=${ft.cls}#free-test`;
+  const share = `Maine Chemophile ka free ${clsName(ft.cls)} test diya aur ${score}/${n} score kiya! ${"⭐".repeat(score)} ${score >= 3 ? "Kya tum mujhe beat kar sakte ho?" : "Tum kitna score karoge?"} 2 minute ka test, free: ${link}`;
+  const saved = store.get("chemophile-tester") || {}; store.set("chemophile-tester", { ...saved, last: todayKey(), score, n });
+  // Chapters of the wrong answers: "read this one first", each opening its topics.
+  const weak = [...new Set(ft.qs.filter((q, i) => ft.picks[i] !== q.a).map(q => q.ch).filter(Boolean))].map(k => CHAPTERS.find(c => key(c) === k)).filter(Boolean).slice(0, 3);
+  ftShow(`<h2 id="ft-h">${score >= 4 ? "Well done" : score >= 2 ? "Good try" : "Nice try"}, <span>${esc(ft.name.split(" ")[0])}</span>!</h2>
+    <div class="ft-score"><b>${score}/${n}</b><div class="ft-stars" aria-label="${score} of ${n} stars">${"⭐".repeat(score)}${"☆".repeat(n - score)}</div>${esc(line)}</div>
     <div class="ft-next" style="justify-content: stretch">
-      <a class="btn btn-sun" style="flex: 1 1 100%; text-align: center" href="read.html#signup">Sign up free to read the full chapter</a>
-      <a class="btn btn-ghost" style="flex: 1" href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener">Share score</a>
-      <button class="btn btn-ghost" style="flex: 1" type="button" id="ft-again">Try new questions</button>
+      <a class="btn btn-sun" style="flex: 1 1 100%; text-align: center" href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener">🏆 Challenge your friends on WhatsApp</a>
+    </div>
+    ${weak.length ? `<div class="ft-weak"><p class="hint" style="margin: 0">Read these first. Tap one to see its topics:</p>${weak.map(c => `<button type="button" data-ftsheet="${key(c)}">📘 ${esc(chNo(c))}: ${esc(c.title)} →</button>`).join("")}</div>` : ""}
+    <details style="margin-top: 14px"><summary style="cursor: pointer; font-weight: 600">See all answers</summary>
+    <div class="ft-review">${ft.qs.map((q, i) => `<div><b>Q${i + 1}.</b> ${esc(q.q)}<br>${ft.picks[i] === q.a ? `<span class="r">✓ ${esc(q.o[q.a])}</span>` : `<span class="w">✗ ${esc(q.o[ft.picks[i]])}</span> · <span class="r">Right: ${esc(q.o[q.a])}</span>`}</div>`).join("")}</div></details>
+    <p class="hint" style="margin-top: 14px">These questions come from the Chemophile ${esc(clsName(ft.cls))} chapters. Sign up free: your details from this test are filled in for you.</p>
+    <div class="ft-next" style="justify-content: stretch">
+      <a class="btn btn-sun" style="flex: 1 1 100%; text-align: center" href="read.html#signup">Sign up free and read the full chapter</a>
+      <button class="btn btn-ghost" style="flex: 1" type="button" id="ft-again">Try 5 new questions</button>
     </div>`);
 }
-$("#ft-start").addEventListener("click", () => { ftDetails(); $("#ft-dlg").showModal(); });
+function ftOpen() { $("#ft-pop").hidden = true; ftDetails(); if (!$("#ft-dlg").open) $("#ft-dlg").showModal(); }
+document.addEventListener("click", e => { if (e.target.closest("[data-ftgo]")) { e.preventDefault(); ftOpen(); } });
+
+// ---------- question of the day ----------
+// One question a day from the class's test bank (the same for everyone that day), answered right on the page.
+// A streak of days in a row is kept in this browser, to bring the student back tomorrow.
+function renderQotd(c, pool) {
+  const box = $("#qotd");
+  if (!c || !pool.length) { box.hidden = true; return; }
+  const day = todayKey(), n = Math.floor(new Date(day + "T00:00:00Z") / 864e5), q = pool[(n * 7 + c) % pool.length];
+  const st = store.get("chemophile-qotd") || {}, done = st.day === day ? st : null;
+  const ch = q.ch && CHAPTERS.find(x => key(x) === q.ch);
+  box.hidden = false;
+  box.innerHTML = `<div class="qh"><b>🧠 Aaj ka sawaal</b><span class="streak">${st.streak && (st.day === day || st.day === yday()) ? `🔥 ${st.streak} day${st.streak > 1 ? "s" : ""} in a row` : "A new question every day"}</span></div>
+    <div class="q">${esc(q.q)}</div>${ch ? `<div class="ch">${esc(clsName(c))} · ${esc(chShort(ch))}: ${esc(nameOf(ch))}</div>` : ""}
+    <div class="opts">${q.o.map((o, i) => `<button type="button" data-qd="${i}"${done ? " disabled" : ""} class="${done ? (i === q.a ? "ok" : i === done.pick ? "no" : "") : ""}">${String.fromCharCode(65 + i)}. ${esc(o)}</button>`).join("")}</div>
+    <div class="after">${done ? qotdAfter(q, done.pick) : ""}</div>`;
+  box.onclick = e => {
+    const b = e.target.closest("[data-qd]");
+    if (!b || b.disabled) return;
+    const pick = +b.dataset.qd, old = store.get("chemophile-qotd") || {};
+    const streak = old.day === day ? old.streak : old.day === yday() ? (old.streak || 0) + 1 : 1;
+    store.set("chemophile-qotd", { day, pick, streak, best: Math.max(streak, old.best || 0) });
+    renderQotd(c, pool);
+  };
+}
+const yday = () => { const d = new Date(Date.now() - 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const qotdAfter = (q, pick) => `${pick === q.a ? "✅ Right! Shabash!" : `❌ The right answer is <b>${String.fromCharCode(65 + q.a)}</b>.`}${q.why ? ` ${esc(q.why)}` : ""}
+  <br>Come back tomorrow for a new question. <button class="btn btn-sun" type="button" data-ftgo>🎯 Take the full 5-question test</button>`;
+
+// ---------- the free test pop-up ----------
+// Once a day, a few seconds after the page opens (or once the student scrolls a bit): "take the free test".
+// Not for someone who took the test in the last 3 days, and never over the class question or another open window.
+let ftPopTimer = null;
+function ftPopLater() {
+  if (ftPopTimer || me === null) return;
+  const t = store.get("chemophile-tester") || {}, seen = store.get("chemophile-ftpop");
+  if (seen === todayKey() || (t.last && (Date.now() - new Date(t.last + "T00:00:00")) < 3 * 864e5)) return;
+  const show = () => {
+    removeEventListener("scroll", onScroll);
+    const r = $("#free-test").getBoundingClientRect(), inView = r.top < innerHeight && r.bottom > 0;
+    if (document.querySelector("dialog[open]") || inView || ["#sheet", "#viewer", "#vplayer"].some(x => $(x) && !$(x).hidden)) { ftPopTimer = setTimeout(show, 4000); return; }
+    const c = me || myList[0];
+    $("#ft-pop-p").textContent = `Free ${c ? clsName(c) + " " : ""}test: 5 questions, 2 minutes, no login. See your score and the right answers at once.`;
+    $("#ft-pop").hidden = false; store.set("chemophile-ftpop", todayKey());
+  };
+  const onScroll = () => { if (scrollY > 900) { clearTimeout(ftPopTimer); show(); } };
+  ftPopTimer = setTimeout(show, 9000);
+  addEventListener("scroll", onScroll, { passive: true });
+}
+$("#ft-pop-x").addEventListener("click", () => { $("#ft-pop").hidden = true; });
+$("#ft-start").addEventListener("click", ftOpen);
 $("#ft-x").addEventListener("click", () => $("#ft-dlg").close());
 $("#ft-body").addEventListener("click", e => {
   const o = e.target.closest("[data-ft]");
   if (o && !o.disabled) return ftAnswer(+o.dataset.ft);
   if (e.target.closest("#ft-next")) { if (++ft.i < ft.qs.length) ftQuestion(); else ftResult(); return; }
   if (e.target.closest("#ft-again")) ftDetails();
+  const w = e.target.closest("[data-ftsheet]");
+  if (w) { $("#ft-dlg").close(); openSheet(w.dataset.ftsheet); }
 });
 
 const meGate = $("#me-gate");
@@ -2655,7 +2769,7 @@ $("#copy-phone").addEventListener("click", () => {
 
 // ---------- quick bar (phone) and promo links ----------
 $("#qb-help").href = wa("Hello Adeel Sir! I need help with Chemophile: ");
-$("#qb-test").addEventListener("click", e => { if ($("#free-test").hidden) { e.preventDefault(); $("#chapters").scrollIntoView({ behavior: "smooth" }); } });
+$("#qb-test").addEventListener("click", e => { e.preventDefault(); if ($("#free-test").hidden) $("#chapters").scrollIntoView({ behavior: "smooth" }); else ftOpen(); });
 // chemophile...?code=DPS2026: the code goes along to the sign-up form, filled in.
 (() => {
   let c = "";

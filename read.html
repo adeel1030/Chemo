@@ -681,6 +681,13 @@ $("#su-pw-eye").addEventListener("click", () => {
 });
 // read.html#signup opens the sign-up tab (links from the website).
 if (location.hash === "#signup" || location.hash === "#teacher") document.querySelector('.tabs [data-tab="signup-form"]').click();
+// Someone who took the free test on the website: their name, number and school are filled in.
+try {
+  const t = JSON.parse(localStorage.getItem("chemophile-tester")) || {};
+  if (t.name && !$("#su-name").value) $("#su-name").value = t.name;
+  if (t.phone && !$("#su-phone").value) $("#su-phone").value = t.phone;
+  if (t.school && !$("#su-school").value) $("#su-school").value = t.school;
+} catch (e) {}
 // A promo link (read.html?code=DPS2026, or the website opened with ?code=) fills the code in for the student.
 const linkCode = (() => {
   let c = "";
