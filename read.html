@@ -157,6 +157,13 @@
 .promo-note { margin-top: 8px; }
 .linkish { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .pw-wrap { position: relative; }
+.new-here { display: grid; gap: 4px; margin-top: 6px; padding: 12px 14px; border: 1.5px dashed var(--line); border-radius: 14px; }
+.new-here span { color: var(--muted); font-size: .9rem; }
+.new-here .btn { justify-self: start; margin-top: 4px; }
+.su-more { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.su-more summary { cursor: pointer; font-weight: 600; font-size: .92rem; color: var(--muted); }
+.su-more[open] summary { margin-bottom: 8px; }
+.code-ready { margin: 0; }
 .pw-wrap input { padding-right: 52px; }
 .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted); padding: 8px; border-radius: 8px; cursor: pointer; display: grid; }
 /* Announcements from Adeel Sir, on top of the library. */
@@ -408,25 +415,29 @@
         <div class="msg bad" id="login-err" role="alert" hidden></div>
         <button class="btn btn-sun" type="submit" id="login-btn">Log in</button>
         <p class="hint">Log in with your ID, or the WhatsApp number you signed up with, and your password. One ID works on one phone only.</p>
-        <p class="hint">New here? <button class="linkish" type="button" data-go-tab="signup-form">Sign up first</button>: it's free. Got a promo code? Enter it while signing up.</p>
+        <div class="new-here"><b>New here?</b><span>Make your free ID in one minute. Got a promo code? Enter it while signing up.</span><button class="btn btn-line" type="button" data-go-tab="signup-form">Sign up free →</button></div>
       </form>
 
       <form id="signup-form" class="login-card" novalidate hidden>
         <p class="hint" style="margin: 0">Free. Read the sample booklet of your class right away; buy chapters whenever you're ready.</p>
-        <div class="field"><label for="su-name">Your name</label><input id="su-name" autocomplete="name" maxlength="60"></div>
-        <div class="field"><label for="su-phone">WhatsApp number</label><input id="su-phone" inputmode="tel" autocomplete="tel" placeholder="10 digit"></div>
+        <div class="msg good code-ready" id="su-code-note" hidden></div>
+        <div class="field"><label for="su-name">Your name</label><input id="su-name" autocomplete="name" maxlength="60" placeholder="e.g. Rahul Sharma"></div>
+        <div class="field"><label for="su-phone">WhatsApp number</label><input id="su-phone" inputmode="tel" autocomplete="tel" placeholder="10 digit"><span class="hint">You log in with this number and your password.</span></div>
         <div class="field"><label>I am a</label><div class="who-pick" role="radiogroup" aria-label="I am a">
           <label><input type="radio" name="su-role" value="student" checked>Student<small>Read and study</small></label>
           <label><input type="radio" name="su-role" value="teacher">Teacher<small>30 days free, with school ID</small></label></div></div>
-        <div class="field"><label for="su-school" id="su-school-lbl">School or college</label><input id="su-school" autocomplete="organization" maxlength="100" placeholder="e.g. DPS Noida"></div>
-        <div class="field"><label for="su-city">City</label><input id="su-city" autocomplete="address-level2" maxlength="60" placeholder="e.g. Delhi"></div>
         <div class="field"><label id="su-cls-lbl">Your class (tick one or more)</label><div class="cls-picks" id="su-cls"></div></div>
-        <div class="field"><label for="su-code">Promo code (optional)</label><input id="su-code" autocapitalize="characters" spellcheck="false" autocomplete="off" maxlength="20" placeholder="e.g. DPS2026"><span class="hint">From your teacher or school. Leave it empty if you don't have one.</span></div>
-        <div class="field"><label for="su-id">Choose a login ID</label><input id="su-id" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="e.g. rahul2026"><span class="hint">Small letters and numbers, 3 to 24 characters</span></div>
-        <div class="field"><label for="su-pw">Choose a password</label><input id="su-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+        <div class="field"><label for="su-school" id="su-school-lbl">School or college</label><input id="su-school" autocomplete="organization" maxlength="100" placeholder="e.g. DPS Noida"></div>
+        <div class="field"><label for="su-pw">Choose a password</label><div class="pw-wrap"><input id="su-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters"><button class="pw-eye" type="button" id="su-pw-eye" aria-label="Show password" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div class="field" id="su-code-row"><label for="su-code">Promo code (optional)</label><input id="su-code" autocapitalize="characters" spellcheck="false" autocomplete="off" maxlength="20" placeholder="e.g. DPS2026"><span class="hint">From your teacher or school. Leave it empty if you don't have one.</span></div>
+        <details class="su-more"><summary>More (optional): city, your own login ID</summary>
+          <div class="field"><label for="su-city">City</label><input id="su-city" autocomplete="address-level2" maxlength="60" placeholder="e.g. Delhi"></div>
+          <div class="field"><label for="su-id">Your own login ID</label><input id="su-id" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="e.g. rahul2026"><span class="hint">Leave it empty and we make one for you. Small letters and numbers, 3 to 24 characters.</span></div>
+        </details>
         <div class="msg bad" id="su-err" role="alert" hidden></div>
         <button class="btn btn-sun" type="submit" id="su-btn">Sign up free</button>
         <p class="hint">Your ID works on this phone only, like a bought ID. Chapters you buy later open on the same ID.</p>
+        <p class="hint">Already have an ID? <button class="linkish" type="button" data-go-tab="login-form">Log in</button></p>
       </form>
 
       <p class="hint auth-foot">Don't have the book yet? <a href="index.html#pack">Order here</a> or <a href="index.html#free-sample">read the free sample</a>.<br><a href="policies.html">Terms, refund and privacy policies</a></p>
@@ -655,13 +666,35 @@ document.querySelector(".tabs").addEventListener("click", e => {
 $("#login-form").addEventListener("click", e => { const b = e.target.closest("[data-go-tab]"); if (b) document.querySelector(`.tabs [data-tab="${b.dataset.goTab}"]`).click(); });
 // "Log in with 98…": from the sign-up form, when the number already has an ID.
 $("#signup-form").addEventListener("click", e => {
+  const g = e.target.closest("[data-go-tab]");
+  if (g) { document.querySelector(`.tabs [data-tab="${g.dataset.goTab}"]`).click(); return; }
   const b = e.target.closest("[data-login-phone]");
   if (!b) return;
   document.querySelector('.tabs [data-tab="login-form"]').click();
   $("#login-id").value = b.dataset.loginPhone; $("#login-pw").focus();
 });
+$("#su-pw-eye").addEventListener("click", () => {
+  const i = $("#su-pw"), on = i.type === "password";
+  i.type = on ? "text" : "password";
+  $("#su-pw-eye").setAttribute("aria-pressed", String(on));
+  $("#su-pw-eye").setAttribute("aria-label", on ? "Hide password" : "Show password");
+});
 // read.html#signup opens the sign-up tab (links from the website).
 if (location.hash === "#signup" || location.hash === "#teacher") document.querySelector('.tabs [data-tab="signup-form"]').click();
+// A promo link (read.html?code=DPS2026, or the website opened with ?code=) fills the code in for the student.
+const linkCode = (() => {
+  let c = "";
+  try { c = new URLSearchParams(location.search).get("code") || sessionStorage.getItem("chemophile-code") || ""; } catch (e) {}
+  c = c.trim().toUpperCase();
+  return PROMO_PATTERN.test(c) ? c : "";
+})();
+if (linkCode) {
+  try { sessionStorage.setItem("chemophile-code", linkCode); } catch (e) {}
+  $("#su-code").value = linkCode; $("#redeem-code").value = linkCode;
+  $("#su-code-note").textContent = `🎁 Your promo code ${linkCode} is filled in. Just fill your details and tap "Sign up free".`;
+  $("#su-code-note").hidden = false;
+  if (location.hash !== "#login") document.querySelector('.tabs [data-tab="signup-form"]').click();
+}
 if (location.hash === "#teacher") document.querySelector('input[name="su-role"][value="teacher"]').checked = true;
 // A teacher ticks the classes they teach; the school field says "School or college" either way.
 const suRole = () => document.querySelector('input[name="su-role"]:checked').value;
@@ -774,14 +807,17 @@ $("#signup-form").addEventListener("submit", async e => {
   err.hidden = true;
   const name = $("#su-name").value.trim(), phone = $("#su-phone").value.replace(/\D/g, "").slice(-10);
   const classes = [...document.querySelectorAll("#su-cls input:checked")].map(i => +i.value);
-  const id = $("#su-id").value.trim().toLowerCase(), pw = $("#su-pw").value;
+  const ownId = $("#su-id").value.trim().toLowerCase(), pw = $("#su-pw").value;
+  // No ID typed: make one from the first name and the number's last 4 digits (rahul4321). The number logs in too.
+  const autoId = (tail = phone.slice(-4)) => ((name.toLowerCase().split(/\s+/)[0] || "").replace(/[^a-z]/g, "").slice(0, 14) || "student") + tail;
+  let id = ownId || autoId();
   const role = suRole(), school = cleanSchool($("#su-school").value), city = $("#su-city").value.trim();
   const code = $("#su-code").value.trim().toUpperCase();
   if (name.length < 2) return fail("Enter your name.");
   if (phone.length !== 10) return fail("Enter a 10-digit WhatsApp number.");
   if (school.length < 2) return fail("Enter your school or college name.");
   if (!classes.length) return fail("Tick your class.");
-  if (!ID_PATTERN.test(id)) return fail("Login ID: small letters and numbers (and . _ -), 3 to 24 characters.");
+  if (ownId && !ID_PATTERN.test(ownId)) { $(".su-more").open = true; return fail("Login ID: small letters and numbers (and . _ -), 3 to 24 characters. Or leave it empty."); }
   if (pw.length < 6) return fail("Use at least 6 characters for the password.");
   if (code && !PROMO_PATTERN.test(code)) return fail("Promo code: check the spelling, or leave the box empty.");
   const mine = deviceId();
@@ -809,7 +845,11 @@ $("#signup-form").addEventListener("submit", async e => {
   let user = null;
   try {
     if (auth.currentUser) await signOut(auth);
-    user = (await createUserWithEmailAndPassword(auth, idToEmail(id), pw)).user;
+    // A made-up ID that is taken gets other digits (up to 4 tries); an ID the student typed is never changed.
+    for (let t = 0; ; t++) {
+      try { user = (await createUserWithEmailAndPassword(auth, idToEmail(id), pw)).user; break; }
+      catch (ex) { if (ownId || ex.code !== "auth/email-already-in-use" || t >= 3) throw ex; id = autoId(String(Math.floor(1000 + Math.random() * 9000))); }
+    }
     // The student and the link of their number, in one write (the rules refuse a number that is taken).
     const batch = writeBatch(db);
     batch.set(doc(db, "users", user.uid), {
@@ -826,6 +866,8 @@ $("#signup-form").addEventListener("submit", async e => {
       try { const n = await applyCode(user.uid, code, promo); codeNote = [`🎉 Welcome! Code ${code} applied: ${n} chapter${n > 1 ? "s" : ""} open till ${fmtDate(promo.expiresAt.toDate())}. Happy reading!`, "good"]; }
       catch (ex) { codeNote = [`Your account is ready, but code ${code} could not be applied${ex.code === "permission-denied" ? " (it may have just filled up)" : ""}. Try it again below.`, "bad"]; }
     }
+    if (!ownId) codeNote = [`✓ Your login ID is ${id}. Log in with it, or with your WhatsApp number ${phone}, and your password.${codeNote ? " " + codeNote[0] : ""}`, codeNote ? codeNote[1] : "good"];
+    try { sessionStorage.removeItem("chemophile-code"); } catch (e) {}
     busy = false; $("#su-btn").disabled = false;
     start(user);
   } catch (ex) {
@@ -862,7 +904,7 @@ $("#cv-form").addEventListener("submit", async e => {
   err.hidden = true;
   const user = auth.currentUser, id = $("#cv-id").value.trim().toLowerCase(), pw = $("#cv-pw").value, phone = $("#cv-phone").value.replace(/\D/g, "").slice(-10);
   if (!user || !me || !me.promo) return;
-  if (!ID_PATTERN.test(id)) return fail("Login ID: small letters and numbers (and . _ -), 3 to 24 characters.");
+  if (ownId && !ID_PATTERN.test(ownId)) { $(".su-more").open = true; return fail("Login ID: small letters and numbers (and . _ -), 3 to 24 characters. Or leave it empty."); }
   if (pw.length < 6) return fail("Use at least 6 characters for the password.");
   if (!PHONE_PATTERN.test(phone)) return fail("Enter your 10-digit WhatsApp number.");
   busy = true; $("#cv-btn").disabled = true;

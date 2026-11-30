@@ -2433,6 +2433,8 @@ function bookSummary(keys) {
     return !n ? "" : n === all ? `${clsName(cls)} full book (all ${n} chapters)` : `${clsName(cls)}, ${n} chapter${n > 1 ? "s" : ""}`;
   }).filter(Boolean).join(" + ");
 }
+// read.html?code=DPS2026#signup opens sign-up with the code filled in.
+const promoLink = code => `${readerLink()}?code=${encodeURIComponent(code)}#signup`;
 function promoMessage(p) {
   const left = p.maxUses - (p.used || 0);
   return `🎁 *Special offer ${p.note ? "for " + p.note : "just for you"}*
@@ -2440,8 +2442,8 @@ function promoMessage(p) {
 Free access to my Chemophile Chemistry book: *${bookSummary(p.chapters)}*
 
 *Code:* ${p.code}
-*Link:* ${readerLink()}
-New here? Open the link → *Sign up* → fill in your details and this code in "Promo code".
+*Link:* ${promoLink(p.code)}
+New here? Open the link → fill in your details → *Sign up free*. The code is already filled in.
 Already have a Chemophile ID? Log in → enter the code under "Have a promo code?".
 
 ⏳ ${left > 0 ? `Only ${left} ${left === 1 ? "place" : "places"}${p.used ? " left" : ""} · ` : ""}Ends ${fmtDate(p.expiresAt)}
@@ -2465,6 +2467,7 @@ function renderPromos() {
       <div><div class="sub">${esc(bookSummary(p.chapters))}</div><div class="meter" title="${p.used || 0} of ${p.maxUses} places used"><i style="width: ${pct}%"></i></div></div>
       <div class="actions">
         <a class="btn btn-wa btn-sm" href="${waLink("", promoMessage(p))}" target="_blank" rel="noopener">Send on WhatsApp</a>
+        <button class="btn btn-line btn-sm" type="button" data-pact="link">Copy sign-up link</button>
         <button class="btn btn-sun btn-sm" type="button" data-pact="edit">Edit / extend</button>
         <button class="btn btn-line btn-sm" type="button" data-pact="who">Who used it</button>
         <span class="spacer"></span>
@@ -2499,6 +2502,13 @@ $("#promos").addEventListener("click", async e => {
       opt.querySelector("span").textContent = `Also close the book for the ${n + idUsers === 1 ? "1 person" : n + idUsers + " people"} who used this code${idUsers ? ` (${idUsers} with their own ID keep their ID and bought chapters)` : ""}. If you leave this unticked, they keep reading until ${fmtDate(p.expiresAt)}.`;
       box.hidden = false;
       box.querySelector("[data-pact=del-no]").focus();
+    }
+    if (b.dataset.pact === "link") {
+      const link = promoLink(p.code);
+      try { await navigator.clipboard.writeText(link); b.textContent = "✓ Link copied"; }
+      catch (ex) { prompt("Copy this link:", link); }
+      setTimeout(() => { b.textContent = "Copy sign-up link"; }, 2500);
+      return;
     }
     if (b.dataset.pact === "edit") return promoDialog(p);
     if (b.dataset.pact === "del-no") box.hidden = true;

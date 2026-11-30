@@ -366,7 +366,23 @@ p { margin: 0; }
 .site-nav a:hover { background: rgba(255,255,255,.1); }
 .site-nav .btn { color: var(--sun-ink); padding: 8px 16px; font-size: .92rem; box-shadow: none; }
 .site-nav a.login { border: 1px solid rgba(255,255,255,.35); }
-@media (max-width: 700px) { .site-nav a:not(.btn):not(.login) { display: none; } }
+@media (max-width: 700px) {
+  .site-nav a:not(.btn):not(.login):not(.su) { display: none; }
+  .site-nav a.btn { display: none; }
+  .site-nav a.su { background: var(--sun); color: var(--sun-ink); font-weight: 700; padding: 7px 12px; }
+}
+/* Phone: a bar at the bottom, so "Sign up", the free test, ordering and help are always one tap away. */
+.quick-bar { display: none; }
+@media (max-width: 700px) {
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  .quick-bar { display: grid; grid-template-columns: 1fr 1.5fr 1fr 1fr; gap: 6px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 29;
+    background: var(--night); box-shadow: 0 -8px 24px rgba(0,0,0,.25);
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+  .quick-bar a { display: grid; place-items: center; gap: 1px; text-decoration: none; color: var(--night-fg); font-size: .74rem; font-weight: 600; padding: 6px 2px; border-radius: 12px; line-height: 1.15; text-align: center; }
+  .quick-bar a i { font-style: normal; font-size: 1.15rem; }
+  .quick-bar a.go { background: var(--sun); color: var(--sun-ink); font-size: .9rem; font-weight: 800; }
+  .order-bar:not([hidden]) ~ .quick-bar { display: none; }
+}
 @media (max-width: 440px) { .site-nav { gap: 3px; } .site-nav .btn { padding: 7px 11px; font-size: .84rem; } .site-nav a.login { padding: 5px 8px; font-size: .84rem; } .site-nav .theme-btn { width: 30px; height: 30px; font-size: .9rem; } .brand img { width: 34px; height: 34px; } .brand { font-size: 1.2rem; gap: 7px; } }
 
 /* ---------- hero ---------- */
@@ -1029,8 +1045,8 @@ body {
       <a href="#chapters">Chapters</a>
       <a href="#plans">Plans</a>
       <a href="#faq">FAQ</a>
-      <a href="read.html#signup">Sign up free</a>
-      <a class="login" href="read.html">Login</a>
+      <a class="su" href="read.html#signup">Sign up free</a>
+      <a class="login" href="read.html#login">Login</a>
       <a class="btn btn-sun" href="#pack">Order now</a>
     </nav>
   </div>
@@ -1389,6 +1405,12 @@ body {
     <a class="btn btn-sun" href="#pack">View pack</a>
   </div>
 </div>
+<nav class="quick-bar" id="quick-bar" aria-label="Quick links">
+  <a href="#free-test" id="qb-test"><i aria-hidden="true">📝</i>Free test</a>
+  <a class="go" href="read.html#signup">Sign up free</a>
+  <a href="#pack"><i aria-hidden="true">🛒</i>Order</a>
+  <a href="#" id="qb-help" target="_blank" rel="noopener"><i aria-hidden="true">💬</i>Help</a>
+</nav>
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
   <div class="sheet-body" id="sheet-body"></div>
@@ -2492,6 +2514,19 @@ $("#copy-phone").addEventListener("click", () => {
     navigator.clipboard.writeText(PHONE).then(() => { msg.textContent = "Copied!"; }, fallback);
   } else fallback();
 });
+
+// ---------- quick bar (phone) and promo links ----------
+$("#qb-help").href = wa("Hello Adeel Sir! I need help with Chemophile: ");
+$("#qb-test").addEventListener("click", e => { if ($("#free-test").hidden) { e.preventDefault(); $("#chapters").scrollIntoView({ behavior: "smooth" }); } });
+// chemophile...?code=DPS2026: the code goes along to the sign-up form, filled in.
+(() => {
+  let c = "";
+  try { c = (new URLSearchParams(location.search).get("code") || sessionStorage.getItem("chemophile-code") || "").trim().toUpperCase(); } catch (e) {}
+  if (!/^[A-Z0-9-]{4,20}$/.test(c)) return;
+  try { sessionStorage.setItem("chemophile-code", c); } catch (e) {}
+  const fix = () => document.querySelectorAll('a[href^="read.html#signup"]').forEach(a => { a.href = `read.html?code=${encodeURIComponent(c)}#signup`; });
+  fix(); new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
+})();
 
 // ---------- start ----------
 renderShelf(); renderSamples(); renderPick(); renderSummary(); renderCombos(); renderOffer();
