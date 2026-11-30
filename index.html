@@ -371,6 +371,40 @@ p { margin: 0; }
   .site-nav a.btn { display: none; }
   .site-nav a.su { background: var(--sun); color: var(--sun-ink); font-weight: 700; padding: 7px 12px; }
 }
+/* Search (all sizes) and the tab row under the header (phone) */
+.find-link { background: none; border: 1px solid rgba(255,255,255,.35); color: var(--night-fg); font: inherit; font-weight: 600; font-size: .92rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.find-link:hover { background: rgba(255,255,255,.1); }
+.jump { display: none; }
+@media (max-width: 700px) {
+  html { scroll-padding-top: 118px; }
+  .find-link { display: none; }
+  .jump { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 12px 9px; -webkit-overflow-scrolling: touch; }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump a, .jump button { flex: none; color: var(--night-fg); text-decoration: none; font: inherit; font-size: .84rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: none; white-space: nowrap; cursor: pointer; }
+  .jump a[aria-current="true"] { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.5); }
+  .jump .find-btn { background: #fff; color: #1d1a4a; border-color: #fff; }
+}
+.find { border: 0; padding: 0; width: min(680px, 100vw); max-width: 100vw; max-height: min(86vh, 760px); margin: 6vh auto auto; border-radius: 20px; background: var(--solid); color: var(--fg); box-shadow: 0 30px 80px rgba(0,0,0,.4); overflow: hidden; }
+.find[open] { display: flex; flex-direction: column; }
+.find::backdrop { background: rgba(10,9,35,.6); }
+.find-top { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+.find-top input { flex: 1; min-width: 0; font: inherit; font-size: 1.02rem; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--paper, transparent); color: var(--fg); }
+.find-top input:focus { outline: 2px solid var(--sun); border-color: transparent; }
+.find-top input::-webkit-search-cancel-button { display: none; }
+.find-x { border: 0; background: none; color: var(--muted); font-size: 1.2rem; width: 44px; border-radius: 12px; cursor: pointer; }
+.find-body { overflow-y: auto; padding: 6px 12px 16px; }
+.find-body h4 { margin: 14px 4px 6px; font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.find-body .fr { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 10px 8px; border-radius: 12px; cursor: pointer; text-decoration: none; }
+.find-body .fr:hover, .find-body .fr:focus-visible { background: rgba(127,127,127,.12); }
+.find-body .fr .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(127,127,127,.12); font-size: 1.05rem; }
+.find-body .fr .tx { min-width: 0; display: grid; }
+.find-body .fr .tx b { font-weight: 600; }
+.find-body .fr .tx small { color: var(--muted); font-size: .8rem; }
+.find-body mark { background: var(--sun); color: var(--sun-ink); border-radius: 3px; padding: 0 1px; }
+.find-body .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 4px; }
+.find-body .chips button, .find-body .chips a { font: inherit; font-size: .88rem; font-weight: 600; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: none; color: inherit; cursor: pointer; text-decoration: none; }
+.find-body .none { padding: 14px 6px; color: var(--muted); }
+@media (max-width: 700px) { .find { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; } .find-top { padding-top: calc(12px + env(safe-area-inset-top, 0px)); } }
 /* Phone: a bar at the bottom, so "Sign up", the free test, ordering and help are always one tap away. */
 .quick-bar { display: none; }
 @media (max-width: 700px) {
@@ -1047,10 +1081,22 @@ body {
       <a href="#faq">FAQ</a>
       <a class="su" href="read.html#signup">Sign up free</a>
       <a class="login" href="read.html#login">Login</a>
+      <button class="find-link" type="button" data-find aria-label="Search chapters and topics">🔎 Search</button>
       <a class="btn btn-sun" href="#pack">Order now</a>
     </nav>
   </div>
+  <nav class="jump" id="jump" aria-label="Go to a part of the page">
+    <button type="button" class="find-btn" data-find>🔎 Search</button>
+    <a href="#chapters">Chapters</a><a href="#free-test" data-ft>Free test</a><a href="#plans">Plans</a><a href="#pack">Order</a><a href="#reviews">Reviews</a><a href="#faq">Help</a>
+  </nav>
 </header>
+<dialog class="find" id="find" aria-label="Search">
+  <div class="find-top">
+    <input id="find-q" type="search" placeholder="Search a chapter, topic or question…" autocomplete="off" enterkeyhint="search" aria-label="Search">
+    <button type="button" class="find-x" id="find-x" aria-label="Close search">✕</button>
+  </div>
+  <div class="find-body" id="find-body"></div>
+</dialog>
 
 <dialog class="me-gate" id="me-gate" aria-labelledby="me-gate-h">
   <div class="me-in">
@@ -2436,6 +2482,98 @@ results.addEventListener("click", e => {
   if (b.dataset.soon) { setClass(+b.dataset.soon, { scroll: "#chapters" }); return; }
   openSheet(b.dataset.k, b.dataset.t);
 });
+
+// ---------- search everything (🔎 in the header) ----------
+// Chapters, topics, questions from the FAQ, and the common things people look for (sign up, login, promo code,
+// price, order). The student's own class comes first.
+const findDlg = $("#find"), findQ = $("#find-q"), findBody = $("#find-body");
+const ACTIONS = [
+  ["✍️", "Sign up free", "Make your free ID and read the sample", "read.html#signup", "sign up signup register join account new free id create"],
+  ["🔑", "Log in", "With your login ID or WhatsApp number", "read.html#login", "login log in sign in password id open app my book library"],
+  ["🎁", "Use a promo code", "New here: type it while signing up", "read.html#signup", "promo code coupon school teacher discount offer free access"],
+  ["📝", "Take the free test", "5 questions for your class, no login", "#free-test", "test quiz mock free practice question"],
+  ["💰", "Plans and prices", "Buy chapters or a monthly plan", "#plans", "price prices cost rate plan plans monthly buy fee rupees ₹ pay payment"],
+  ["🛒", "Order the book", "Printed booklets and online chapters", "#pack", "order buy book booklet print delivery shipping pack combo"],
+  ["👀", "Read a free sample", "See real pages first", "#free-sample", "sample free pages look inside preview demo"],
+  ["💬", "Ask on WhatsApp", "Talk to Adeel Sir", "wa", "help whatsapp contact call number problem support doubt talk"]
+];
+const fold = t => String(t).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
+const mark = (t, q) => { const e = esc(t); if (!q) return e; q = q.split(/\s+/)[0]; const f = fold(t); let i = f.indexOf(q); while (i > 0 && /[a-z0-9]/.test(f[i - 1])) i = f.indexOf(q, i + 1); return i < 0 ? e : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length)); };
+const findRow = (ic, title, sub, attrs, q) => `<${attrs.startsWith("href") ? "a" : "button type=\"button\""} class="fr" ${attrs}><span class="ic" aria-hidden="true">${ic}</span><span class="tx"><b>${mark(title, q)}</b><small>${esc(sub)}</small></span></${attrs.startsWith("href") ? "a" : "button"}>`;
+const actAttrs = a => a[3] === "wa" ? `href="${wa("Hello Adeel Sir! I need help with Chemophile: ")}" target="_blank" rel="noopener"` : `href="${a[3]}" data-fgo`;
+const mineFirst = (a, b) => (inMe(b) ? 1 : 0) - (inMe(a) ? 1 : 0);
+function renderFind() {
+  const q = fold(findQ.value.trim());
+  if (q.length < 2) {
+    const mine = CHAPTERS.filter(c => inMe(c) && !isPart(c)).slice(0, 8);
+    findBody.innerHTML = `<h4>Popular</h4><div class="chips">${ACTIONS.slice(0, 6).map(a => `<a ${actAttrs(a)}>${a[0]} ${esc(a[1])}</a>`).join("")}</div>
+      ${mine.length ? `<h4>${firsts().length === 1 ? esc(clsName(firsts()[0])) + " chapters" : "Chapters"}</h4>` + mine.map(c => findRow(KINDS[kindOf(c)].icon, `${chNo(c)}: ${c.title}`, `${clsName(c.cls)} · ${c.topics.length} topics`, `data-fk="${key(c)}"`, "")).join("") : ""}
+      <p class="none">Type a chapter or topic, like <b>mole</b>, <b>pH</b> or <b>light</b>, or a question, like <b>promo code</b>.</p>`;
+    return;
+  }
+  // Each word must start a word in the text ("hund" finds Hund's rule, not "dhundo").
+  const res = q.split(/\s+/).map(w => new RegExp("(^|[^a-z0-9])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  const has = t => { const f = fold(t); return res.every(r => r.test(f)); };
+  const acts = ACTIONS.filter(a => has(a[1] + " " + a[4]));
+  const chs = CHAPTERS.filter(c => has(`${c.title} ${c.short || ""} ${chNo(c)} ${KINDS[kindOf(c)].subject} ${clsName(c.cls)}`)).sort(mineFirst).slice(0, 12);
+  const chKeys = new Set(chs.map(key));
+  const soon = UPCOMING.filter(u => has(`${u.title} ${clsName(u.cls)}`)).slice(0, 4);
+  const tops = INDEX.filter(x => !x.soon && !chKeys.has(x.k) && has(x.text)).sort((a, b) => mineFirst(CHAPTERS.find(c => key(c) === a.k) || {}, CHAPTERS.find(c => key(c) === b.k) || {})).slice(0, 20);
+  const faqs = [...document.querySelectorAll("#faq details:not([hidden])")].filter(d => has(d.textContent)).slice(0, 5);
+  const out = [];
+  if (acts.length) out.push(`<h4>Go to</h4>` + acts.map(a => findRow(a[0], a[1], a[2], actAttrs(a), q)).join(""));
+  if (chs.length || soon.length) out.push(`<h4>Chapters</h4>` + chs.map(c => findRow(KINDS[kindOf(c)].icon, `${chNo(c)}: ${c.title}`, `${clsName(c.cls)} · ${c.topics.length} topics${c.pages ? ` · ${c.pages} pages` : ""}`, `data-fk="${key(c)}"`, q)).join("")
+    + soon.map(u => findRow("⏳", u.title, `${clsName(u.cls)} · Coming soon`, `data-fsoon="${u.cls}"`, q)).join(""));
+  if (tops.length) out.push(`<h4>Topics</h4>` + tops.map(h => findRow("📍", h.text, h.where + (h.page ? ` · p. ${h.page}` : ""), `data-fk="${h.k}" data-ft="${h.t}"`, q)).join(""));
+  if (faqs.length) out.push(`<h4>Questions</h4>` + faqs.map((d, i) => { d.dataset.fq = d.dataset.fq || "fq" + Math.random().toString(36).slice(2, 8); return findRow("❓", d.querySelector("summary").textContent, "From Questions and answers", `data-fq="${d.dataset.fq}"`, q); }).join(""));
+  findBody.innerHTML = out.join("") || `<p class="none">Nothing found for "${esc(findQ.value.trim())}". Try a shorter word, or <a href="${wa(`Hello Adeel Sir! I was looking for "${findQ.value.trim()}" on Chemophile.`)}" target="_blank" rel="noopener">ask Adeel Sir on WhatsApp</a>.</p>`;
+}
+function openFind() {
+  if (!findDlg.open) findDlg.showModal();
+  renderFind(); findQ.focus(); findQ.select();
+}
+const closeFind = () => { if (findDlg.open) findDlg.close(); };
+document.addEventListener("click", e => { if (e.target.closest("[data-find]")) { e.preventDefault(); openFind(); } });
+document.addEventListener("keydown", e => { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")) { e.preventDefault(); openFind(); } });
+$("#find-x").addEventListener("click", closeFind);
+findDlg.addEventListener("click", e => { if (e.target === findDlg) closeFind(); });
+let findT; findQ.addEventListener("input", () => { clearTimeout(findT); findT = setTimeout(renderFind, 120); });
+findQ.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const f = findBody.querySelector(".fr"); if (f) f.click(); } });
+findBody.addEventListener("click", e => {
+  const r = e.target.closest("[data-fk], [data-fsoon], [data-fq], [data-fgo]");
+  if (!r) return;
+  if (r.dataset.fgo !== undefined) {
+    const h = r.getAttribute("href");
+    if (h.startsWith("#")) { e.preventDefault(); closeFind(); const t = $(h); const go = t && !t.hidden ? t : $("#chapters"); setTimeout(() => go.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }
+    else closeFind();
+    return;
+  }
+  closeFind();
+  if (r.dataset.fk) openSheet(r.dataset.fk, r.dataset.ft);
+  else if (r.dataset.fsoon) setClass(+r.dataset.fsoon, { scroll: "#chapters" });
+  else if (r.dataset.fq) { const d = document.querySelector(`#faq details[data-fq="${r.dataset.fq}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "center" }), 50); } }
+});
+
+// ---------- the tab row under the header (phone) ----------
+// Tabs follow the page: the part on screen is marked. Parts that are not shown (no reviews yet, no free test) hide their tab.
+(() => {
+  const links = [...document.querySelectorAll("#jump a")];
+  const sync = () => links.forEach(a => { const t = $(a.getAttribute("href")); a.hidden = !t || (t.hidden && !a.hasAttribute("data-ft")); });
+  sync(); setTimeout(sync, 2500);
+  $("#jump").addEventListener("click", e => {
+    const a = e.target.closest("a[data-ft]");
+    if (a && $("#free-test").hidden) { e.preventDefault(); $("#chapters").scrollIntoView({ behavior: "smooth" }); }
+  });
+  if (!("IntersectionObserver" in window)) return;
+  const on = new Map();
+  const io = new IntersectionObserver(es => {
+    es.forEach(x => on.set(x.target.id, x.isIntersecting));
+    const cur = links.find(a => on.get(a.getAttribute("href").slice(1)));
+    links.forEach(a => a.setAttribute("aria-current", String(a === cur)));
+    if (cur) { const j = $("#jump"); j.scrollTo({ left: cur.offsetLeft - j.clientWidth / 2 + cur.clientWidth / 2, behavior: "smooth" }); }
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  links.forEach(a => { const t = $(a.getAttribute("href")); if (t) io.observe(t); });
+})();
 
 // ---------- sample page viewer ----------
 const PAGES = [["assets/pages/ch2-2.webp", "How to read this booklet"]];
