@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Chemo Admin">
 <script src="js/install.js" defer></script>
-<link rel="stylesheet" href="css/app.css?v=20261124d">
+<link rel="stylesheet" href="css/app.css?v=20261203a">
 <style>
 /* Admin desk: a dark side menu (bottom bar on phones), an overview page, and one page each for students, promo codes and chapters. */
 body { background: var(--paper); }
@@ -760,6 +760,9 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
         <h2>🎁 Welcome gift for every new sign-up</h2>
         <p class="hint" style="margin: 0">Every student who signs up opens a surprise gift box in the app: a first-week plan, badges, and your note. Choose a promo code for a class to also give its chapters free (till the code's last date). Make the code first, below. Leave "No free chapters" to give only the plan and the note.</p>
         <div class="grid2" id="wg-cls"></div>
+        <h3 style="margin: 8px 0 0">📗 Free right after sign-up (always open)</h3>
+        <p class="hint" style="margin: 0">These chapters open for every signed-up student of the class at once, with no end date and no code. Skill books show under each class they are for. (The same as "Free chapter" in a chapter's price.)</p>
+        <div class="stack" id="wg-free"></div>
         <div class="field"><label for="wg-note">Your welcome note (shown in the gift box)</label><textarea id="wg-note" rows="3" maxlength="400" placeholder="Welcome to Chemophile! Read just 15 minutes a day…"></textarea><span class="hint">Leave empty to use the standard note.</span></div>
         <div><button class="btn btn-sun btn-sm" type="button" id="wg-save">Save welcome gift</button></div>
       </div>
@@ -1002,7 +1005,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="chap-cls">Class or book</label><select id="chap-cls"></select></div>
           <div class="field" data-kind-f><label for="chap-kind">Subject</label><select id="chap-kind" data-kind-sel></select></div>
           <div class="cat-bookname"><span class="cat-sub" id="chap-book-name"></span></div>
-          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload many PDFs</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class or university book</button></div>
+          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload many PDFs</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button></div>
         </div>
         <div class="meter" aria-hidden="true"><i id="chap-meter" style="width: 0"></i></div>
         <div class="chips" id="chap-filters" role="group" aria-label="Show"></div>
@@ -1019,14 +1022,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261124d"></script>
+<script src="js/chapters.js?v=20261203a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261124d";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261203a";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -2470,7 +2473,29 @@ function renderWelcome() {
       ${cur && st !== "active" ? `<span class="hint" style="color: var(--bad)">⚠ ${esc(cur)} is ${!p ? "deleted" : st === "full" ? "full" : st === "off" ? "switched off" : "expired"}: new students get no free chapters. Choose another code.</span>` : ""}</div>`;
   }).join("");
   if (document.activeElement !== $("#wg-note")) $("#wg-note").value = w.note || "";
+  // Free chapters, by class (a skill book under each class it is for).
+  if (!cat) return;
+  const groups = cat.books.map(b => +b.cls).filter(c => !isUni(c) || (cat.books.find(x => +x.cls === c) || {}).for).sort((a, b) => a - b);
+  const live = x => !x.soon && !isPart(x);
+  $("#wg-free").innerHTML = groups.map(c => {
+    const list = cat.chapters.filter(x => +x.cls === c && live(x)), on = list.filter(x => x.free), off = list.filter(x => !x.free);
+    const sk = (cat.books.find(x => +x.cls === c) || {}).for;
+    return `<div class="subline" style="align-items: center"><b>${sk ? "🧰 " : ""}${esc(clsName(c))}${sk ? ` <span class="hint">(${esc(sk.map(n => "Class " + n).join(", "))})</span>` : ""}</b>
+      ${on.map(x => `<span class="pill good">${esc(chNo(x))}: ${esc(x.title)} <button class="linkish" type="button" data-wgfree="${ckey(x)}" data-v="0" aria-label="Make ${esc(x.title)} paid again">✕</button></span>`).join("") || `<span class="hint">No free chapter</span>`}
+      ${off.length ? `<select data-wgadd aria-label="Add a free chapter for ${esc(clsName(c))}"><option value="">+ Make a chapter free…</option>${off.map(x => `<option value="${ckey(x)}">${esc(chNo(x))}: ${esc(x.title)}</option>`).join("")}</select>` : ""}</div>`;
+  }).join("") || `<p class="hint">Add chapters first.</p>`;
 }
+async function setFree(k, free) {
+  const c = cat.chapters.find(x => ckey(x) === k); if (!c) return;
+  if (!free && !onFormats().some(f => +(c.price || {})[f] > 0) && !c.soon) { if (!confirm(`${chNo(c)} has no price. Students will not be able to buy it until you give it a price (Chapters → its price). Make it paid anyway?`)) return; }
+  try {
+    await setDoc(doc(db, "chapters", k), { free }, { merge: true });
+    await commit(next => { const j = next.chapters.findIndex(x => ckey(x) === k); if (j >= 0) next.chapters[j] = Object.assign({}, next.chapters[j], { free }); }, free ? `${chNo(c)} is free for every signed-up student of ${clsName(c.cls)} now.` : `${chNo(c)} is not free any more.`);
+    renderWelcome();
+  } catch (ex) { toast("Could not save: " + (ex.message || ex.code)); }
+}
+$("#wg-free").addEventListener("click", e => { const b = e.target.closest("[data-wgfree]"); if (b) setFree(b.dataset.wgfree, b.dataset.v === "1"); });
+$("#wg-free").addEventListener("change", e => { const s = e.target.closest("[data-wgadd]"); if (s && s.value) setFree(s.value, true); });
 $("#wg-save").addEventListener("click", async () => {
   const codes = {}; document.querySelectorAll("[data-wg]").forEach(s => { if (s.value) codes[s.dataset.wg] = s.value; });
   const note = $("#wg-note").value.trim().slice(0, 400);
@@ -3530,21 +3555,26 @@ function priceDialog(i) {
 function classDialog(isNew) {
   const b = isNew ? { cls: "", name: "", label: "" } : cat.books.find(x => +x.cls === catCls);
   const count = isNew ? 0 : cat.chapters.filter(x => +x.cls === catCls).length;
-  const uniNow = !isNew && isUni(b.cls);
-  openDialog(isNew ? "Add a class or university book" : clsName(b.cls), `
+  const uniNow = !isNew && isUni(b.cls), skillNow = !isNew && isSkill(b.cls);
+  const schools = cat.books.map(x => +x.cls).filter(c => !isUni(c)).sort((a, c) => a - c), forNow = (b.for || []).map(Number);
+  openDialog(isNew ? "Add a class, university book or skill book" : clsName(b.cls), `
     ${isNew ? `<div class="field"><label>What is it?</label><div class="plan" role="radiogroup" aria-label="Type">
       <label><input type="radio" name="d-type" value="school" checked>School class<small>Class 1 to 12</small></label>
       <label><input type="radio" name="d-type" value="uni">University / college<small>B.Sc, M.Sc, B.Pharm, NEET…</small></label>
+      <label><input type="radio" name="d-type" value="skill">Skill book<small>For many classes: formulas, lab skills, tricks…</small></label>
     </div></div>` : ""}
+    <div class="field" data-type="skill"${isNew || skillNow ? "" : " hidden"}><label>Which classes is it for?</label><div class="chips" id="d-for">${schools.map(c => `<label class="cat-check"><input type="checkbox" value="${c}"${forNow.includes(c) ? " checked" : ""}> Class ${c}</label>`).join("")}</div><span class="hint">Students of these classes see this book next to their own chapters, on the website and in the app.</span></div>
     <div class="cat-row">
       ${isNew ? `<div class="field sm" data-type="school"><label for="d-cls">Class</label><input id="d-cls" type="number" min="1" max="12" inputmode="numeric" placeholder="10"></div>` : ""}
-      <div class="field" data-type="uni"${isNew || uniNow ? "" : " hidden"}><label for="d-label">Course and year</label><input id="d-label" value="${esc(b.label || "")}" maxlength="40" placeholder="B.Sc 1st Year"><span class="hint">Shown where school books say "Class 11".</span></div>
+      <div class="field" data-type="uni skill"${isNew || uniNow ? "" : " hidden"}><label for="d-label">${isNew ? `<span data-type="uni">Course and year</span><span data-type="skill">Short name</span>` : skillNow ? "Short name" : "Course and year"}</label><input id="d-label" value="${esc(b.label || "")}" maxlength="40" placeholder="B.Sc 1st Year"><span class="hint">Shown where school books say "Class 11".</span></div>
       <div class="field lg"><label for="d-book">Book name</label><input id="d-book" value="${esc(b.name)}" placeholder="${uniNow ? "Inorganic Chemistry (B.Sc Sem 1)" : "Part 3 (for 10th Class)"}"></div>
     </div>
     ${!isNew && count ? `<p class="cat-sub">It can be removed only when it has no chapters.</p>` : ""}`,
     async () => {
-      const uni = isNew ? dlg.querySelector('input[name="d-type"]:checked').value === "uni" : uniNow;
-      const label = val("d-label");
+      const type = isNew ? dlg.querySelector('input[name="d-type"]:checked').value : skillNow ? "skill" : uniNow ? "uni" : "school";
+      const uni = type === "uni" || type === "skill", skill = type === "skill";
+      const label = val("d-label"), forList = skill ? [...dlg.querySelectorAll("#d-for input:checked")].map(i => +i.value) : [];
+      if (skill && !forList.length) throw new Error("Tick at least one class this skill book is for.");
       let cls = +b.cls;
       if (isNew && uni) cls = Math.max(100, ...cat.books.map(x => +x.cls)) + 1;
       if (isNew && !uni) {
@@ -3552,15 +3582,16 @@ function classDialog(isNew) {
         if (!(cls >= 1 && cls <= 12)) throw new Error("Class: a number from 1 to 12. For a university book, choose University / college.");
         if (cat.books.some(x => +x.cls === cls)) throw new Error(`Class ${cls} is already there.`);
       }
-      if (uni && !label) throw new Error("Write the course and year, e.g. B.Sc 1st Year.");
+      if (uni && !label) throw new Error(skill ? "Write a short name, e.g. Formula Skills." : "Write the course and year, e.g. B.Sc 1st Year.");
       if (uni && cat.books.some(x => +x.cls !== cls && (x.label || "").toLowerCase() === label.toLowerCase())) throw new Error(`"${label}" is already there.`);
-      const item = { cls, name: val("d-book") || (uni ? label : `Class ${cls}`), ...(uni ? { label } : {}) };
-      await commit(next => { if (isNew) next.books.push(item); else next.books[next.books.findIndex(x => +x.cls === cls)] = item; }, `${uni ? label : "Class " + cls} saved.`);
+      const item = { cls, name: val("d-book") || (uni ? label : `Class ${cls}`), ...(uni ? { label } : {}), ...(skill ? { for: forList } : {}) };
+      await commit(next => { if (isNew) next.books.push(item); else next.books[next.books.findIndex(x => +x.cls === cls)] = item; }, `${uni ? label : "Class " + cls} saved.${skill ? ` Students of ${forList.map(c => "Class " + c).join(", ")} see it now.` : ""}`);
       catCls = cls; renderCatalog();
     },
     !isNew && !count ? async () => { await commit(next => { next.books = next.books.filter(x => +x.cls !== +b.cls); }, `${clsName(b.cls)} removed.`); } : null);
   if (isNew) {
-    const sync = () => { const uni = dlg.querySelector('input[name="d-type"]:checked').value === "uni"; dlg.querySelectorAll("[data-type]").forEach(e => { e.hidden = e.dataset.type !== (uni ? "uni" : "school"); }); };
+    const sync = () => { const t = dlg.querySelector('input[name="d-type"]:checked').value; dlg.querySelectorAll("[data-type]").forEach(e => { e.hidden = !e.dataset.type.split(" ").includes(t); });
+      $("#d-book").placeholder = t === "skill" ? "Chemistry Formula Book (Class 9 to 12)" : t === "uni" ? "Inorganic Chemistry (B.Sc Sem 1)" : "Part 3 (for 10th Class)"; };
     dlg.querySelectorAll('input[name="d-type"]').forEach(r => r.addEventListener("change", sync)); sync();
   }
 }

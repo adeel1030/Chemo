@@ -122,6 +122,15 @@ function parseKey(text) {
 }
 const keyText = k => { const [cl, n] = String(k).split("-"), c = { cls: +cl, n: +n }, K = KINDS[kindOf(c)]; return `${cl}-${isExtraBook(c) ? "B" : K.key}${numIn(c)}${isPart(c) ? "X" : ""}`; };
 const clsName = cls => CLASS_LABEL[cls] || (isUni(cls) ? "University book" : `Class ${cls}`);
+// Skill books: one book for students of many classes (catalog books[].for = [9, 10, 11, 12]), numbered from 101
+// like a university book. A Class 10 student sees the skill books made for Class 10 next to their own chapters.
+const SKILL = {};
+const isSkill = cls => !!SKILL[+cls];
+const skillsFor = k => Object.keys(SKILL).map(Number).filter(s => SKILL[s].includes(+k));
+const withSkills = list => [...new Set([...list.map(Number), ...list.flatMap(skillsFor)])];
+// "Class 9 to 12" for a run of classes, "Class 9, 11 and 12" otherwise.
+const forText = s => { const f = [...(SKILL[+s] || [])].sort((a, b) => a - b); if (!f.length) return "";
+  return f.length > 2 && f[f.length - 1] - f[0] === f.length - 1 ? `Class ${f[0]} to ${f[f.length - 1]}` : `Class ${f.slice(0, -1).join(", ")}${f.length > 1 ? " and " + f[f.length - 1] : f[0]}`; };
 
 // Chapters still being written. Each shows as "Coming soon" with { cls, n, title, tag, f } (f = formula drawn on its cover).
 const UPCOMING = [];
@@ -396,7 +405,8 @@ function applyCatalog(cat) {
   const base = new Map(STATIC_CHAPTERS.map(c => [keyOf(c), c]));
   Object.keys(PART).forEach(k => delete PART[k]);
   Object.keys(CLASS_LABEL).forEach(k => delete CLASS_LABEL[k]);
-  (cat.books || []).forEach(b => { PART[b.cls] = b.name; if (b.label) CLASS_LABEL[b.cls] = b.label; });
+  Object.keys(SKILL).forEach(k => delete SKILL[k]);
+  (cat.books || []).forEach(b => { PART[b.cls] = b.name; if (b.label) CLASS_LABEL[b.cls] = b.label; if (isUni(b.cls) && Array.isArray(b.for) && b.for.length) SKILL[b.cls] = b.for.map(Number); });
   Object.keys(PRICES).forEach(k => delete PRICES[k]);
   Object.keys(MRP).forEach(k => delete MRP[k]);
   const live = [], soon = [];

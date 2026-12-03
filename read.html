@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Chemophile">
 <script src="js/install.js" defer></script>
-<link rel="stylesheet" href="css/app.css?v=20261124d">
+<link rel="stylesheet" href="css/app.css?v=20261203a">
 <style>
 /* Layout: login card (ID or promo code) → bookshelf of the student's chapters → full-screen flipbook. */
 /* Login: a dark welcome panel with the book covers, and the login card beside it (below it on phones). */
@@ -598,13 +598,13 @@
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
-<script src="js/chapters.js?v=20261124d"></script>
+<script src="js/chapters.js?v=20261203a"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261124d"></script>
+<script src="js/flipbook.js?v=20261203a"></script>
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, query, where, setDoc, Timestamp, updateDoc, addDoc, collection, onSnapshot, serverTimestamp, writeBatch, increment, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, emailToId, pageId, deviceId, deviceInfo, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261124d";
+import { configured, auth, db, ID_PATTERN, idToEmail, emailToId, pageId, deviceId, deviceInfo, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261203a";
 import { ADMIN_EMAIL } from "./js/firebase-config.js";
 const isAdminEmail = email => !!(email && ADMIN_EMAIL && email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
 
@@ -830,7 +830,7 @@ function renderClassPicks() {
     picked = teacher && Array.isArray(many) && many.length ? many.map(String) : +m ? [String(+m)] : [];
   } catch (e) {} }
   if (!teacher) picked = picked.slice(0, 1);
-  $("#su-cls").innerHTML = classList().map(c => `<label><input type="${teacher ? "checkbox" : "radio"}" name="su-cls-pick" value="${c}"${picked.includes(String(c)) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
+  $("#su-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="${teacher ? "checkbox" : "radio"}" name="su-cls-pick" value="${c}"${picked.includes(String(c)) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
 }
 // Known school names while typing (after the catalog loads; again a moment later in case it was slow).
 setTimeout(() => schoolOptions("su-school"), 1500); setTimeout(() => schoolOptions("su-school"), 6000);
@@ -1168,7 +1168,8 @@ const grantTill = k => { const g = grants.get(k); return g && g.till && g.till.t
 const liveGrant = () => [...grants.keys()].some(k => grantTill(k) > new Date());
 // Chapters the admin made free: every signed-up student of that class can read them.
 const isFreeCh = k => { const c = findChapter(k); return !!(c && c.free); };
-const myClasses = () => ((me.classes || []).length ? me.classes : classList()).map(Number);
+// The student's classes, with the skill books made for those classes.
+const myClasses = () => withSkills(((me.classes || []).length ? me.classes : classList().filter(c => !isSkill(c))).map(Number));
 const freeKeys = () => CHAPTERS.filter(c => c.free && (me.admin || myClasses().includes(c.cls))).map(chapterKey);
 // Can this chapter open now? Bought (and the ID not past its end date), on a paid monthly plan, or free access.
 function access(k) {
@@ -1474,7 +1475,7 @@ function unlockCard() {
 }
 function renderFree() {
   renderTeacher(); renderRedeem(); askAbout();
-  const classes = ((me.classes || []).length ? me.classes : classList()).map(Number);
+  const classes = myClasses();
   const samples = classes.filter(c => SAMPLE_BOOKS[c]);
   const chs = CHAPTERS.filter(c => classes.includes(c.cls));
   const prices = chs.map(c => priceOf(c, "online")).filter(Boolean), from = prices.length ? Math.min(...prices) : null;
@@ -1571,7 +1572,7 @@ $("#redeem-form").addEventListener("submit", async e => {
 // ---------- about you (asked once) ----------
 // Every reader with an ID tells us once: student or teacher, school or college, city, classes.
 function aboutPicks(selected) {
-  $("#ab-cls").innerHTML = classList().map(c => `<label><input type="checkbox" value="${c}"${selected.includes(c) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
+  $("#ab-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="checkbox" value="${c}"${selected.includes(c) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
 }
 function abRoleUI() { const r = document.querySelector('input[name="ab-role"]:checked'); $("#ab-cls-lbl").textContent = r && r.value === "teacher" ? "Classes you teach" : "Your class"; }
 document.querySelectorAll('input[name="ab-role"]').forEach(r => r.addEventListener("change", abRoleUI));
@@ -1653,7 +1654,7 @@ async function renderTeacher() {
         <div class="field"><label for="t-school">School or college</label><input id="t-school" maxlength="100" value="${esc(me.school || "")}"></div>
         <div class="field"><label for="t-subject">Subject you teach</label><input id="t-subject" maxlength="60" value="Chemistry"></div>
       </div>
-      <div class="field"><label>Classes you teach</label><div class="cls-picks" id="t-cls">${classList().map(c => `<label><input type="checkbox" value="${c}"${cls.includes(c) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("")}</div></div>
+      <div class="field"><label>Classes you teach</label><div class="cls-picks" id="t-cls">${classList().filter(c => !isSkill(c)).map(c => `<label><input type="checkbox" value="${c}"${cls.includes(c) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("")}</div></div>
       <div class="field"><label for="t-photo">Photo of your ID card</label><input id="t-photo" type="file" accept="image/*"><span class="hint">Name, photo and school should be readable. It is seen only by Adeel Sir.</span></div>
       <img class="idprev" id="t-prev" alt="Your ID card" hidden>
       <div class="field"><label for="t-note">Anything else (optional)</label><input id="t-note" maxlength="200" placeholder="e.g. I teach Class 11 and 12 at …"></div>
@@ -2045,6 +2046,8 @@ function openSurprise() {
     $("#surprise-in").innerHTML = `<h2>Surprise! 🎊</h2><div class="gift-open">
       ${g && chs.length ? `<div class="gift-item big"><span class="gi">🎁</span><div><b>${chs.length} chapter${chs.length > 1 ? "s" : ""} free for you, till ${esc(fmtDate(new Date(g.till)))}</b><ul>${chs.slice(0, 5).map(c => `<li>${esc(chNo(c))}: ${esc(c.title)}</li>`).join("")}${chs.length > 5 ? `<li>and ${chs.length - 5} more</li>` : ""}</ul></div></div>`
         : `<div class="gift-item big"><span class="gi">📖</span><div><b>Your free ${cls ? esc(clsName(cls)) + " " : ""}sample is open</b><p>Real pages from the Chemophile booklets, ready to read now.</p></div></div>`}
+      ${(() => { const fr = freeKeys().map(k => CHAPTERS.find(x => chapterKey(x) === k)).filter(Boolean); return fr.length ? `<div class="gift-item big"><span class="gi">📗</span><div><b>${fr.length} chapter${fr.length > 1 ? "s" : ""} free for you, always</b><ul>${fr.slice(0, 5).map(c => `<li>${isSkill(c.cls) ? "🧰 " + esc(clsName(c.cls)) + " · " : ""}${esc(chNo(c))}: ${esc(c.title)}</li>`).join("")}${fr.length > 5 ? `<li>and ${fr.length - 5} more</li>` : ""}</ul></div></div>` : ""; })()}
+      ${skillsFor(cls).length ? `<div class="gift-item"><span class="gi">🧰</span><div><b>Skill books for you</b><p>${esc(skillsFor(cls).map(clsName).join(", "))}: in your library, next to your own chapters.</p></div></div>` : ""}
       <div class="gift-item"><span class="gi">🗺️</span><div><b>Your first-week plan</b><p>7 small steps to start strong. It is at the top of your library and ticks itself as you go.</p></div></div>
       <div class="gift-item"><span class="gi">🏅</span><div><b>Badges and certificates</b><p>Finish a chapter and its quiz to earn a certificate you can share.</p></div></div>
       <div class="gift-item"><span class="gi">💌</span><div><b>A note from Adeel Sir</b><p class="gift-note">${esc(note)}</p></div></div>
