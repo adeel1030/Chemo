@@ -549,11 +549,11 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
 
 /* form boxes */
 .field label { font-weight: 600; font-size: .85rem; color: var(--d-ink); }
-.field input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), .field select, .cat input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), .cat select, .cat textarea, textarea, .pk-bar select, .pk-bar input:not([type=checkbox]), .act-tools select, .act-tools input:not([type=checkbox]), #site-range, #ft-cls, #stu-group, #stu-sub, .list-tools select {
+.field input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), .field select, .cat input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), .cat select, .cat textarea, textarea, .pk-bar select, .pk-bar input:not([type=checkbox]), .act-tools select, .act-tools input:not([type=checkbox]), #site-range, #ft-cls, #nb-cls, #stu-group, #stu-sub, .list-tools select {
   border: 1.5px solid var(--d-line); border-radius: var(--d-r-sm); background: var(--d-card); color: var(--d-ink); min-height: 42px; transition: border-color .15s, box-shadow .15s; }
-.field input:focus, .field select:focus, .cat input:focus, .cat select:focus, .cat textarea:focus, textarea:focus, .pk-bar select:focus, .pk-bar input:focus, .act-tools select:focus, .act-tools input:focus, #site-range:focus, #ft-cls:focus, .list-tools select:focus {
+.field input:focus, .field select:focus, .cat input:focus, .cat select:focus, .cat textarea:focus, textarea:focus, .pk-bar select:focus, .pk-bar input:focus, .act-tools select:focus, .act-tools input:focus, #site-range:focus, #ft-cls:focus, #nb-cls:focus, .list-tools select:focus {
   border-color: var(--d-accent); box-shadow: 0 0 0 4px var(--d-ring); outline: none; }
-#site-range, #ft-cls { padding: 6px 10px; font: inherit; font-size: .9rem; }
+#site-range, #ft-cls, #nb-cls { padding: 6px 10px; font: inherit; font-size: .9rem; }
 .hint { color: var(--d-mute); }
 .msg { border-radius: 12px; }
 
@@ -933,10 +933,20 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
         <div id="site-cls"></div>
         <div id="site-days"></div>
       </div>
-      <div class="card stack">
-        <div class="section-title" style="margin: 0"><h2>Free test takers <span class="hint" id="ft-n"></span></h2><select id="ft-cls" aria-label="Class"></select></div>
-        <p class="hint" style="margin: 0">Students who took the free 5-question test on the website. Send them their result and a sign-up link on WhatsApp.</p>
+      <div class="card stack" id="leads-card">
+        <div class="section-title" style="margin: 0"><h2>📞 Free test leads <span class="hint" id="ft-n"></span></h2><select id="ft-cls" aria-label="Class"></select></div>
+        <p class="hint" style="margin: 0">Students who took the free test on the website in the last 1 year (one row for each WhatsApp number). Message the ones who have not signed up: first their result and the sign-up link, then a reminder after 2 days. A row moves to "Signed up" by itself when the same number makes an ID.</p>
+        <div class="seg" id="ft-show" role="tablist"><button type="button" data-fs="new">Not messaged</button><button type="button" data-fs="due">Remind again</button><button type="button" data-fs="joined">Signed up ✓</button><button type="button" data-fs="all">All</button></div>
+        <div class="pills" id="ft-sum" style="justify-content: flex-start"></div>
         <div class="students" id="ft-list"></div>
+        <div><button class="btn btn-line btn-sm" type="button" id="ft-csv">⬇ Download the list (Excel / CSV)</button></div>
+      </div>
+      <div class="card stack" id="nobuy-card">
+        <div class="section-title" style="margin: 0"><h2>🛒 Signed up, not bought yet <span class="hint" id="nb-n"></span></h2><select id="nb-cls" aria-label="Class"></select></div>
+        <p class="hint" style="margin: 0">Students who made a free ID but have not bought any chapter or plan (free gift chapters do not count). Send a warm welcome with the book price and how to order. Send a reminder after 3 days.</p>
+        <div class="seg" id="nb-show" role="tablist"><button type="button" data-ns="new">Not messaged</button><button type="button" data-ns="due">Remind again</button><button type="button" data-ns="all">All</button></div>
+        <div class="students" id="nb-list"></div>
+        <div><button class="btn btn-line btn-sm" type="button" id="nb-csv">⬇ Download the list (Excel / CSV)</button></div>
       </div>
       <div class="card stack">
         <h2>Free test questions</h2>
@@ -1105,13 +1115,6 @@ const liveGrants = s => grantsOf(s).filter(g => g.till && g.till.toDate() > new 
 const unpaid = s => !s.promo && !(s.chapters || []).length && !subKeys(s).length && !liveGrants(s).length;
 const isSignup = s => !!s.signup && unpaid(s);
 const classesText = s => (s.classes || []).map(clsName).join(" + ");
-function followMessage(s) {
-  const what = classesText(s) || "your class";
-  return `Hello ${(s.name || "").split(" ")[0]}! Thank you for signing up on Chemophile 😊 Did you like the free sample?
-
-The full ${what} book is ready${FORMATS.online.on ? ` (online, valid ${onlineDays() === 365 ? "1 year" : onlineDays() + " days"})` : ""}. Tell me which chapters you want, or reply "all"${PAY && PAY.upi ? `, and pay by UPI to ${PAY.upi}` : ""}. The chapters open on your same login ID: ${s.loginId}.
-- Adeel Sir`;
-}
 // A bought online book is valid for onlineDays() (365 unless changed in Books & prices).
 const inAYear = () => { const d = new Date(Date.now() + onlineDays() * 864e5); return toInput({ toDate: () => d }); };
 
@@ -1346,39 +1349,178 @@ async function renderSite() {
   // Visitors each day (last 14 days of the range).
   const n = Math.min(14, days), dd = [...Array(n)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - n + 1 + i); return d; });
   $("#site-days").innerHTML = `<div class="charts"><div class="chart" style="max-width: 520px"><h3>Visitors each day</h3>${bars(dd.map(d => visits.filter(x => x.date === dKey(d)).reduce((a, x) => a + (x.n || 0), 0)), dd.map(d => String(d.getDate())), true)}</div></div>`;
-  // Free test takers
-  const sel = $("#ft-cls"), cur = sel.value || "all", cl = [...new Set(tests.map(x => +x.cls))].sort((a, b) => a - b);
-  sel.innerHTML = `<option value="all">Every class</option>` + cl.map(c => `<option value="${c}">${esc(clsName(c))}</option>`).join("");
-  sel.value = cur === "all" || cl.includes(+cur) ? cur : "all";
-  const list = tests.filter(x => sel.value === "all" || String(x.cls) === sel.value);
-  $("#ft-n").textContent = `(${list.length})`;
-  $("#ft-list").innerHTML = list.length ? list.slice(0, 300).map(x => {
-    const known = students.find(s => s.phone === x.phone);
-    return `<div class="stu"><div class="stu-top"><div class="avatar" aria-hidden="true">${esc(initials(x.name))}</div>
-      <div style="min-width: 0"><h3>${esc(x.name)} <span class="pill ${x.score / x.n >= .8 ? "good" : x.score / x.n >= .4 ? "warn" : "bad"}">${x.score}/${x.n}</span></h3>
-      <div class="sub">${esc(clsName(x.cls))} · ${esc(x.school || "")} · ${esc(x.phone)} · ${x.at ? fmtDate(x.at) : esc(x.day)}${known ? ` · <b>has an ID (${esc(known.loginId || "")})</b>` : ""}</div></div></div>
-      <div class="actions"><a class="btn btn-wa btn-sm" data-ftc="${x.id}" href="${waLink(x.phone, testMessage(x))}" target="_blank" rel="noopener">Send result on WhatsApp${x.contactedAt ? " ✓" : ""}</a></div></div>`;
-  }).join("") : `<p class="hint">No free tests taken in this time.</p>`;
+  renderLeads(); renderNoBuy();
   renderMiniTests();
   const b = (cat.site && cat.site.boards) || {};
   $("#bd-10").value = b[10] || BOARD_DEFAULT; $("#bd-12").value = b[12] || BOARD_DEFAULT;
   studyStatus();
 }
-function testMessage(x) {
-  const link = location.origin + location.pathname.replace(/admin\.html$/, "");
-  return `Hello ${(x.name || "").split(" ")[0]}! 👋 This is Adeel Sir from Chemophile.
-You scored ${x.score}/${x.n} in the free ${clsName(x.cls)} test. ${x.score === x.n ? "Full marks, well done!" : "Good try! The full chapters will make every answer clear."}
+$("#site-range").addEventListener("change", renderSite);
+// ---------- leads: free test takers, and free IDs that have not bought ----------
+const siteRoot = () => location.origin + location.pathname.replace(/admin\.html$/, "");
+const first = n => String(n || "").trim().split(" ")[0] || "there";
+const inr = v => "₹" + Number(v).toLocaleString("en-IN");
+const dayText = d => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const daysAgo = t => t ? Math.floor((Date.now() - (t.toMillis ? t.toMillis() : +t)) / 864e5) : null;
+// What a new student of the class gets free: chapters marked free (with the class's skill books), or the sample.
+function freeLine(cls) {
+  const n = CHAPTERS.filter(c => c.free && (c.cls === +cls || skillsFor(cls).includes(c.cls))).length;
+  return n ? `📗 ${n} chapter${n > 1 ? "s" : ""} free, open right after you sign up` : `📖 The free ${clsName(cls)} sample, open right after you sign up`;
+}
+// The full online book of a class, as one total: the class's biggest live combo pack if there is one,
+// else all its ready chapters (and its skill books) added up.
+function bookTotal(cls) {
+  const mine = k => String(k).split("-")[0] === String(cls);
+  const packs = ((cat && cat.combos) || []).filter(x => x.on && x.price && x.price.online > 0 && (x.chapters || []).length && x.chapters.every(mine))
+    .sort((a, b) => b.chapters.length - a.chapters.length);
+  if (packs.length) { const k = packs[0]; return { n: k.chapters.length, sum: k.price.online, mrp: k.mrp && k.mrp.online > k.price.online ? k.mrp.online : 0, pack: k.name }; }
+  const list = CHAPTERS.filter(c => (c.cls === +cls || skillsFor(cls).includes(c.cls)) && !c.soon && !c.free && !(isPart(c) && c.included !== false));
+  const prices = list.map(c => priceOf(c, "online")).filter(Boolean);
+  return { n: prices.length, sum: prices.reduce((a, v) => a + v, 0), from: prices.length ? Math.min(...prices) : 0 };
+}
+const offerLine = () => cat && cat.offer && cat.offer.on && cat.offer.text && (!cat.offer.until || new Date(cat.offer.until + "T23:59") >= new Date()) ? `\n🔥 ${cat.offer.text}${cat.offer.until ? ` (till ${dayText(new Date(cat.offer.until + "T12:00"))})` : ""}` : "";
+function testMessage(x, again) {
+  const link = `${siteRoot()}read.html#signup`, score = x.score === x.n ? "Full marks, shandaar! 🎉" : x.score >= Math.ceil(x.n * .6) ? "Very good! A little revision and you'll get full marks." : "Good try! The Chemophile chapters will make every answer clear.";
+  if (again) return `Hello ${first(x.name)}! 👋 Adeel Sir here again.
 
-Ab ratna nahi, samajhna hai! Sign up free and read the ${clsName(x.cls)} free sample: ${link}read.html#signup
-Any question? Just reply here.
+Your free Chemophile account is still waiting for you. It takes just 1 minute:
+👉 ${link}
+
+Inside, for ${clsName(x.cls)}:
+${freeLine(x.cls)}
+🧠 A new question every day, with your streak
+❓ Ask me any doubt, right on the page
+🎁 And a surprise gift for every new student!
+
+Ratna nahi, samajhna hai! 💡 Any question? Just reply here.
+- Adeel Sir`;
+  return `Hello ${first(x.name)}! 👋 This is Adeel Sir from Chemophile.
+
+You scored *${x.score}/${x.n}* in the free ${clsName(x.cls)} test. ${score}
+
+Want to get every answer right? Sign up free (1 minute):
+👉 ${link}
+
+${freeLine(x.cls)}
+🎁 A surprise gift for every new student
+📚 Chapters in easy Hinglish, with diagrams and exam answers in English
+
+Any question? Just reply here, I answer myself.
 - Adeel Sir`;
 }
-$("#site-range").addEventListener("change", renderSite);
-$("#ft-cls").addEventListener("change", renderSite);
+function buyMessage(s, again) {
+  const c = (s.classes || [])[0], t = c ? bookTotal(c) : { n: 0 }, what = classesText(s) || "your class";
+  const price = t.n ? `\n💰 Full ${clsName(c)} online pack: *${inr(t.sum)}*${t.mrp ? ` (not ${inr(t.mrp)})` : ""} for all ${t.n} chapters${t.from && t.n > 1 ? `, or single chapters from ${inr(t.from)}` : ""}${FORMATS.online.on ? ` (valid ${onlineDays() === 365 ? "1 year" : onlineDays() + " days"})` : ""}` : "";
+  const order = `${siteRoot()}index.html${c ? "?class=" + c : ""}#pack`;
+  if (again) return `Hello ${first(s.name)}! 😊 Adeel Sir here.
+
+Just checking: is your ${what} study going well? Exams come fast, and the full chapters make it easy:
+✅ Every topic in simple Hinglish, answers in English
+✅ Solved examples, quizzes and certificates
+✅ Ask me doubts on any page${price}${offerLine()}
+
+Order here: ${order}
+Or just reply *BUY* and I will help you. Your chapters open on your same ID: ${s.loginId}
+- Adeel Sir`;
+  return `Hello ${first(s.name)}! 👋 Thank you for joining Chemophile. I'm happy you're here 🙏
+
+I hope you liked the free ${what} reading. When you are ready for the full book:
+✅ Every chapter, every diagram, every solved example
+✅ Quizzes, certificates and a daily streak
+✅ Ask me any doubt, right on the page${price}${offerLine()}
+
+Order here: ${order}
+Or just reply *BUY*, and tell me the chapters you want. They open on your same login ID: *${s.loginId}*
+Ratna nahi, samajhna hai! 💡
+- Adeel Sir`;
+}
+// The free test, last 1 year, one row per WhatsApp number (the latest try, the best score, the number of tries).
+let leadTests = null, leadAt = 0, ftShow = "new", nbShow = "new";
+async function loadLeads() {
+  if (leadTests && Date.now() - leadAt < 5 * 60e3) return;
+  const from = dKey(new Date(Date.now() - 364 * 864e5));
+  leadTests = await getDocs(query(collection(db, "tests"), where("day", ">=", from))).then(q => q.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []);
+  leadAt = Date.now();
+}
+function leadRows() {
+  const by = new Map();
+  (leadTests || []).forEach(x => { const k = x.phone || x.id; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+  return [...by.values()].map(list => {
+    list.sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0));
+    const x = list[0], msgs = list.filter(t => t.contactedAt).sort((a, b) => b.contactedAt.toMillis() - a.contactedAt.toMillis());
+    const best = list.reduce((m, t) => t.score / t.n > m.score / m.n ? t : m, x);
+    return { ...x, best, tries: list.length, lastMsg: msgs[0] ? msgs[0].contactedAt : null, sent: list.reduce((a, t) => a + (t.nudges || (t.contactedAt ? 1 : 0)), 0),
+      known: students.find(s => s.phone && s.phone === x.phone) };
+  }).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0));
+}
+async function renderLeads() {
+  await loadLeads();
+  const rows = leadRows(), sel = $("#ft-cls"), cur = sel.value || "all", cl = [...new Set(rows.map(x => +x.cls))].sort((a, b) => a - b);
+  sel.innerHTML = `<option value="all">Every class</option>` + cl.map(c => `<option value="${c}">${esc(clsName(c))}</option>`).join("");
+  sel.value = cur === "all" || cl.includes(+cur) ? cur : "all";
+  const inCls = rows.filter(x => sel.value === "all" || String(x.cls) === sel.value);
+  const open = inCls.filter(x => !x.known), fresh = open.filter(x => !x.lastMsg), due = open.filter(x => x.lastMsg && daysAgo(x.lastMsg) >= 2), joined = inCls.filter(x => x.known);
+  const show = { new: fresh, due, joined, all: inCls }[ftShow];
+  $("#ft-n").textContent = `(${inCls.length})`;
+  const N = { new: fresh.length, due: due.length, joined: joined.length, all: inCls.length }, L = { new: "Not messaged", due: "Remind again", joined: "Signed up ✓", all: "All" };
+  document.querySelectorAll("#ft-show [data-fs]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.fs === ftShow)); b.textContent = `${L[b.dataset.fs]} (${N[b.dataset.fs]})`; });
+  $("#ft-sum").innerHTML = inCls.length ? `<span class="pill warn">${open.length} not signed up</span><span class="pill">${open.length - fresh.length} messaged</span><span class="pill good">${joined.length} signed up (${Math.round(joined.length / inCls.length * 100)}%)</span>` : "";
+  $("#ft-list").innerHTML = show.length ? show.slice(0, 300).map(x => {
+    const again = !!x.lastMsg, b = x.best, d = daysAgo(x.lastMsg);
+    return `<div class="stu"><div class="stu-top"><div class="avatar" aria-hidden="true">${esc(initials(x.name))}</div>
+      <div style="min-width: 0"><h3>${esc(x.name)} <span class="pill ${b.score / b.n >= .8 ? "good" : b.score / b.n >= .4 ? "warn" : "bad"}">${b.score}/${b.n}</span>${x.tries > 1 ? ` <span class="pill">${x.tries} tries</span>` : ""}</h3>
+      <div class="sub">${esc(clsName(x.cls))} · ${esc(x.school || "")} · ${esc(x.phone)} · test ${x.at ? fmtDate(x.at) : esc(x.day)}${x.known ? ` · <b style="color: var(--good)">✓ signed up (${esc(x.known.loginId || "")})</b>` : ""}${x.lastMsg ? ` · 💬 messaged ${x.sent > 1 ? x.sent + " times, last " : ""}${d ? d + " days ago" : "today"}` : ""}</div></div></div>
+      ${x.known ? "" : `<div class="actions"><a class="btn btn-wa btn-sm" data-ftc="${x.id}" data-again="${again ? 1 : 0}" href="${waLink(x.phone, testMessage(x, again))}" target="_blank" rel="noopener">${again ? "🔁 Send a reminder" : "Send result + sign-up link"} on WhatsApp</a></div>`}</div>`;
+  }).join("") : `<p class="hint">${{ new: "No one new to message. See \"Remind again\" for those messaged 2 or more days ago.", due: "No one to remind right now.", joined: "No test taker has signed up yet.", all: "No free tests taken in the last 1 year." }[ftShow]}</p>`;
+}
+$("#ft-show").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (b) { ftShow = b.dataset.fs; renderLeads(); } });
+$("#ft-cls").addEventListener("change", renderLeads);
 $("#ft-list").addEventListener("click", e => {
-  const a = e.target.closest("[data-ftc]"); if (!a || !siteData) return;
-  const x = siteData.tests.find(t => t.id === a.dataset.ftc); if (!x) return;
-  x.contactedAt = Timestamp.now(); updateDoc(doc(db, "tests", x.id), { contactedAt: serverTimestamp() }).catch(() => {}); setTimeout(renderSite, 300);
+  const a = e.target.closest("[data-ftc]"); if (!a || !leadTests) return;
+  const x = leadTests.find(t => t.id === a.dataset.ftc); if (!x) return;
+  x.nudges = (x.nudges || (x.contactedAt ? 1 : 0)) + 1; x.contactedAt = Timestamp.now();
+  updateDoc(doc(db, "tests", x.id), { contactedAt: serverTimestamp(), nudges: x.nudges }).catch(() => {}); setTimeout(renderLeads, 300);
+});
+$("#ft-csv").addEventListener("click", () => {
+  const rows = leadRows().filter(x => $("#ft-cls").value === "all" || String(x.cls) === $("#ft-cls").value);
+  saveCsv([["Name", "WhatsApp", "Class", "School", "Best score", "Tries", "Test date", "Signed up", "Messages sent", "Last message"],
+    ...rows.map(x => [x.name, x.phone, clsName(x.cls), x.school || "", `${x.best.score}/${x.best.n}`, x.tries, x.at ? fmtDate(x.at) : x.day, x.known ? "Yes (" + (x.known.loginId || "") + ")" : "No", x.sent || 0, x.lastMsg ? fmtDate(x.lastMsg) : ""])], `chemophile-test-leads-${dKey(new Date())}.csv`);
+});
+// Free IDs that have not bought: no chapters, no plan, not an old promo reader, not a teacher (a promo code's
+// or the welcome gift's free chapters are not a purchase).
+const notBought = s => !!s.signup && !s.promo && !(s.chapters || []).length && !subKeys(s).length && s.role !== "teacher" && s.active !== false;
+function renderNoBuy() {
+  const sel = $("#nb-cls"), cur = sel.value || "all", all = students.filter(notBought);
+  const cl = [...new Set(all.map(s => +((s.classes || [])[0] || 0)).filter(Boolean))].sort((a, b) => a - b);
+  sel.innerHTML = `<option value="all">Every class</option>` + cl.map(c => `<option value="${c}">${esc(clsName(c))}</option>`).join("");
+  sel.value = cur === "all" || cl.includes(+cur) ? cur : "all";
+  const inCls = all.filter(s => sel.value === "all" || String((s.classes || [])[0]) === sel.value)
+    .sort((a, b) => ((b.createdAt && b.createdAt.toMillis()) || 0) - ((a.createdAt && a.createdAt.toMillis()) || 0));
+  const fresh = inCls.filter(s => !s.buyNudgeAt), due = inCls.filter(s => s.buyNudgeAt && daysAgo(s.buyNudgeAt) >= 3);
+  const show = { new: fresh, due, all: inCls }[nbShow];
+  $("#nb-n").textContent = `(${inCls.length})`;
+  const N = { new: fresh.length, due: due.length, all: inCls.length }, L = { new: "Not messaged", due: "Remind again", all: "All" };
+  document.querySelectorAll("#nb-show [data-ns]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.ns === nbShow)); b.textContent = `${L[b.dataset.ns]} (${N[b.dataset.ns]})`; });
+  $("#nb-list").innerHTML = show.length ? show.slice(0, 300).map(s => {
+    const again = !!s.buyNudgeAt, d = daysAgo(s.createdAt), o = lastOpen(s), od = o ? daysAgo(o) : null, md = daysAgo(s.buyNudgeAt);
+    return `<div class="stu"><div class="stu-top"><div class="avatar" aria-hidden="true">${esc(initials(s.name))}</div>
+      <div style="min-width: 0"><h3>${esc(s.name || s.loginId)} <span class="pill">${esc(classesText(s) || "No class")}</span>${liveGrants(s).length ? ` <span class="pill good">🎁 ${liveGrants(s).length} free</span>` : ""}</h3>
+      <div class="sub">${esc(s.loginId || "")} · ${esc(s.phone || "no number")}${s.school ? " · " + esc(s.school) : ""} · joined ${d == null ? "–" : d ? d + " days ago" : "today"}${od != null ? ` · last opened ${od ? od + " days ago" : "today"}` : ""}${s.buyNudgeAt ? ` · 💬 messaged ${(s.buyNudges || 1) > 1 ? s.buyNudges + " times, last " : ""}${md ? md + " days ago" : "today"}` : ""}</div></div></div>
+      ${s.phone ? `<div class="actions"><a class="btn btn-wa btn-sm" data-nb="${s.uid}" href="${waLink(s.phone, buyMessage(s, again))}" target="_blank" rel="noopener">${again ? "🔁 Send a reminder" : "💬 Send welcome + how to buy"} on WhatsApp</a></div>` : ""}</div>`;
+  }).join("") : `<p class="hint">${{ new: "No one new to message. See \"Remind again\" for those messaged 3 or more days ago.", due: "No one to remind right now.", all: "Every signed-up student has bought something. 🎉" }[nbShow]}</p>`;
+}
+$("#nb-show").addEventListener("click", e => { const b = e.target.closest("[data-ns]"); if (b) { nbShow = b.dataset.ns; renderNoBuy(); } });
+$("#nb-cls").addEventListener("change", renderNoBuy);
+$("#nb-list").addEventListener("click", e => {
+  const a = e.target.closest("[data-nb]"); if (!a) return;
+  const s = students.find(x => x.uid === a.dataset.nb); if (!s) return;
+  s.buyNudges = (s.buyNudges || (s.buyNudgeAt ? 1 : 0)) + 1; s.buyNudgeAt = Timestamp.now();
+  updateDoc(doc(db, "users", s.uid), { buyNudgeAt: serverTimestamp(), buyNudges: s.buyNudges }).catch(() => {}); setTimeout(renderNoBuy, 300);
+});
+$("#nb-csv").addEventListener("click", () => {
+  const list = students.filter(notBought).filter(s => $("#nb-cls").value === "all" || String((s.classes || [])[0]) === $("#nb-cls").value);
+  saveCsv([["Name", "WhatsApp", "Login ID", "Class", "School", "Joined", "Messages sent", "Last message"],
+    ...list.map(s => [s.name || "", s.phone || "", s.loginId || "", classesText(s), s.school || "", s.createdAt ? fmtDate(s.createdAt) : "", s.buyNudges || (s.buyNudgeAt ? 1 : 0), s.buyNudgeAt ? fmtDate(s.buyNudgeAt) : ""])], `chemophile-not-bought-${dKey(new Date())}.csv`);
 });
 async function renderMiniTests() {
   const box = $("#mt-list"), have = new Map();
@@ -2130,7 +2272,7 @@ function renderStudents() {
       ${!isSignup(s) && subKeys(s).length ? `<div class="subline"><span class="pill ${subOver(s) ? "bad" : "warn"}">Monthly · ${subOver(s) ? "ended" : "paid till"} ${fmtDate(subEnd(s))}</span>
         <span>${subKeys(s).length} chapter${subKeys(s).length > 1 ? "s" : ""}: ${subKeys(s).map(k => esc(chName(k))).join(", ")}${planPrice(subKeys(s)) ? ` · ₹${planPrice(subKeys(s))}/month` : ""}</span></div>` : ""}
       <div class="actions">
-        ${isSignup(s) ? `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, followMessage(s))}" target="_blank" rel="noopener">Follow up on WhatsApp</a>` : `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, studentMessage(s))}" target="_blank" rel="noopener">Send on WhatsApp again</a>`}
+        ${isSignup(s) ? `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, buyMessage(s, !!s.buyNudgeAt))}" target="_blank" rel="noopener">Follow up on WhatsApp</a>` : `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, studentMessage(s))}" target="_blank" rel="noopener">Send on WhatsApp again</a>`}
         ${subKeys(s).length ? `<button class="btn btn-sun btn-sm" type="button" data-act="renew">Renew +${monthDays()} days</button><a class="btn btn-line btn-sm" href="${waLink(s.phone, remindMessage(s))}" target="_blank" rel="noopener">Payment reminder</a>` : ""}
         ${endingSoon(s) || endedLately(s) ? `<a class="btn btn-line btn-sm" data-remind="${s.uid}" href="${waLink(s.phone, renewMessage(s))}" target="_blank" rel="noopener">Renewal reminder${remindedText(s) ? " ✓" : ""}</a>` : ""}
         ${isInactive(s) && s.phone ? `<a class="btn btn-wa btn-sm" data-nudge="${s.uid}" href="${waLink(s.phone, nudgeMessage(s))}" target="_blank" rel="noopener">😴 Remind to study${nudgedText(s)}</a>` : ""}
