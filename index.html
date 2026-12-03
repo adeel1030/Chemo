@@ -1218,7 +1218,7 @@ body {
       <p class="sec-intro">Real book pages, free. The sample books open with no login: flip through them like a book, or download the PDF. Free chapters open in the app after a free sign-up.</p>
       <div class="samples-grid" id="samples-grid"></div>
       <div id="samples-more"></div>
-      <div class="signup-cta"><div><b>Keep the sample in your own library</b><span>Sign up free, tick your class, and read it any time in the app. Buy chapters whenever you're ready: they open on the same ID.</span></div><a class="btn btn-sun" href="read.html#signup">Sign up free</a></div>
+      <div class="signup-cta"><div><b>Keep the sample in your own library</b><span>Sign up free, tick your class, and read it any time in the app. 🎁 Every new student gets a surprise gift box! Buy chapters whenever you're ready: they open on the same ID.</span></div><a class="btn btn-sun" href="read.html#signup">Sign up free</a></div>
     </div>
   </section>
 
@@ -1881,9 +1881,9 @@ function ftResult() {
     ${weak.length ? `<div class="ft-weak"><p class="hint" style="margin: 0">Read these first. Tap one to see its topics:</p>${weak.map(c => `<button type="button" data-ftsheet="${key(c)}">📘 ${esc(chNo(c))}: ${esc(c.title)} →</button>`).join("")}</div>` : ""}
     <details style="margin-top: 14px"><summary style="cursor: pointer; font-weight: 600">See all answers</summary>
     <div class="ft-review">${ft.qs.map((q, i) => `<div><b>Q${i + 1}.</b> ${esc(q.q)}<br>${ft.picks[i] === q.a ? `<span class="r">✓ ${esc(q.o[q.a])}</span>` : `<span class="w">✗ ${esc(q.o[ft.picks[i]])}</span> · <span class="r">Right: ${esc(q.o[q.a])}</span>`}</div>`).join("")}</div></details>
-    <p class="hint" style="margin-top: 14px">These questions come from the Chemophile ${esc(clsName(ft.cls))} chapters. Sign up free: your details from this test are filled in for you.</p>
+    <p class="hint" style="margin-top: 14px">These questions come from the Chemophile ${esc(clsName(ft.cls))} chapters. Sign up free: your details from this test are filled in for you, and a 🎁 surprise gift waits inside.</p>
     <div class="ft-next" style="justify-content: stretch">
-      <a class="btn btn-sun" style="flex: 1 1 100%; text-align: center" href="read.html#signup">Sign up free and read the full chapter</a>
+      <a class="btn btn-sun" style="flex: 1 1 100%; text-align: center" href="read.html#signup">🎁 Sign up free and open your gift</a>
       <button class="btn btn-ghost" style="flex: 1" type="button" id="ft-again">Try 5 new questions</button>
     </div>`);
 }

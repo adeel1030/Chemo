@@ -756,6 +756,13 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
         <p class="hint" style="margin-top: 0">Teachers who signed up and sent their school ID card for free access (<span data-tdays>30</span> days). Check the photo, then approve or reject.</p>
         <div class="students" id="treqs"></div>
       </div>
+      <div class="card stack" id="wg-card">
+        <h2>🎁 Welcome gift for every new sign-up</h2>
+        <p class="hint" style="margin: 0">Every student who signs up opens a surprise gift box in the app: a first-week plan, badges, and your note. Choose a promo code for a class to also give its chapters free (till the code's last date). Make the code first, below. Leave "No free chapters" to give only the plan and the note.</p>
+        <div class="grid2" id="wg-cls"></div>
+        <div class="field"><label for="wg-note">Your welcome note (shown in the gift box)</label><textarea id="wg-note" rows="3" maxlength="400" placeholder="Welcome to Chemophile! Read just 15 minutes a day…"></textarea><span class="hint">Leave empty to use the standard note.</span></div>
+        <div><button class="btn btn-sun btn-sm" type="button" id="wg-save">Save welcome gift</button></div>
+      </div>
       <details class="panel" id="promo-box">
         <summary><span class="plus" aria-hidden="true">+</span>New promo code<span class="hint">For teachers, schools or demos</span></summary>
       <form class="stack" id="promo-form" novalidate>
@@ -2453,7 +2460,25 @@ $("#p-creds-copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("#p-creds-text").textContent); $("#p-creds-copy").textContent = "Copied"; }
   catch (e) { const r = document.createRange(); r.selectNodeContents($("#p-creds-text")); getSelection().removeAllRanges(); getSelection().addRange(r); }
 });
+// The welcome gift: catalog site.welcome = { codes: { class: promo code }, note }.
+function renderWelcome() {
+  const w = (cat && cat.site && cat.site.welcome) || {}, codes = w.codes || {};
+  $("#wg-cls").innerHTML = classList().filter(c => !isUni(c)).map(c => {
+    const cur = codes[c] || "", p = promos.find(x => x.code === cur), st = p ? promoState(p) : "";
+    const live = promos.filter(x => promoState(x) === "active" || x.code === cur);
+    return `<div class="field"><label for="wg-${c}">${esc(clsName(c))}</label><select id="wg-${c}" data-wg="${c}"><option value="">No free chapters (plan and note only)</option>${live.map(x => `<option value="${esc(x.code)}"${x.code === cur ? " selected" : ""}>${esc(x.code)} · ${esc(bookSummary(x.chapters || []))} · till ${fmtDate(x.expiresAt)} · ${x.maxUses - (x.used || 0)} left</option>`).join("")}</select>
+      ${cur && st !== "active" ? `<span class="hint" style="color: var(--bad)">⚠ ${esc(cur)} is ${!p ? "deleted" : st === "full" ? "full" : st === "off" ? "switched off" : "expired"}: new students get no free chapters. Choose another code.</span>` : ""}</div>`;
+  }).join("");
+  if (document.activeElement !== $("#wg-note")) $("#wg-note").value = w.note || "";
+}
+$("#wg-save").addEventListener("click", async () => {
+  const codes = {}; document.querySelectorAll("[data-wg]").forEach(s => { if (s.value) codes[s.dataset.wg] = s.value; });
+  const note = $("#wg-note").value.trim().slice(0, 400);
+  try { await commit(next => { next.site = next.site || {}; next.site.welcome = { codes, note }; }, "Welcome gift saved. Every new sign-up gets it."); renderWelcome(); }
+  catch (ex) { toast("Could not save: " + (ex.message || ex.code)); }
+});
 function renderPromos() {
+  renderWelcome();
   const LABEL = { active: `<span class="pill good">Active</span>`, off: `<span class="pill bad">Switched off</span>`, expired: `<span class="pill bad">Expired</span>`, full: `<span class="pill bad">Limit reached</span>` };
   $("#promo-count").textContent = `(${promos.length})`;
   $("#promos").innerHTML = promos.length ? promos.map(p => {

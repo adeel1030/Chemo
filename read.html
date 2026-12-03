@@ -264,6 +264,32 @@
 .cert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cert-btn { background: linear-gradient(135deg, #ffd24a, #ff9f43); color: #2a1300; border: 0; }
 .cert-hint { font-size: .76rem; color: var(--muted); }
+/* Welcome surprise for a new sign-up, and the first-week plan */
+.surprise .card { max-width: 440px; }
+.gift-box { font-size: 5.4rem; line-height: 1; background: none; border: 0; cursor: pointer; padding: 10px; animation: giftShake 1.6s ease-in-out infinite; filter: drop-shadow(0 14px 26px rgba(59, 47, 184, .35)); }
+@keyframes giftShake { 0%, 60%, 100% { transform: rotate(0) scale(1); } 66% { transform: rotate(-10deg) scale(1.05); } 72% { transform: rotate(10deg) scale(1.05); } 78% { transform: rotate(-6deg); } 84% { transform: rotate(6deg); } }
+.gift-open { animation: tourpop .45s cubic-bezier(.2,.9,.3,1.3); width: 100%; display: grid; gap: 10px; text-align: left; }
+.gift-item { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: var(--surface); }
+.gift-item .gi { flex: none; font-size: 1.6rem; line-height: 1; }
+.gift-item b { display: block; }
+.gift-item p, .gift-item li { margin: 2px 0 0; color: var(--muted); font-size: .9rem; max-width: none; }
+.gift-item ul { margin: 4px 0 0; padding-left: 18px; }
+.gift-item.big { border: 2px solid var(--sun); background: linear-gradient(135deg, rgba(255, 210, 74, .18), rgba(255, 210, 74, .04)); }
+.gift-note { font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .gift-box { animation: none; } }
+.starter { display: grid; gap: 10px; }
+.starter .st-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.starter .st-top h2 { font-size: 1.15rem; margin: 0; }
+.starter .st-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.starter .st-bar i { display: block; height: 100%; background: var(--good); transition: width .3s; }
+.starter ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.starter li { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+.starter li .ck { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: .85rem; background: none; cursor: pointer; color: transparent; }
+.starter li.done .ck { background: var(--good); border-color: var(--good); color: #fff; }
+.starter li.done .st-t { text-decoration: line-through; color: var(--muted); }
+.starter li .st-t { flex: 1; min-width: 0; }
+.starter li .st-t small { display: block; color: var(--muted); font-size: .8rem; }
+.starter li .btn { flex: none; }
 /* First-time tour */
 .tour .card { text-align: center; justify-items: center; }
 .tour-art { width: 120px; height: 120px; border-radius: 32px; display: grid; place-items: center; font-size: 3.4rem; background: linear-gradient(135deg, var(--night), #4a3fd6); box-shadow: 0 16px 40px rgba(59, 47, 184, .35); animation: tourpop .45s cubic-bezier(.2,.9,.3,1.3); }
@@ -420,6 +446,7 @@
 
       <form id="signup-form" class="login-card" novalidate hidden>
         <p class="hint" style="margin: 0">Free. Read the sample booklet of your class right away; buy chapters whenever you're ready.</p>
+        <div class="msg good" style="margin: 0">🎁 <b>A surprise gift waits for every new student.</b> Sign up and open it in your library!</div>
         <div class="msg good code-ready" id="su-code-note" hidden></div>
         <div class="field"><label for="su-name">Your name</label><input id="su-name" autocomplete="name" maxlength="60" placeholder="e.g. Rahul Sharma"></div>
         <div class="field"><label for="su-phone">WhatsApp number</label><input id="su-phone" inputmode="tel" autocomplete="tel" placeholder="10 digit"><span class="hint">You log in with this number and your password.</span></div>
@@ -475,6 +502,7 @@
       </div>
     </section>
     <div class="wrap portal">
+      <div class="card starter" id="starter" hidden></div>
       <div id="logout-confirm" class="card" role="alertdialog" aria-labelledby="logout-q" hidden>
         <p id="logout-q"><b>Log out of this promo book?</b></p>
         <p class="hint" style="margin-top: 6px">To open it again you will have to enter the promo code again, which uses one more place on the code. If the code has reached its limit or expired by then, the book will not open.</p>
@@ -560,6 +588,7 @@
     <div id="an-body"></div>
     <button class="btn btn-sun" type="button" id="an-ok">OK, I will open it regularly</button>
   </div></div>
+  <div class="about tour surprise" id="surprise" role="dialog" aria-modal="true" aria-label="A surprise for you" hidden><div class="card" id="surprise-in"></div></div>
   <div class="about tour" id="tour" role="dialog" aria-modal="true" aria-label="How to use Chemophile" hidden><div class="card">
     <div class="tour-art" id="tour-art" aria-hidden="true"></div>
     <h2 id="tour-h"></h2><p id="tour-p"></p>
@@ -873,6 +902,17 @@ $("#signup-form").addEventListener("submit", async e => {
       try { const n = await applyCode(user.uid, code, promo); codeNote = [`🎉 Welcome! Code ${code} applied: ${n} chapter${n > 1 ? "s" : ""} open till ${fmtDate(promo.expiresAt.toDate())}. Happy reading!`, "good"]; }
       catch (ex) { codeNote = [`Your account is ready, but code ${code} could not be applied${ex.code === "permission-denied" ? " (it may have just filled up)" : ""}. Try it again below.`, "bad"]; }
     }
+    // The welcome gift: the promo code Adeel Sir chose for this class (admin → Promo codes → Welcome gift),
+    // given on top of any code typed here. It shows as a surprise in the gift box after signing up.
+    const wcode = role === "student" && ((SITE.welcome || {}).codes || {})[classes[0]];
+    let gift = null;
+    if (wcode && wcode !== code) {
+      try {
+        const ws = await getDoc(doc(db, "promos", wcode)), wp = ws.exists() ? ws.data() : null;
+        if (!promoProblem(wp)) { me = me || { name, phone, loginId: id }; const n = await applyCode(user.uid, wcode, wp); gift = { code: wcode, n, till: wp.expiresAt.toDate().toISOString(), chapters: wp.chapters || [] }; }
+      } catch (e) {}
+    }
+    store.set("chemophile-surprise-" + user.uid, { gift, at: Date.now() });
     if (!ownId) codeNote = [`✓ Your login ID is ${id}. Log in with it, or with your WhatsApp number ${phone}, and your password.${codeNote ? " " + codeNote[0] : ""}`, codeNote ? codeNote[1] : "good"];
     try { sessionStorage.removeItem("chemophile-code"); } catch (e) {}
     busy = false; $("#su-btn").disabled = false;
@@ -1237,7 +1277,7 @@ let prevSeen = 0;
 const ACTIVE_KEY = () => "chemophile-active-note-" + (auth.currentUser ? auth.currentUser.uid : "");
 function maybeActiveNote() {
   if (!me || me.admin || !$("#v-library") || $("#v-library").hidden) return;
-  if (!$("#tour").hidden || !$("#about").hidden) return;
+  if (!$("#tour").hidden || !$("#about").hidden || !$("#surprise").hidden) return;
   try { if (sessionStorage.getItem(ACTIVE_KEY())) return; } catch (e) {}
   const free = liveGrant(), days = prevSeen ? Math.floor((Date.now() - prevSeen) / 864e5) : 0;
   $("#an-body").innerHTML = `<p>If you do not open the Chemophile app for more than 7 days, your account can be blocked.</p>
@@ -1683,6 +1723,7 @@ function renderStreak() {
   box.innerHTML = `<div class="ring" style="--p: ${Math.min(100, Math.round(min / GOAL_MIN * 100))}" role="img" aria-label="${min} of ${GOAL_MIN} minutes read today"><span>${Math.min(min, 99)}<small>/${GOAL_MIN} min</small></span></div>
     <div><b>${n ? `🔥 ${n}-day streak` : "Start your streak 🔥"}</b><div class="sub">${min >= GOAL_MIN ? "Today's goal done! 🎯" : set.has(dayKey()) ? `✓ Today counts · ${GOAL_MIN - min} min to today's goal` : n ? `Read ${STREAK_MIN - min} min more today to keep it` : `Read ${STREAK_MIN} minutes today to start`}</div>
       <div class="week">${week.map(d => `<i class="${set.has(dayKey(d)) ? "on" : ""}${dayKey(d) === dayKey() ? " today" : ""}" title="${d.toLocaleDateString("en-IN", { weekday: "long" })}">${"SMTWTFS"[d.getDay()]}</i>`).join("")}</div></div>`;
+  renderStarter();
 }
 
 // ---------- certificate ----------
@@ -1977,6 +2018,7 @@ function drawTour() {
   $("#tour-next").textContent = tourAt === TOUR.length - 1 ? "Let's start 🚀" : "Next";
 }
 function showTour(force) {
+  if (!force && !me.admin && me.role && $("#about").hidden && openSurprise()) return;
   if (!force && (me.admin || !me.role || store.get("chemophile-tour-done") || !$("#about").hidden)) return;
   tourAt = 0; drawTour(); $("#tour").hidden = false;
 }
@@ -1984,6 +2026,75 @@ const endTour = () => { $("#tour").hidden = true; store.set("chemophile-tour-don
 $("#tour-next").addEventListener("click", () => { if (tourAt < TOUR.length - 1) { tourAt++; drawTour(); } else endTour(); });
 $("#tour-skip").addEventListener("click", endTour);
 $("#tour-again").addEventListener("click", () => showTour(true));
+
+// ---------- the welcome surprise (a gift box, once, after signing up) ----------
+// Step 1: a gift box to tap. Step 2: confetti, and what is inside: the free chapters of the welcome gift (if
+// Adeel Sir set one for the class), the class's free sample, the first-week plan and a note from Adeel Sir.
+const SURPRISE_NOTE = "Welcome to Chemophile! 🙏 Read just 15 minutes a day: small steps, big results. Stuck anywhere? Tap ❓ on the page and ask me. I answer every doubt myself.";
+function openSurprise() {
+  const uid = auth.currentUser && auth.currentUser.uid, k = "chemophile-surprise-" + uid, sp = uid && store.get(k);
+  if (!sp || sp.done) return false;
+  const first = (me.name || "").split(" ")[0] || "friend";
+  $("#surprise-in").innerHTML = `<div class="auth-eyebrow">Welcome, ${esc(first)}!</div><h2>Adeel Sir has a surprise for you 🎉</h2>
+    <button class="gift-box" type="button" id="gift-tap" aria-label="Open your gift">🎁</button><p>Tap the gift to open it.</p>`;
+  $("#surprise").hidden = false; $("#gift-tap").focus();
+  $("#gift-tap").onclick = () => {
+    confetti();
+    const g = sp.gift, cls = (me.classes || [])[0], chs = g ? g.chapters.map(c => CHAPTERS.find(x => chapterKey(x) === c)).filter(Boolean) : [];
+    const note = ((SITE.welcome || {}).note || "").trim() || SURPRISE_NOTE;
+    $("#surprise-in").innerHTML = `<h2>Surprise! 🎊</h2><div class="gift-open">
+      ${g && chs.length ? `<div class="gift-item big"><span class="gi">🎁</span><div><b>${chs.length} chapter${chs.length > 1 ? "s" : ""} free for you, till ${esc(fmtDate(new Date(g.till)))}</b><ul>${chs.slice(0, 5).map(c => `<li>${esc(chNo(c))}: ${esc(c.title)}</li>`).join("")}${chs.length > 5 ? `<li>and ${chs.length - 5} more</li>` : ""}</ul></div></div>`
+        : `<div class="gift-item big"><span class="gi">📖</span><div><b>Your free ${cls ? esc(clsName(cls)) + " " : ""}sample is open</b><p>Real pages from the Chemophile booklets, ready to read now.</p></div></div>`}
+      <div class="gift-item"><span class="gi">🗺️</span><div><b>Your first-week plan</b><p>7 small steps to start strong. It is at the top of your library and ticks itself as you go.</p></div></div>
+      <div class="gift-item"><span class="gi">🏅</span><div><b>Badges and certificates</b><p>Finish a chapter and its quiz to earn a certificate you can share.</p></div></div>
+      <div class="gift-item"><span class="gi">💌</span><div><b>A note from Adeel Sir</b><p class="gift-note">${esc(note)}</p></div></div>
+      <button class="btn btn-sun" type="button" id="gift-go">Let's start 🚀</button></div>`;
+    store.set(k, { ...sp, done: true });
+    $("#gift-go").focus();
+    $("#gift-go").onclick = () => { $("#surprise").hidden = true; renderStarter(); showTour(); };
+  };
+  return true;
+}
+
+// ---------- the first week: 7 small steps ----------
+// For a new sign-up, at the top of the library for their first 3 weeks (or till hidden). Steps tick themselves
+// from what the student does; any step can also be ticked by hand.
+function renderStarter() {
+  const box = $("#starter"), uid = auth.currentUser && auth.currentUser.uid;
+  const made = me && me.createdAt && me.createdAt.toDate ? me.createdAt.toDate() : null;
+  const k = "chemophile-starter-" + uid, st = store.get(k) || {};
+  box.hidden = !uid || !me || me.admin || !me.signup || !made || Date.now() - made > 21 * 864e5 || st.hide;
+  if (box.hidden) return;
+  const cls = (me.classes || [])[0], tester = (() => { try { return JSON.parse(localStorage.getItem("chemophile-tester")) || {}; } catch (e) { return {}; } })();
+  const site = new URL("index.html", location.href).href;
+  const share = `Main Chemophile pe Chemistry padh raha hoon, Hinglish mein, bahut easy hai! Free sample aur free test: ${site}${cls ? "?class=" + cls : ""}`;
+  const steps = [
+    ["read", "📖", "Read your first chapter for 15 minutes", "Tap any cover below to start.", reading.size > 0],
+    ["quiz", "🧠", "Take a chapter quiz", "At the end of a chapter: see what you remember.", quizRes.size > 0],
+    ["doubt", "❓", "Ask Adeel Sir one doubt", "Tap ❓ on any page. No doubt is too small.", myDoubts.length > 0],
+    ["streak", "🔥", "Read 3 days in a row", "15 minutes a day is enough.", streak() >= 3],
+    ["test", "🎯", "Take the free 5-question test", "On the website, 2 minutes.", !!tester.last, `<a class="btn btn-line btn-sm" href="${site}${cls ? "?class=" + cls : ""}#free-test" target="_blank" rel="noopener">Open</a>`],
+    ["friend", "👫", "Tell one friend about Chemophile", "Studying with a friend is more fun.", false, `<a class="btn btn-line btn-sm" data-st-share href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener">Share</a>`],
+    ["days5", "🏆", "Read on 5 different days", "Your week dots fill up at the top.", (me.readDays || []).length >= 5]
+  ];
+  const done = s => s[4] || !!(st.tick || {})[s[0]], n = steps.filter(done).length;
+  if (n === steps.length && !st.cheered) { confetti(); store.set(k, { ...st, cheered: true }); }
+  box.innerHTML = `<div class="st-top"><h2>${n === steps.length ? "🏆 First week done! You're a Chemophile champion" : "🗺️ Your first week: 7 small steps"}</h2><span class="hint">${n} of ${steps.length} done · <button class="linkish" type="button" data-st-hide>Hide</button></span></div>
+    <div class="st-bar"><i style="width: ${Math.round(n / steps.length * 100)}%"></i></div>
+    <ol>${(st.all ? steps : steps.filter(s => !done(s)).slice(0, 3)).map(s => `<li class="${done(s) ? "done" : ""}"><button class="ck" type="button" data-st="${s[0]}" aria-pressed="${done(s)}" aria-label="Mark done: ${esc(s[2])}">✓</button><span class="st-t">${s[1]} ${esc(s[2])}<small>${esc(s[3])}</small></span>${!done(s) && s[5] ? s[5] : ""}</li>`).join("")}</ol>
+    <div><button class="linkish" type="button" data-st-all>${st.all ? "Show only the next steps" : `See all ${steps.length} steps`}</button></div>`;
+}
+$("#starter").addEventListener("click", e => {
+  const k = "chemophile-starter-" + auth.currentUser.uid, st = store.get(k) || {};
+  if (e.target.closest("[data-st-hide]")) { store.set(k, { ...st, hide: true }); return renderStarter(); }
+  if (e.target.closest("[data-st-all]")) { store.set(k, { ...st, all: !st.all }); return renderStarter(); }
+  const b = e.target.closest("[data-st], [data-st-share]");
+  if (!b) return;
+  const id = b.dataset.st || "friend", tick = { ...(st.tick || {}) };
+  tick[id] = b.dataset.st ? !tick[id] : true;
+  store.set(k, { ...st, tick });
+  setTimeout(renderStarter, b.dataset.st ? 0 : 400);
+});
 
 // ---------- refer a friend ----------
 // The student's code is the first 6 letters of their account (refCodeOf in js/chapters.js); the admin finds the
