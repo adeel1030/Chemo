@@ -567,3 +567,56 @@ function studyPaths() {
   });
   return map;
 }
+
+// ---------- WhatsApp numbers from any country ----------
+// An Indian number is kept as its 10 digits ("9876543210", as before); a number of any other country as "+",
+// the country code and the number ("+923001234567"). WhatsApp links, the phone login and the rules read both.
+const COUNTRIES = [["India", "91", "🇮🇳"], ["Pakistan", "92", "🇵🇰"], ["Bangladesh", "880", "🇧🇩"], ["Nepal", "977", "🇳🇵"], ["Sri Lanka", "94", "🇱🇰"],
+  ["Afghanistan", "93", "🇦🇫"], ["Bhutan", "975", "🇧🇹"], ["Maldives", "960", "🇲🇻"], ["UAE", "971", "🇦🇪"], ["Saudi Arabia", "966", "🇸🇦"], ["Qatar", "974", "🇶🇦"],
+  ["Oman", "968", "🇴🇲"], ["Kuwait", "965", "🇰🇼"], ["Bahrain", "973", "🇧🇭"], ["Malaysia", "60", "🇲🇾"], ["Singapore", "65", "🇸🇬"], ["Nigeria", "234", "🇳🇬"],
+  ["Kenya", "254", "🇰🇪"], ["UK", "44", "🇬🇧"], ["USA / Canada", "1", "🇺🇸"], ["Australia", "61", "🇦🇺"]];
+const PHONE_OK = /^(\d{10}|\+[1-9]\d{7,14})$/;
+// The country of this phone's time zone (for the code that comes chosen), India if not known.
+function guessCC() {
+  let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  const T = { Karachi: "92", Dhaka: "880", Kathmandu: "977", Katmandu: "977", Colombo: "94", Kabul: "93", Thimphu: "975", Maldives: "960", Dubai: "971", Riyadh: "966",
+    Qatar: "974", Muscat: "968", Kuwait: "965", Bahrain: "973", Kuala_Lumpur: "60", Singapore: "65", Lagos: "234", Nairobi: "254", London: "44", Sydney: "61", Melbourne: "61" };
+  const city = tz.split("/").pop();
+  if (T[city]) return T[city];
+  if (/^America\//.test(tz)) return "1";
+  return "91";
+}
+// The country code <select> beside a number box: "🇮🇳 +91", "🇵🇰 +92" … and "Other" (the code is then typed with +).
+function ccOptions(sel, cc) {
+  const c = cc || guessCC();
+  sel.innerHTML = COUNTRIES.map(([n, code, f]) => `<option value="${code}"${code === c ? " selected" : ""}>${f} +${code} ${n}</option>`).join("") + `<option value="">🌍 Other (type +code)</option>`;
+}
+// A typed number and the chosen code → the stored form, or "" if it is not a real number.
+function phoneFrom(cc, raw) {
+  const t = String(raw || "").trim();
+  let d = t.replace(/\D/g, "");
+  if (t.startsWith("+") || t.startsWith("00")) { d = d.replace(/^00/, ""); cc = ""; }
+  if (!cc) { if (/^91\d{10}$/.test(d)) return /^[6-9]/.test(d.slice(2)) ? d.slice(2) : ""; return d.length >= 8 && d.length <= 15 && /^[1-9]/.test(d) ? "+" + d : ""; }
+  if (cc === "91") { d = d.replace(/^(?:91|0)(?=\d{10}$)/, ""); return /^[6-9]\d{9}$/.test(d) ? d : ""; }
+  d = d.replace(/^0+/, "");
+  if (d.startsWith(cc) && d.length - cc.length >= 7) d = d.slice(cc.length);
+  const full = cc + d;
+  return d.length >= 6 && full.length >= 8 && full.length <= 15 ? "+" + full : "";
+}
+// The digits WhatsApp needs (wa.me/923001234567), and the number as people read it.
+const waNum = p => !p ? "" : String(p).startsWith("+") ? String(p).slice(1) : "91" + p;
+const ccOf = p => { const d = waNum(p); return (COUNTRIES.map(c => c[1]).filter(c => d.startsWith(c)).sort((a, b) => b.length - a.length)[0]) || ""; };
+const phoneText = p => !p ? "" : String(p).startsWith("+") ? `+${ccOf(p) || ""} ${String(p).slice(1 + (ccOf(p) || "").length)}`.replace("+ ", "+") : String(p);
+const countryOfPhone = p => { if (!p) return ""; const c = ccOf(p); return (COUNTRIES.find(x => x[1] === c) || [""])[0]; };
+const flagOf = country => (COUNTRIES.find(x => x[0].toLowerCase() === String(country || "").toLowerCase()) || [, , ""])[2];
+// A WhatsApp number typed into one box, as the login box gets it: the ways it may be stored.
+function phoneGuesses(raw) {
+  const t = String(raw || "").trim(), d = t.replace(/\D/g, ""), out = [];
+  if (/^\d{10}$/.test(d)) out.push(d);
+  if (/^(91|0)\d{10}$/.test(d)) out.push(d.slice(-10));
+  if (d.length >= 8 && d.length <= 15 && !d.startsWith("0")) out.push("+" + d);
+  const g = guessCC(); if (g !== "91" && d.length >= 6) out.push("+" + g + d.replace(/^0+/, ""));
+  return [...new Set(out)].filter(p => PHONE_OK.test(p));
+}
+// A stored number → [country code, the rest] for a code <select> and a number box ("" and the guess if none).
+const phoneParts = p => !p ? [guessCC(), ""] : String(p).startsWith("+") ? [ccOf(p), String(p).slice(1 + ccOf(p).length)] : ["91", String(p)];

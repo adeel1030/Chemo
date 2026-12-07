@@ -167,6 +167,16 @@ body { background: var(--paper); }
 .stu details.chs summary { cursor: pointer; font-size: .86rem; color: var(--muted); }
 .stu details.chs div { font-size: .86rem; color: var(--muted); margin-top: 4px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.seg-chips { margin-top: 10px; }
+.seg-chips .chip { font-weight: 700; }
+.more-f { margin-top: 8px; }
+.more-f > summary { cursor: pointer; font-weight: 600; color: var(--muted); font-size: .9rem; }
+.more-f .chips { margin-top: 8px; }
+.more-acts { display: contents; }
+.more-acts > summary { list-style: none; cursor: pointer; }
+.more-acts > summary::-webkit-details-marker { display: none; }
+.more-acts[open] > .actions { flex-basis: 100%; padding-top: 6px; border-top: 1px dashed var(--line); margin-top: 2px; }
+.stu .sub.prof { line-height: 1.6; }
 .pill { font-size: .78rem; border-radius: 999px; padding: 2px 10px; border: 1px solid var(--line); white-space: nowrap; }
 .pill.good { border-color: var(--good); color: var(--good); }
 .pill.bad { border-color: var(--bad); color: var(--bad); }
@@ -713,7 +723,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
         <p class="hint" id="signup-hint" style="margin: 0">Did the student already sign up in the reader? Don't make a new ID: find them under <b>Signed up, not bought</b> and tap <b>Give chapters</b>.</p>
         <div class="grid2">
           <div class="field"><label for="s-name">Name</label><input id="s-name" autocomplete="off" placeholder="Rahul Sharma"></div>
-          <div class="field"><label for="s-phone">WhatsApp number</label><input id="s-phone" inputmode="tel" autocomplete="off" placeholder="10 digit"></div>
+          <div class="field"><label for="s-phone">WhatsApp number</label><input id="s-phone" inputmode="tel" autocomplete="off" placeholder="10 digit, or +92 …"></div>
           <div class="field"><label for="s-id">Login ID</label><input id="s-id" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="rahul11"><span class="hint">Lowercase letters and numbers, 3 to 24 characters</span></div>
           <div class="field"><label for="s-pw">Password</label><div class="pw-row"><input id="s-pw" autocomplete="off"><button class="btn btn-line btn-sm" type="button" id="gen-pw">New one</button></div></div>
           <div class="field"><label for="s-till" id="s-till-label">Access until</label><input id="s-till" type="date"><span class="hint" id="s-till-hint">The ID stops working after 11:59 pm that day. Leave it empty for no end date.</span></div>
@@ -748,7 +758,12 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field search"><input id="stu-search" type="search" placeholder="Search by name, ID, phone or school" aria-label="Search students"></div>
           <div class="field"><select id="stu-group" aria-label="Group students"><option value="">No groups</option><option value="school">🏫 Group by school</option><option value="class">📚 Group by class</option><option value="teacher">👩‍🏫 Group by teacher</option></select></div>
           <div class="field" id="stu-sub-f" hidden><select id="stu-sub" aria-label="Inside each group"></select></div>
-          <div class="chips" id="stu-filters" role="group" aria-label="Show"></div>
+          <div class="field"><select id="stu-cls" aria-label="Class"><option value="">All classes</option></select></div>
+          <div class="field"><select id="stu-country" aria-label="Country"><option value="">All countries</option></select></div>
+        </div>
+        <div class="chips seg-chips" id="stu-segs" role="group" aria-label="Students"></div>
+        <details class="more-f" id="stu-more"><summary>More filters</summary><div class="chips" id="stu-filters" role="group" aria-label="More filters"></div></details>
+        <div>
         </div>
         <div class="students" id="students"></div>
       </div>
@@ -1037,7 +1052,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261203a"></script>
+<script src="js/chapters.js?v=20261207a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1048,7 +1063,7 @@ import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findCh
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
-const fmtDate = ts => ts && ts.toDate ? ts.toDate().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+const fmtDate = ts => { const d = ts instanceof Date ? ts : ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""; };
 const chName = k => { const c = findChapter(k); return c ? `${chShort(c)} ${c.short || c.title}` : k; };
 const allKeys = () => CHAPTERS.map(chapterKey);
 // Access dates: a "YYYY-MM-DD" date input means "until 11:59 pm that day".
@@ -1068,7 +1083,31 @@ const lastOpen = s => {
   if (rd) t.push(new Date(rd + "T12:00").getTime());
   return t.length ? new Date(Math.max(...t)) : null;
 };
-const isInactive = s => s.active !== false && !!s.deviceId && !s.promo && !!lastOpen(s) && daysSince(lastOpen(s)) >= 7;
+const isInactive = s => s.active !== false && !!s.deviceId && !s.promo && !!lastOpen(s) && daysSince(lastOpen(s)) >= 7 && !isPaused(s);
+// 15 days (the same as the Firestore rules; nothing pauses or locks before 22 Dec 2026): an ID not opened for
+// 15 days is paused, and only the admin makes it active again (Make active stamps lastSeenAt). A free sign-up's
+// free chapters stay open for 15 days after signing up, and for good once they buy anything.
+const DAY_MS = 864e5, RULES_FROM = Date.UTC(2026, 11, 22);
+const tsMs = t => (t && t.toMillis && t.toMillis()) || 0;
+const seenMs = s => tsMs(s.lastSeenAt) || tsMs(s.createdAt);
+const pauseAt = s => Math.max(seenMs(s) + 15 * DAY_MS, RULES_FROM);
+const isPaused = s => s.active !== false && !s.promo && Date.now() >= pauseAt(s);
+const pauseSoon = s => s.active !== false && !s.promo && !isPaused(s) && pauseAt(s) - Date.now() < 5 * DAY_MS;
+const askedWake = s => isPaused(s) && tsMs(s.wakeAsk) > seenMs(s);
+const freeLeft = s => (s.chapters || []).length || subKeys(s).length ? Infinity : Math.max(0, Math.ceil((Math.max(tsMs(s.createdAt) + 15 * DAY_MS, RULES_FROM) - Date.now()) / DAY_MS));
+const GOAL_TEXT = { boards: "📘 Boards", jee: "⚙️ JEE", neet: "🩺 NEET", "jee-neet": "🎯 JEE + NEET", dropper: "🔁 Dropper (11 + 12)", olympiad: "🏅 Olympiad / other" };
+const countryOf = s => s.country || countryOfPhone(s.phone) || "";
+// One main group for each student, so the list splits cleanly: bought, free sign-up, free access, paused, old, blocked, teacher.
+function statusOf(s) {
+  if (s.active === false) return "blocked";
+  if (isPaused(s)) return "paused";
+  if (s.role === "teacher") return "teacher";
+  if ((s.chapters || []).length || subKeys(s).length) return ((s.chapters || []).length && !isOver(s)) || subLive(s).length ? "paid" : "expired";
+  if (s.promo) return isOver(s) ? "expired" : "freeacc";
+  if (liveGrants(s).length) return "freeacc";
+  if (grantsOf(s).length) return "expired";
+  return "signup";
+}
 const nudgedText = s => s.nudgedAt && s.nudgedAt.toDate ? ` ✓ ${agoText(s.nudgedAt.toDate())}` : "";
 // The WhatsApp message for a student who has not opened the app for 7+ days.
 function nudgeMessage(s) {
@@ -1077,7 +1116,7 @@ function nudgeMessage(s) {
   return `Hello ${(s.name || "").split(" ")[0]}! 👋
 You haven't opened your Chemophile book for ${n} days. Roz thoda padho, sab samajh aayega!
 
-Just 15 minutes today: open ${link} and continue from where you stopped.${b ? `\nOnly ${b} days left for your Boards. Let's finish the syllabus on time!` : ""}
+Just 15 minutes today: open ${link} and continue from where you stopped.${pauseAt(s) > Date.now() ? `\n⚠️ Open it before ${fmtDate(new Date(pauseAt(s)))}, or your ID pauses and only I can turn it on again.` : ""}${b ? `\nOnly ${b} days left for your Boards. Let's finish the syllabus on time!` : ""}
 
 Stuck on something? Send your doubt from the book and I will answer.
 - Adeel Sir`;
@@ -1269,7 +1308,9 @@ function renderDash() {
     ...(missing.length ? [N("missing", "warn", `${missing.length} ${missing.length === 1 ? "chapter is" : "chapters are"} Live on the website but not uploaded yet. A student who buys the online book cannot read ${missing.length === 1 ? "it" : "them"}.`, "Open Chapters → ⬆ Upload booklets (or open a chapter and upload its PDF). If a chapter is not ready, switch it to Coming soon in its Edit.", go("Upload", "t-chapters", ` data-filter="noup" data-cls="${missing[0].cls}"`))] : []),
     ...live.filter(p => p.expiresAt.toDate() < soon).map(p => N(`promoend:${p.code}`, "warn", `Promo <b>${esc(p.code)}</b> ends on ${fmtDate(p.expiresAt)}.`, "If it should run longer, open the code and change its last date. Students who used it keep access till that date.", go("Open", "t-promos"))),
     ...promos.filter(p => promoState(p, now) === "full").map(p => N(`promofull:${p.code}`, "", `Promo <b>${esc(p.code)}</b> is full (${p.maxUses} of ${p.maxUses} used).`, "Open the code and raise its places if more students should use it, or make a new code.", go("Open", "t-promos"))),
-    ...(ids.filter(isInactive).length ? [N("inactive", "", `${ids.filter(isInactive).length} student${ids.filter(isInactive).length > 1 ? "s haven't" : " hasn't"} opened the book for 7 days or more.`, "Tap See, then 😴 Remind to study on each card: WhatsApp opens with the message ready.", go("See", "t-students", ` data-filter="inactive"`))] : []),
+    ...(ids.filter(isInactive).length ? [N("inactive", "", `${ids.filter(isInactive).length} student${ids.filter(isInactive).length > 1 ? "s haven't" : " hasn't"} opened the book for 7 days or more. After 15 days the ID pauses.`, "Tap See, then 😴 Remind to study on each card: WhatsApp opens with the message ready.", go("See", "t-students", ` data-filter="inactive"`))] : []),
+    ...(students.filter(askedWake).length ? [N("wakeask", "warn", `🙋 ${students.filter(askedWake).length} paused ${students.filter(askedWake).length === 1 ? "student asks" : "students ask"} to be made active again.`, "Open the list and tap ▶ Make active on each card, then tell them on WhatsApp.", go("See", "t-students", ` data-filter="asked"`))] : []),
+    ...(students.filter(isPaused).length ? [N("paused", "", `${students.filter(isPaused).length} ${students.filter(isPaused).length === 1 ? "ID is" : "IDs are"} paused: not opened for 15 days or more.`, "Their chapters stay closed until you tap ▶ Make active on their card. Only you can do it.", go("See", "t-students", ` data-filter="paused"`))] : []),
     ...(waiting.length ? [N("waiting", "", `${waiting.length} ${waiting.length === 1 ? "student has" : "students have"} not logged in yet.`, "Send their login ID and password again: tap Send on WhatsApp on their card. They log in on the phone they will read on.", go("See", "t-students", ` data-filter="waiting"`))] : []),
     ...(students.filter(isSignup).length ? [N("signups", "warn", `${students.filter(isSignup).length} ${students.filter(isSignup).length === 1 ? "student signed up and hasn't" : "students signed up and haven't"} bought yet.`, "Tap See, then Follow up on WhatsApp on each card. After they pay, tap Give chapters.", go("See", "t-students", ` data-filter="signup"`))] : []),
   ];
@@ -1474,7 +1515,7 @@ async function renderLeads() {
     const again = !!x.lastMsg, b = x.best, d = daysAgo(x.lastMsg);
     return `<div class="stu"><div class="stu-top"><div class="avatar" aria-hidden="true">${esc(initials(x.name))}</div>
       <div style="min-width: 0"><h3>${esc(x.name)} <span class="pill ${b.score / b.n >= .8 ? "good" : b.score / b.n >= .4 ? "warn" : "bad"}">${b.score}/${b.n}</span>${x.tries > 1 ? ` <span class="pill">${x.tries} tries</span>` : ""}</h3>
-      <div class="sub">${esc(clsName(x.cls))} · ${esc(x.school || "")} · ${esc(x.phone)} · test ${x.at ? fmtDate(x.at) : esc(x.day)}${x.known ? ` · <b style="color: var(--good)">✓ signed up (${esc(x.known.loginId || "")})</b>` : ""}${x.lastMsg ? ` · 💬 messaged ${x.sent > 1 ? x.sent + " times, last " : ""}${d ? d + " days ago" : "today"}` : ""}</div></div></div>
+      <div class="sub">${esc(clsName(x.cls))} · ${esc(x.school || "")} · ${esc(phoneText(x.phone))} · test ${x.at ? fmtDate(x.at) : esc(x.day)}${x.known ? ` · <b style="color: var(--good)">✓ signed up (${esc(x.known.loginId || "")})</b>` : ""}${x.lastMsg ? ` · 💬 messaged ${x.sent > 1 ? x.sent + " times, last " : ""}${d ? d + " days ago" : "today"}` : ""}</div></div></div>
       ${x.known ? "" : `<div class="actions"><a class="btn btn-wa btn-sm" data-ftc="${x.id}" data-again="${again ? 1 : 0}" href="${waLink(x.phone, testMessage(x, again))}" target="_blank" rel="noopener">${again ? "🔁 Send a reminder" : "Send result + sign-up link"} on WhatsApp</a></div>`}</div>`;
   }).join("") : `<p class="hint">${{ new: "No one new to message. See \"Remind again\" for those messaged 2 or more days ago.", due: "No one to remind right now.", joined: "No test taker has signed up yet.", all: "No free tests taken in the last 1 year." }[ftShow]}</p>`;
 }
@@ -1795,7 +1836,7 @@ $("#new-form").addEventListener("submit", async e => {
   e.preventDefault();
   const msg = $("#new-msg");
   const name = $("#s-name").value.trim();
-  const phone = $("#s-phone").value.replace(/\D/g, "").slice(-10);
+  const phone = adminPhone($("#s-phone").value);
   const id = $("#s-id").value.trim().toLowerCase();
   const pw = $("#s-pw").value.trim();
   const chapters = picked($("#new-ch"));
@@ -1804,7 +1845,7 @@ $("#new-form").addEventListener("submit", async e => {
   const fail = t => { msg.className = "msg bad"; msg.textContent = t; msg.hidden = false; };
   $("#creds").hidden = true;
   if (!name) return fail("Enter the student's name.");
-  if (phone && phone.length !== 10) return fail("WhatsApp number: 10 digits.");
+  if ($("#s-phone").value.trim() && !phone) return fail(PHONE_HINT);
   const taken = numberTaken(phone);
   if (taken) return fail(`This WhatsApp number already belongs to ${taken.name}${taken.loginId ? ` (ID ${taken.loginId})` : ""}. One number, one student: use the student's own number, or give chapters on that ID.`);
   if (!ID_PATTERN.test(id)) return fail("Login ID: lowercase letters, numbers and . _ - only, 3 to 24 characters.");
@@ -1903,7 +1944,10 @@ async function deleteAll(refs) {
 
 // ---------- WhatsApp messages ----------
 const readerLink = () => READER_URL || new URL("read.html", location.href).href;
-const waLink = (phone, text) => `https://wa.me/${phone ? "91" + phone : ""}?text=${encodeURIComponent(text)}`;
+const waLink = (phone, text) => `https://wa.me/${waNum(phone)}?text=${encodeURIComponent(text)}`;
+// A number typed by the admin: 10 digits for India, or + and the country code for any other country.
+const adminPhone = raw => { const t = String(raw || "").trim(); if (!t) return ""; return /^(\+|00)/.test(t) ? phoneFrom("", t) : phoneFrom("91", t); };
+const PHONE_HINT = "WhatsApp number: 10 digits for India, or + and the country code for other countries (e.g. +92 300 1234567).";
 // Without a saved password (IDs made before passwords were saved), a message sent again points to the earlier one.
 function studentMessage(s, pw = s.password) {
   const hi = `Hello ${(s.name || "").split(" ")[0]}!`, chapters = (s.chapters || []).map(chName).join(", ");
@@ -1950,7 +1994,7 @@ async function loadStudents() {
 // logs in with the ID). Every ID with a number but no link gets one here, and links to deleted IDs or old
 // numbers are removed.
 let phones = new Map();
-const PHONE_RE = /^\d{10}$/;
+const PHONE_RE = PHONE_OK;
 async function syncPhones() {
   try { phones = new Map((await getDocs(collection(db, "phones"))).docs.map(d => [d.id, d.data()])); }
   catch (e) { phones = new Map(); return; }
@@ -2012,7 +2056,7 @@ const FILTERS = [
   ["expired", "Expired", isOver],
   ["monthly", "Monthly plan", s => subKeys(s).length > 0],
   ["subover", "Monthly unpaid", subOver],
-  ["inactive", "Not opened 7+ days", isInactive],
+  ["inactive", "😴 Not opened 7–14 days", isInactive],
   ["renew", "Ending in 30 days", s => endingSoon(s) || endedLately(s)],
   ["promo", "Promo", s => !!s.promo],
   ["signup", "Signed up, not bought", isSignup],
@@ -2021,6 +2065,16 @@ const FILTERS = [
   ["samephone", "Same number", sameNumber],
   ["samename", "Same name & class", sameName],
 ];
+const SEGS = [["all", "All", () => true], ["paid", "🟢 Bought", s => statusOf(s) === "paid"], ["signup", "🆓 Signed up, not bought", s => statusOf(s) === "signup"],
+  ["freeacc", "🎁 Free access / promo", s => statusOf(s) === "freeacc"], ["paused", "⏸️ Paused (15+ days)", s => statusOf(s) === "paused"],
+  ["expired", "⌛ Old: access ended", s => statusOf(s) === "expired"], ["blocked", "⛔ Blocked", s => statusOf(s) === "blocked"], ["teacher", "👩‍🏫 Teachers", s => statusOf(s) === "teacher"]];
+FILTERS.push(["asked", "🙋 Asked to be active", askedWake], ["soon", "Pauses in 5 days", pauseSoon], ["dropper", "🎯 Droppers", s => s.goal === "dropper"],
+  ["abroad", "🌍 Outside India", s => !!countryOf(s) && countryOf(s).toLowerCase() !== "india"], ["noprofile", "Profile not filled", s => !s.promo && (!s.country || !s.city)]);
+const testOf = k => (SEGS.find(x => x[0] === k) || FILTERS.find(f => f[0] === k) || SEGS[0])[2];
+const labelOf = k => (SEGS.find(x => x[0] === k) || FILTERS.find(f => f[0] === k) || SEGS[0])[1];
+// Class and country, on top of the group: "🎯" is the droppers (Class 11 + 12 together).
+const stuExtra = s => { const c = $("#stu-cls").value, n = $("#stu-country").value;
+  return (!c || (c === "drop" ? s.goal === "dropper" : (s.classes || []).map(String).includes(c))) && (!n || countryOf(s).toLowerCase() === n); };
 let stuFilter = "all";
 const initials = n => (n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 // ---------- groups: school, class, teacher ----------
@@ -2244,19 +2298,30 @@ function groupPromoDialog(g) {
 }
 function renderStudents() {
   const q = $("#stu-search").value.trim().toLowerCase();
-  const test = FILTERS.find(f => f[0] === stuFilter)[2];
-  const sq = v => String(v || "").toLowerCase().replace(/\s+/g, " ").trim(), qq = sq(q);
-  const list = students.filter(s => test(s) && (!qq || [s.name, s.loginId, s.phone, s.school, s.city].some(v => sq(v).includes(qq))));
+  const list = shownStudents();
   $("#stu-count").textContent = `(${students.length})`;
-  $("#stu-filters").innerHTML = FILTERS.map(([k, label, f]) => `<button class="chip" type="button" data-filter="${k}" aria-pressed="${k === stuFilter}">${label} <b>${students.filter(f).length}</b></button>`).join("");
+  // The class and country menus list what the students have.
+  const cs = $("#stu-cls"), cn = $("#stu-country"), cv = cs.value, nv = cn.value;
+  const cls = [...new Set(students.flatMap(s => (s.classes || []).map(Number)))].sort((a, b) => a - b), cts = [...new Set(students.map(countryOf).filter(Boolean).map(x => x.toLowerCase()))].sort();
+  cs.innerHTML = `<option value="">All classes</option>` + cls.map(c => `<option value="${c}">${esc(clsName(c))}</option>`).join("") + (students.some(s => s.goal === "dropper") ? `<option value="drop">🎯 Droppers (11 + 12)</option>` : "");
+  cn.innerHTML = `<option value="">All countries</option>` + cts.map(c => `<option value="${esc(c)}">${flagOf(c)} ${esc(c.replace(/\b\w/g, m => m.toUpperCase()))} (${students.filter(s => countryOf(s).toLowerCase() === c).length})</option>`).join("");
+  cs.value = [...cs.options].some(o => o.value === cv) ? cv : ""; cn.value = [...cn.options].some(o => o.value === nv) ? nv : "";
+  const base = students.filter(stuExtra);
+  $("#stu-segs").innerHTML = SEGS.map(([k, label, f]) => `<button class="chip" type="button" data-filter="${k}" aria-pressed="${k === stuFilter}">${label} <b>${base.filter(f).length}</b></button>`).join("");
+  const more = FILTERS.filter(([k]) => !SEGS.some(x => x[0] === k));
+  $("#stu-filters").innerHTML = more.map(([k, label, f]) => `<button class="chip" type="button" data-filter="${k}" aria-pressed="${k === stuFilter}">${label} <b>${base.filter(f).length}</b></button>`).join("");
+  if (more.some(([k]) => k === stuFilter)) $("#stu-more").open = true;
   const card = s => `
     <div class="stu" data-uid="${s.uid}">
       <div class="stu-top">
         <div class="avatar${s.active === false ? " off" : s.promo ? " promo" : ""}" aria-hidden="true">${esc(initials(s.name))}</div>
-        <div style="min-width:0"><h3>${esc(s.name)}</h3><div class="sub">${s.promo ? `Promo <b>${esc(s.promo)}</b>` : `ID <b>${esc(s.loginId)}</b>${REFERRAL.on ? ` · code ${refCodeOf(s.uid)}` : ""}`}${s.phone ? ` · ${esc(s.phone)}` : ""}${phoneLine(s)}${s.createdAt ? ` · joined ${fmtDate(s.createdAt)}` : ""}</div></div>
+        <div style="min-width:0"><h3>${esc(s.name)}</h3><div class="sub">${s.promo ? `Promo <b>${esc(s.promo)}</b>` : `ID <b>${esc(s.loginId)}</b>${REFERRAL.on ? ` · code ${refCodeOf(s.uid)}` : ""}`}${s.phone ? ` · ${esc(phoneText(s.phone))}` : ""}${phoneLine(s)}${s.createdAt ? ` · joined ${fmtDate(s.createdAt)}` : ""}</div></div>
         <div class="pills">
+          ${isPaused(s) ? `<span class="pill bad">⏸️ Paused · not opened since ${fmtDate(new Date(seenMs(s)))}</span>` : pauseSoon(s) ? `<span class="pill warn">Pauses on ${fmtDate(new Date(pauseAt(s)))}</span>` : ""}
+          ${askedWake(s) ? `<span class="pill warn">🙋 Asked to be made active · ${fmtDate(s.wakeAsk)}</span>` : ""}
           ${isSignup(s) ? `<span class="pill warn">Signed up · ${esc(classesText(s) || "no class")} · not bought yet</span>` : ""}
-          ${s.active === false ? `<span class="pill bad">Blocked</span>` : isOver(s) || isSignup(s) ? "" : `<span class="pill good">Active</span>`}
+          ${isSignup(s) && freeLeft(s) !== Infinity && s.role !== "teacher" ? `<span class="pill${freeLeft(s) ? "" : " bad"}">${freeLeft(s) ? `🎁 Free chapters: ${freeLeft(s)} day${freeLeft(s) > 1 ? "s" : ""} left` : "🔒 Free chapters locked"}</span>` : ""}
+          ${s.active === false ? `<span class="pill bad">Blocked</span>` : isOver(s) || isSignup(s) || isPaused(s) ? "" : `<span class="pill good">Active</span>`}
           ${isOver(s) ? `<span class="pill bad">Expired ${fmtDate(s.expiresAt)}</span>` : s.expiresAt ? `<span class="pill warn">Until ${fmtDate(s.expiresAt)}</span>` : ""}
           ${s.deviceId ? `<span class="pill">${esc(s.deviceInfo || "Device locked")}</span>` : `<span class="pill warn">Not logged in yet</span>`}
           ${lastOpen(s) ? `<span class="pill${isInactive(s) ? " bad" : ""}">Last opened ${agoText(lastOpen(s))}</span>` : ""}
@@ -2269,7 +2334,7 @@ function renderStudents() {
           ${teacherOf(s) ? `<span class="pill">👩‍🏫 ${esc(teacherOf(s).name)}</span>` : ""}
         </div>
       </div>
-      ${s.school || s.city ? `<div class="sub">🏫 ${esc([s.school, s.city].filter(Boolean).join(", "))}${(s.classes || []).length ? ` · ${esc(classesText(s))}` : ""}</div>` : ""}
+      ${s.school || s.city || countryOf(s) || (s.classes || []).length ? `<div class="sub prof">${s.school ? `🏫 ${esc(s.school)}` : ""}${s.city || countryOf(s) ? ` · 📍 ${esc([s.city, countryOf(s)].filter(Boolean).join(", "))} ${flagOf(countryOf(s))}` : ""}${(s.classes || []).length ? ` · 📚 ${esc(classesText(s))}` : ""}${s.goal ? ` · ${esc(GOAL_TEXT[s.goal] || s.goal)}` : ""}${s.board ? ` · ${esc(s.board)}` : ""}${s.source ? ` · found us via ${esc(s.source)}` : ""}${!s.promo && (!s.country || !s.city) ? ` · <span style="color: var(--warn, #b26a00)">profile not filled yet</span>` : ""}</div>` : ""}
       ${grantsOf(s).length ? `<div class="subline"><span class="pill ${liveGrants(s).length ? "good" : "bad"}">Free access · ${liveGrants(s).length ? "till " + fmtDate(liveGrants(s).map(g => g.till).sort((a, b) => b.toMillis() - a.toMillis())[0]) : "ended"}</span>
         <span>${grantsOf(s).map(g => esc(chName(g.ch))).join(", ")} <span class="hint">(${esc([...new Set(grantsOf(s).map(g => g.code === "TEACHER" ? "teacher access" : g.code === "ADMIN" ? "given by you" : "code " + g.code))].join(", "))})</span></span>
         <button class="btn btn-line btn-sm" type="button" data-act="ungrant">Remove free access</button></div>` : ""}
@@ -2277,21 +2342,23 @@ function renderStudents() {
       ${!isSignup(s) && subKeys(s).length ? `<div class="subline"><span class="pill ${subOver(s) ? "bad" : "warn"}">Monthly · ${subOver(s) ? "ended" : "paid till"} ${fmtDate(subEnd(s))}</span>
         <span>${subKeys(s).length} chapter${subKeys(s).length > 1 ? "s" : ""}: ${subKeys(s).map(k => esc(chName(k))).join(", ")}${planPrice(subKeys(s)) ? ` · ₹${planPrice(subKeys(s))}/month` : ""}</span></div>` : ""}
       <div class="actions">
+        ${isPaused(s) ? `<button class="btn btn-sun btn-sm" type="button" data-act="wake">▶ Make active</button>` : ""}
         ${isSignup(s) ? `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, buyMessage(s, !!s.buyNudgeAt))}" target="_blank" rel="noopener">Follow up on WhatsApp</a>` : `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, studentMessage(s))}" target="_blank" rel="noopener">Send on WhatsApp again</a>`}
         ${subKeys(s).length ? `<button class="btn btn-sun btn-sm" type="button" data-act="renew">Renew +${monthDays()} days</button><a class="btn btn-line btn-sm" href="${waLink(s.phone, remindMessage(s))}" target="_blank" rel="noopener">Payment reminder</a>` : ""}
         ${endingSoon(s) || endedLately(s) ? `<a class="btn btn-line btn-sm" data-remind="${s.uid}" href="${waLink(s.phone, renewMessage(s))}" target="_blank" rel="noopener">Renewal reminder${remindedText(s) ? " ✓" : ""}</a>` : ""}
         ${isInactive(s) && s.phone ? `<a class="btn btn-wa btn-sm" data-nudge="${s.uid}" href="${waLink(s.phone, nudgeMessage(s))}" target="_blank" rel="noopener">😴 Remind to study${nudgedText(s)}</a>` : ""}
         <button class="btn ${isSignup(s) ? "btn-sun" : "btn-line"} btn-sm" type="button" data-act="edit">${isSignup(s) ? "Give chapters (after payment)" : isOver(s) ? "Renew" : "Chapters & date"}</button>
         <button class="btn btn-line btn-sm" type="button" data-act="reading">Reading &amp; scores</button>
+        <button class="btn ${s.active === false ? "btn-line" : "btn-danger"} btn-sm" type="button" data-act="toggle">${s.active === false ? "Unblock" : "Block"}</button>
+        <details class="more-acts"><summary class="btn btn-line btn-sm">More ▾</summary><div class="actions">
         <button class="btn btn-line btn-sm" type="button" data-act="days">📅 Day by day</button>
         ${s.phone ? `<a class="btn btn-line btn-sm" data-askrev="${s.uid}" href="${waLink(s.phone, reviewAsk(s))}" target="_blank" rel="noopener">⭐ Ask for review${s.reviewAskedAt ? " ✓" : ""}</a>` : ""}
         <button class="btn btn-line btn-sm" type="button" data-act="details">Edit details</button>
         ${s.role === "teacher" ? `<button class="btn btn-line btn-sm" type="button" data-teach="${s.uid}">👩‍🏫 Their students</button>` : `<button class="btn btn-line btn-sm" type="button" data-act="teacher">👩‍🏫 ${teacherOf(s) ? "Change teacher" : "Put under a teacher"}</button>`}
         <button class="btn btn-line btn-sm" type="button" data-act="give">Free access</button>
         ${s.deviceId && !s.promo ? `<button class="btn btn-line btn-sm" type="button" data-act="reset">Device reset</button>` : ""}
-        <span class="spacer"></span>
-        <button class="btn ${s.active === false ? "btn-line" : "btn-danger"} btn-sm" type="button" data-act="toggle">${s.active === false ? "Unblock" : "Block"}</button>
         <button class="btn btn-danger btn-sm" type="button" data-act="del">Delete</button>
+        </div></details>
       </div>
       <div class="confirm del-confirm" role="alertdialog" aria-label="Delete ${esc(s.name)}" hidden>
         <p><b>Delete ${esc(s.name)} for ever?</b></p>
@@ -2383,14 +2450,14 @@ document.addEventListener("click", e => {
 // A CSV file (opens in Excel and Google Sheets) of the students shown, as a backup and for your records.
 // Passwords are never put in it.
 const shownStudents = () => {
-  const q = $("#stu-search").value.trim().toLowerCase(), test = FILTERS.find(f => f[0] === stuFilter)[2];
-  const sq = v => String(v || "").toLowerCase().replace(/\s+/g, " ").trim(), qq = sq(q);
-  return students.filter(s => test(s) && (!qq || [s.name, s.loginId, s.phone, s.school, s.city].some(v => sq(v).includes(qq))));
+  const q = $("#stu-search").value.trim().toLowerCase(), test = testOf(stuFilter);
+  const sq = v => String(v || "").toLowerCase().replace(/\s+/g, " ").trim(), qq = sq(q), qd = q.replace(/\D/g, "");
+  return students.filter(s => test(s) && stuExtra(s) && (!qq || [s.name, s.loginId, s.phone, s.school, s.city, s.country].some(v => sq(v).includes(qq)) || (qd.length >= 4 && String(s.phone || "").replace(/\D/g, "").includes(qd))));
 };
 const dmy = ts => { const d = ts && ts.toDate ? ts.toDate() : ts instanceof Date ? ts : null; return d ? `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}` : ""; };
 function studentsCsv(list) {
   const head = ["Name", "WhatsApp", "Login ID", "Promo code", "Class", "Plan", "Chapters bought", "Access until", "Monthly plan chapters", "Monthly paid till",
-    "Status", "Logged in", "Device", "Last read", "Joined", "Device resets (12 months)", "Other-device tries", "Referral code", "Referred by", "Friends referred", "Renewal reminder sent", "I am", "School", "City", "Free access", "Reading streak (days)", "Days read", "Teacher", "Last opened"];
+    "Status", "Logged in", "Device", "Last read", "Joined", "Device resets (12 months)", "Other-device tries", "Referral code", "Referred by", "Friends referred", "Renewal reminder sent", "I am", "School", "City", "Free access", "Reading streak (days)", "Days read", "Teacher", "Last opened", "Country", "Goal", "Board", "Found us via", "Group"];
   const rows = list.map(s => {
     const plan = s.promo ? "Promo" : isSignup(s) ? "Signed up (not bought)" : [(s.chapters || []).length && "Bought", subKeys(s).length && "Monthly"].filter(Boolean).join(" + ") || "-";
     const status = s.active === false ? "Blocked" : isOver(s) ? "Expired" : subOver(s) && !subLive(s).length && !(s.chapters || []).length ? "Monthly unpaid" : "Active";
@@ -2398,7 +2465,8 @@ function studentsCsv(list) {
     return [s.name, s.phone, s.promo ? "" : s.loginId, s.promo || "", classesText(s), plan, (s.chapters || []).map(chName).join("; "), (s.chapters || []).length ? (s.expiresAt ? dmy(s.expiresAt) : "No end date") : "",
       subKeys(s).map(chName).join("; "), subKeys(s).length ? dmy(subEnd(s)) : "", status, s.deviceId ? "Yes" : "No", s.deviceInfo || "", dmy(lastRead(s)), dmy(s.createdAt),
       resetsThisYear(s) || "", s.attempts || "", s.promo ? "" : refCodeOf(s.uid), by ? `${by.name} (${by.loginId})` : "", s.referrals || "", dmy(s.remindedAt), s.role || "", s.school || "", s.city || "",
-      grantsOf(s).map(g => `${chName(g.ch)} till ${dmy(g.till)}`).join("; "), streakOf(s) || "", (s.readDays || []).length || "", s.role === "teacher" ? `${studentsOf(s).length} students` : (teacherOf(s) || {}).name || "", dmy(lastOpen(s))];
+      grantsOf(s).map(g => `${chName(g.ch)} till ${dmy(g.till)}`).join("; "), streakOf(s) || "", (s.readDays || []).length || "", s.role === "teacher" ? `${studentsOf(s).length} students` : (teacherOf(s) || {}).name || "", dmy(lastOpen(s)),
+      countryOf(s), (GOAL_TEXT[s.goal] || s.goal || "").replace(/^\S+\s/, ""), s.board || "", s.source || "", labelOf(statusOf(s)).replace(/^\S+\s/, "")];
   });
   // Quote every cell; a cell starting with = + - @ is kept as text so a spreadsheet never runs it as a formula.
   const cell = v => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
@@ -2408,18 +2476,31 @@ $("#stu-csv").addEventListener("click", () => {
   const list = shownStudents();
   const blob = new Blob([studentsCsv(list)], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
-  const label = stuFilter === "all" ? "students" : "students-" + FILTERS.find(f => f[0] === stuFilter)[1].toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const label = stuFilter === "all" ? "students" : "students-" + labelOf(stuFilter).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   a.href = URL.createObjectURL(blob); a.download = `chemophile-${label}-${dmy(new Date())}.csv`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
-$("#stu-filters").addEventListener("click", e => { const b = e.target.closest("[data-filter]"); if (b) { stuFilter = b.dataset.filter; renderStudents(); } });
+["#stu-filters", "#stu-segs"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("[data-filter]"); if (b) { stuFilter = b.dataset.filter; renderStudents(); } }));
+["#stu-cls", "#stu-country"].forEach(id => $(id).addEventListener("change", renderStudents));
 $("#students").addEventListener("click", async e => {
   const b = e.target.closest("[data-act]");
   if (!b) return;
   const row = b.closest(".stu"), s = students.find(x => x.uid === row.dataset.uid);
   const note = (t, cls = "good") => { const m = row.querySelector(".msg"); m.className = "msg " + cls; m.textContent = t; m.hidden = false; };
   const ref = doc(db, "users", s.uid);
+  if (b.dataset.act === "wake") {
+    b.disabled = true;
+    try {
+      await updateDoc(ref, { lastSeenAt: serverTimestamp(), wakeAsk: null, wokeAt: serverTimestamp() });
+      Object.assign(s, { lastSeenAt: Timestamp.now(), wakeAsk: null, wokeAt: Timestamp.now() });
+      // Keep the card on screen (even under the "Paused" filter) so the WhatsApp link can be tapped.
+      b.remove(); row.querySelectorAll(".pill").forEach(p => { if (/Paused ·|Asked to be made/.test(p.textContent)) p.remove(); });
+      const m = row.querySelector(".msg");
+      if (m) { m.className = "msg good"; m.innerHTML = `✓ ${esc(s.name)} is active again (15 more days to open the app). <a href="${waLink(s.phone, `Hello ${(s.name || "").split(" ")[0]}! 😊 Your Chemophile ID is active again. Open the app now and read a little every day, so it doesn't pause again.\n${readerLink()}\n- Adeel Sir`)}" target="_blank" rel="noopener">Tell them on WhatsApp</a>`; m.hidden = false; }
+    } catch (ex) { b.disabled = false; note("Could not make it active: " + saveError(ex), "bad"); }
+    return;
+  }
   try {
     if (b.dataset.act === "edit") {
       picks(row.querySelector(".edit .buy-picks"), s.chapters || [], { cls: (s.classes || [])[0] });
@@ -2732,7 +2813,7 @@ $("#promos").addEventListener("click", async e => {
       const who = row.querySelector(".who-list");
       const snap = await getDocs(collection(db, "promos", p.code, "redemptions"));
       const list = snap.docs.map(d => d.data()).sort((a, b) => ((a.at && a.at.seconds) || 0) - ((b.at && b.at.seconds) || 0));
-      who.innerHTML = list.length ? list.map(r => `${esc(r.name)} · ${esc(r.phone)}${r.at ? " · " + fmtDate(r.at) : ""}${r.deviceInfo ? " · " + esc(r.deviceInfo) : ""}`).join("<br>") : "Nobody has used it yet.";
+      who.innerHTML = list.length ? list.map(r => `${esc(r.name)} · ${esc(phoneText(r.phone))}${r.at ? " · " + fmtDate(r.at) : ""}${r.deviceInfo ? " · " + esc(r.deviceInfo) : ""}`).join("<br>") : "Nobody has used it yet.";
       who.hidden = false;
     }
   } catch (ex) {
@@ -2818,9 +2899,9 @@ function detailsDialog(s) {
     <div><b>Class</b><div class="chap-picks" id="d-scls">${classList().map(c => `<label><input type="checkbox" value="${c}"${cls.includes(c) ? " checked" : ""}> ${esc(clsName(c))}</label>`).join("")}</div></div>
     ${s.promo ? "" : `<p class="cat-sub">The login ID (${esc(s.loginId)}) can't be changed. To change the password, the student uses "Change password" in their library.</p>`}`,
     async () => {
-      const name = val("d-sname"), phone = val("d-sphone").replace(/\D/g, "").slice(-10);
+      const name = val("d-sname"), phone = adminPhone(val("d-sphone"));
       if (name.length < 2) throw new Error("Write the name.");
-      if (phone && phone.length !== 10) throw new Error("WhatsApp number: 10 digits.");
+      if (val("d-sphone") && !phone) throw new Error(PHONE_HINT);
       const taken = phone !== s.phone && numberTaken(phone, s.uid);
       if (taken) throw new Error(`This number already belongs to ${taken.name}${taken.loginId ? ` (ID ${taken.loginId})` : ""}. One number, one student.`);
       const rl = val("d-sreset");

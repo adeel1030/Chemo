@@ -16,11 +16,22 @@ service cloud.firestore {
     function phonePath(phone) { return /databases/$(database)/documents/phones/$(phone); }
     // A teacher sees the students the admin put under them (users/{uid}.teacherUid = the teacher's uid).
     function isTeacherOf(uid) { return signedIn() && get(userPath(uid)).data.get('teacherUid', null) == request.auth.uid; }
+    // A WhatsApp number: an Indian one as its 10 digits, any other country as + and the full number (+923001234567).
+    function okPhone(p) { return p is string && p.matches('^([0-9]{10}|[+][1-9][0-9]{7,14})$'); }
+    // 15 days. Until 22 Dec 2026 (15 days after these rules started) nobody is paused and no free chapter locks.
+    function within15(t) { return request.time < t + duration.value(15, 'd') || request.time < timestamp.date(2026, 12, 22); }
+    // An ID not opened for 15 days is paused: its chapters stay closed until the admin makes it active again
+    // (the admin stamps lastSeenAt). Opening the app stamps lastSeenAt, so a student who reads stays active.
+    function awake(s) { return within15(s.get('lastSeenAt', s.get('createdAt', timestamp.value(0)))); }
+    // Bought something: chapters, or a monthly plan.
+    function hasBought(s) { return s.get('chapters', []).size() > 0 || s.get('subs', {}).size() > 0; }
 
     // Can the signed-in student open this chapter now? Their ID is active and locked to a device, and either
     // the chapter is one they bought (until the ID's end date, if it has one), or one on their monthly plan
     // that is paid till a later date (subs is a map: chapter → paid-till time), or free access from a promo
-    // code, or the admin made the chapter free for everyone who signs up (chapters/{chapter}.free).
+    // code, or the admin made the chapter free for everyone who signs up (chapters/{chapter}.free): those free
+    // chapters stay open for 15 days after signing up, and again for good once the student buys anything.
+    // A paused ID (not opened for 15 days, see awake) opens nothing until the admin makes it active.
     function canOpen(ch) {
       return canOpenOne(ch) || (isPartKey(ch) && partIncluded(ch) && canOpenOne(parentOf(ch)));
     }
@@ -36,12 +47,14 @@ service cloud.firestore {
       return signedIn()
         && student().active == true
         && student().deviceId != null
+        && awake(student())
         && (
           (ch in student().chapters
             && (student().get('expiresAt', null) == null || request.time < student().expiresAt))
           || request.time < student().get('subs', {}).get(ch, timestamp.value(0))
           || (exists(grantPath(request.auth.uid, ch)) && request.time < get(grantPath(request.auth.uid, ch)).data.till)
-          || (exists(/databases/$(database)/documents/chapters/$(ch)) && get(/databases/$(database)/documents/chapters/$(ch)).data.get('free', false) == true)
+          || (exists(/databases/$(database)/documents/chapters/$(ch)) && get(/databases/$(database)/documents/chapters/$(ch)).data.get('free', false) == true
+            && (hasBought(student()) || within15(student().get('createdAt', timestamp.value(0)))))
         );
     }
     // "Free access" for one chapter (users/{uid}/grants/{chapter}), from a promo code a student with an ID
@@ -66,6 +79,16 @@ service cloud.firestore {
         && d.city is string && d.city.size() <= 60
         && d.classes is list && d.classes.size() <= 12;
     }
+    // The full details asked after the first login: country and city are a must; board, goal (Boards, JEE, NEET,
+    // dropper …) and how they found Chemophile are short words.
+    function fullProfile(d) {
+      return validProfile(d)
+        && d.country is string && d.country.size() >= 2 && d.country.size() <= 60
+        && d.city.size() >= 2
+        && (!('board' in d) || (d.board is string && d.board.size() <= 40))
+        && (!('goal' in d) || (d.goal is string && d.goal.size() <= 30))
+        && (!('source' in d) || (d.source is string && d.source.size() <= 40));
+    }
 
     // A promo code may be used while it is switched on, before its last date, and under its limit.
     function promoOpen(p) { return p.active == true && request.time < p.expiresAt && p.used < p.maxUses; }
@@ -79,12 +102,16 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider == 'password'
         && request.auth.token.email.split('@')[0] == d.loginId
-        && d.keys().hasOnly(['name', 'phone', 'loginId', 'classes', 'chapters', 'active', 'signup', 'deviceId', 'deviceInfo', 'boundAt', 'createdAt', 'role', 'school', 'city', 'profileAt'])
+        && d.keys().hasOnly(['name', 'phone', 'loginId', 'classes', 'chapters', 'active', 'signup', 'deviceId', 'deviceInfo', 'boundAt', 'createdAt', 'role', 'school', 'city', 'profileAt', 'country', 'goal'])
         && d.signup == true && d.active == true && d.chapters == []
-        && (!('role' in d) || (validProfile(d) && d.profileAt == request.time))
+        && d.createdAt == request.time
+        && (!('profileAt' in d) || (validProfile(d) && d.profileAt == request.time))
+        && (!('role' in d) || d.role in ['student', 'teacher'])
+        && (!('country' in d) || (d.country is string && d.country.size() <= 60))
+        && (!('goal' in d) || (d.goal is string && d.goal.size() <= 30))
         && d.classes is list && d.classes.size() >= 1 && d.classes.size() <= 12
         && d.name is string && d.name.size() <= 60
-        && d.phone is string && d.phone.matches('^[0-9]{10}$')
+        && okPhone(d.phone)
         && !exists(phonePath(d.phone)) && getAfter(phonePath(d.phone)).data.uid == uid
         && d.deviceId is string;
     }
@@ -108,14 +135,20 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReadAt'])
         && request.resource.data.lastReadAt == request.time
       ) || (
-        // The time they last opened the app (the admin sees who has not opened it for 7+ days).
+        // The time they last opened the app, while the ID is not paused (a paused ID waits for the admin).
         signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt'])
         && request.resource.data.lastSeenAt == request.time
+        && awake(resource.data)
+      ) || (
+        // A paused student asks the admin to make the ID active again.
+        signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wakeAsk'])
+        && request.resource.data.wakeAsk == request.time
       ) || (
         signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'school', 'city', 'classes', 'profileAt'])
-        && validProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'school', 'city', 'country', 'board', 'goal', 'source', 'classes', 'profileAt'])
+        && fullProfile(request.resource.data)
         && request.resource.data.profileAt == request.time
       ) || (
         // The days they read (for the reading streak), as "YYYY-MM-DD" strings.
@@ -134,7 +167,7 @@ service cloud.firestore {
         && resource.data.get('promo', null) is string
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loginId', 'promo', 'chapters', 'expiresAt', 'signup', 'convertedAt', 'phone'])
         // their own WhatsApp number, not one another student already has (linked in the same write)
-        && request.resource.data.phone.matches('^[0-9]{10}$')
+        && okPhone(request.resource.data.phone)
         && getAfter(phonePath(request.resource.data.phone)).data.uid == uid
         && !('promo' in request.resource.data) && !('expiresAt' in request.resource.data)
         && request.resource.data.chapters == [] && request.resource.data.signup == true
@@ -300,13 +333,13 @@ service cloud.firestore {
         && d.at == request.time;
     }
 
-    // Log in with a phone number: phones/{10-digit number} = { id: login ID, uid }. Anyone may look up one
+    // Log in with a phone number: phones/{number, as in users.phone} = { id: login ID, uid }. Anyone may look up one
     // number (not list them) to find its login ID; the password is still needed. A student may link their own
     // number to their own ID once (one ID per number); the admin may change or remove any link.
     match /phones/{phone} {
       allow get: if true;
       allow list, write: if isAdmin();
-      allow create: if signedIn() && phone.matches('^[0-9]{10}$')
+      allow create: if signedIn() && okPhone(phone)
         && request.resource.data.keys().hasOnly(['id', 'uid'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.id == request.auth.token.email.split('@')[0]
@@ -357,7 +390,7 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(['name', 'school', 'phone', 'cls', 'score', 'n', 'chapters', 'at', 'day'])
         && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
         && request.resource.data.school is string && request.resource.data.school.size() <= 100
-        && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{10}$')
+        && okPhone(request.resource.data.phone)
         && request.resource.data.cls is int && request.resource.data.cls > 0 && request.resource.data.cls < 1000
         && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 10
         && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= request.resource.data.n

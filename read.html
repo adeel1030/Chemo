@@ -180,6 +180,15 @@
 .pw .field { flex: 1 1 220px; }
 /* Sign up: class chips, and the free sample shown until the student buys. */
 .cls-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.ph-row { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr); gap: 8px; }
+.ph-row select { padding-left: 8px; padding-right: 4px; }
+.cls-picks label.drop-pick { border-style: dashed; }
+.cls-picks label small { color: var(--muted); font-weight: 500; }
+.ab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .ab-grid { grid-template-columns: minmax(0, 1fr); } }
+.req { color: var(--bad, #c0392b); }
+.free-clock { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.free-clock .btn { margin-left: auto; }
 .cls-picks label { border: 2px solid var(--line); border-radius: 999px; padding: 7px 14px; font: 600 .92rem var(--font-body); cursor: pointer; background: var(--surface); display: inline-flex; gap: 6px; align-items: center; }
 .cls-picks input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
 .cls-picks label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
@@ -445,25 +454,23 @@
       </form>
 
       <form id="signup-form" class="login-card" novalidate hidden>
-        <p class="hint" style="margin: 0">Free. Read the sample booklet of your class right away; buy chapters whenever you're ready.</p>
+        <p class="hint" style="margin: 0">Free, and just 4 quick details. Read the sample booklet of your class right away; buy chapters whenever you're ready.</p>
         <div class="msg good" style="margin: 0">🎁 <b>A surprise gift waits for every new student.</b> Sign up and open it in your library!</div>
         <div class="msg good code-ready" id="su-code-note" hidden></div>
         <div class="field"><label for="su-name">Your name</label><input id="su-name" autocomplete="name" maxlength="60" placeholder="e.g. Rahul Sharma"></div>
-        <div class="field"><label for="su-phone">WhatsApp number</label><input id="su-phone" inputmode="tel" autocomplete="tel" placeholder="10 digit"><span class="hint">You log in with this number and your password.</span></div>
+        <div class="field"><label for="su-phone">WhatsApp number</label><div class="ph-row"><select id="su-cc" aria-label="Country code"></select><input id="su-phone" inputmode="tel" autocomplete="tel-national" placeholder="WhatsApp number"></div><span class="hint">Choose your country, then your number. You log in with this number and your password.</span></div>
         <div class="field"><label>I am a</label><div class="who-pick" role="radiogroup" aria-label="I am a">
           <label><input type="radio" name="su-role" value="student" checked>Student<small>Read and study</small></label>
           <label><input type="radio" name="su-role" value="teacher">Teacher<small>30 days free, with school ID</small></label></div></div>
         <div class="field"><label id="su-cls-lbl">Your class (tick one or more)</label><div class="cls-picks" id="su-cls"></div></div>
-        <div class="field"><label for="su-school" id="su-school-lbl">School or college</label><input id="su-school" autocomplete="organization" maxlength="100" placeholder="e.g. DPS Noida"></div>
         <div class="field"><label for="su-pw">Choose a password</label><div class="pw-wrap"><input id="su-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters"><button class="pw-eye" type="button" id="su-pw-eye" aria-label="Show password" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
         <div class="field" id="su-code-row"><label for="su-code">Promo code (optional)</label><input id="su-code" autocapitalize="characters" spellcheck="false" autocomplete="off" maxlength="20" placeholder="e.g. DPS2026"><span class="hint">From your teacher or school. Leave it empty if you don't have one.</span></div>
-        <details class="su-more"><summary>More (optional): city, your own login ID</summary>
-          <div class="field"><label for="su-city">City</label><input id="su-city" autocomplete="address-level2" maxlength="60" placeholder="e.g. Delhi"></div>
+        <details class="su-more"><summary>Optional: choose your own login ID</summary>
           <div class="field"><label for="su-id">Your own login ID</label><input id="su-id" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="e.g. rahul2026"><span class="hint">Leave it empty and we make one for you. Small letters and numbers, 3 to 24 characters.</span></div>
         </details>
         <div class="msg bad" id="su-err" role="alert" hidden></div>
         <button class="btn btn-sun" type="submit" id="su-btn">Sign up free</button>
-        <p class="hint">Your ID works on this phone only, like a bought ID. Chapters you buy later open on the same ID.</p>
+        <p class="hint">Your ID works on this phone only, like a bought ID. Chapters you buy later open on the same ID. After you log in, we ask your country, city and school once.</p>
         <p class="hint">Already have an ID? <button class="linkish" type="button" data-go-tab="login-form">Log in</button></p>
       </form>
 
@@ -478,7 +485,7 @@
       <p id="cv-text"></p>
       <div class="field"><label for="cv-id">Choose a login ID</label><input id="cv-id" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="e.g. rahul2026"><span class="hint">Small letters and numbers, 3 to 24 characters</span></div>
       <div class="field"><label for="cv-pw">Choose a password</label><input id="cv-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
-      <div class="field"><label for="cv-phone">Your WhatsApp number</label><input id="cv-phone" inputmode="tel" autocomplete="tel" placeholder="10 digit"><span class="hint">One number, one student. You can log in with it too.</span></div>
+      <div class="field"><label for="cv-phone">Your WhatsApp number</label><div class="ph-row"><select id="cv-cc" aria-label="Country code"></select><input id="cv-phone" inputmode="tel" autocomplete="tel-national" placeholder="WhatsApp number"></div><span class="hint">One number, one student. You can log in with it too.</span></div>
       <div class="msg bad" id="cv-err" role="alert" hidden></div>
       <button class="btn btn-sun" type="submit" id="cv-btn">Save my ID</button>
       <p class="hint">After this, log in any time with your ID or your WhatsApp number, and this password. Your ID works on this phone, like every Chemophile ID.</p>
@@ -490,6 +497,8 @@
       <h1 id="blocked-title"></h1>
       <p id="blocked-text"></p>
       <a class="btn btn-wa" id="blocked-wa" href="#" target="_blank" rel="noopener">WhatsApp Adeel Sir</a>
+      <button class="btn btn-sun" type="button" id="blocked-ask" hidden>🙋 Ask Adeel Sir to make my ID active</button>
+      <p class="msg good" id="blocked-asked" role="status" hidden></p>
       <button class="btn btn-line" type="button" id="blocked-back">Back to login</button>
     </div>
   </div>
@@ -514,6 +523,7 @@
       <div id="continue"></div>
       <div class="card bcard" id="bcard" hidden></div>
       <div id="promo-note" class="msg warn" hidden></div>
+      <div id="free-clock" class="msg free-clock" role="status" hidden></div>
       <div id="news" class="news"></div>
       <div class="card rate" id="rate" hidden></div>
       <div class="card teach" id="teach" hidden></div>
@@ -558,12 +568,20 @@
     </div>
   </div>
   <div class="about" id="about" role="dialog" aria-modal="true" aria-labelledby="about-title" hidden><form class="card" id="about-form" novalidate>
-    <div><h2 id="about-title">Tell us about you</h2><p class="hint" style="margin-top: 4px">One time only. It helps Adeel Sir send you the right chapters and updates.</p></div>
+    <div><h2 id="about-title">Complete your profile</h2><p class="hint" style="margin-top: 4px">One time only, 1 minute. It helps Adeel Sir send you the right chapters, tests and updates. <span class="req">*</span> is a must.</p></div>
     <div class="field"><label>I am a</label><div class="who-pick" role="radiogroup" aria-label="I am a">
       <label><input type="radio" name="ab-role" value="student">Student</label><label><input type="radio" name="ab-role" value="teacher">Teacher</label></div></div>
-    <div class="field"><label for="ab-school">School or college</label><input id="ab-school" maxlength="100" autocomplete="organization" placeholder="e.g. Kendriya Vidyalaya, Delhi"></div>
-    <div class="field"><label for="ab-city">City</label><input id="ab-city" maxlength="60" autocomplete="address-level2" placeholder="e.g. Delhi"></div>
-    <div class="field"><label id="ab-cls-lbl">Your class</label><div class="cls-picks" id="ab-cls"></div></div>
+    <div class="ab-grid">
+      <div class="field"><label for="ab-country">Country <span class="req">*</span></label><input id="ab-country" maxlength="60" autocomplete="country-name" list="ab-country-list" placeholder="e.g. India"><datalist id="ab-country-list"></datalist></div>
+      <div class="field"><label for="ab-city">City <span class="req">*</span></label><input id="ab-city" maxlength="60" autocomplete="address-level2" placeholder="e.g. Delhi"></div>
+    </div>
+    <div class="field"><label for="ab-school">School, college or coaching <span class="req">*</span></label><input id="ab-school" maxlength="100" autocomplete="organization" placeholder="e.g. Kendriya Vidyalaya, Delhi"></div>
+    <div class="field"><label id="ab-cls-lbl">Your class <span class="req">*</span></label><div class="cls-picks" id="ab-cls"></div></div>
+    <div class="field" id="ab-goal-row"><label>Preparing for <span class="req">*</span></label><div class="cls-picks" id="ab-goal"></div></div>
+    <div class="ab-grid">
+      <div class="field"><label for="ab-board">Board</label><input id="ab-board" maxlength="40" list="ab-board-list" placeholder="e.g. CBSE"><datalist id="ab-board-list"></datalist></div>
+      <div class="field"><label for="ab-source">How did you find Chemophile?</label><select id="ab-source"></select></div>
+    </div>
     <div class="msg bad" id="ab-err" role="alert" hidden></div>
     <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn btn-sun" type="submit" id="ab-btn">Save and continue</button><button class="btn btn-line" type="button" id="ab-later" hidden>Cancel</button></div>
   </form></div>
@@ -598,7 +616,7 @@
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
-<script src="js/chapters.js?v=20261203a"></script>
+<script src="js/chapters.js?v=20261207a"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script src="js/flipbook.js?v=20261203a"></script>
 <script type="module">
@@ -617,7 +635,7 @@ const store = {
 };
 const fmtDate = d => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const PROMO_PATTERN = /^[A-Z0-9-]{4,20}$/;
-const PHONE_PATTERN = /^\d{10}$/;
+const PHONE_PATTERN = PHONE_OK;
 // Log in with a phone number: phones/{number} = { id, uid } links a WhatsApp number to one login ID.
 // undefined = could not check, null = not linked yet.
 async function phoneOwner(phone) {
@@ -660,6 +678,7 @@ let pwChangedHere = false, pwBase = 0; // this browser changed the password (so 
 
 function blocked(title, text, waText) {
   if (book) { book.close(); book = null; }
+  $("#blocked-ask").hidden = true; $("#blocked-asked").hidden = true;
   $("#blocked-title").textContent = title;
   $("#blocked-text").textContent = text;
   $("#blocked-wa").href = wa(waText);
@@ -714,7 +733,7 @@ if (location.hash === "#signup" || location.hash === "#teacher") document.queryS
 try {
   const t = JSON.parse(localStorage.getItem("chemophile-tester")) || {};
   if (t.name && !$("#su-name").value) $("#su-name").value = t.name;
-  if (t.phone && !$("#su-phone").value) $("#su-phone").value = t.phone;
+  if (t.phone && !$("#su-phone").value) { const [cc, rest] = phoneParts(t.phone); ccOptions($("#su-cc"), cc); $("#su-phone").value = rest; }
   if (t.school && !$("#su-school").value) $("#su-school").value = t.school;
 } catch (e) {}
 // A promo link (read.html?code=DPS2026, or the website opened with ?code=) fills the code in for the student.
@@ -734,6 +753,8 @@ if (linkCode) {
 if (location.hash === "#teacher") document.querySelector('input[name="su-role"][value="teacher"]').checked = true;
 // A teacher ticks the classes they teach; the school field says "School or college" either way.
 const suRole = () => document.querySelector('input[name="su-role"]:checked').value;
+// JEE/NEET droppers read Class 11 and 12 together, when both classes are on the site.
+const hasDrop = () => classList().includes(11) && classList().includes(12);
 function suRoleUI() { $("#su-cls-lbl").textContent = suRole() === "teacher" ? "Classes you teach (tick one or more)" : "Your class (choose one)"; if (typeof renderClassPicks === "function") renderClassPicks(); }
 document.querySelectorAll('input[name="su-role"]').forEach(r => r.addEventListener("change", suRoleUI));
 suRoleUI();
@@ -774,13 +795,14 @@ $("#login-form").addEventListener("submit", async e => {
   // Adeel Sir can log in here with the admin email to see every chapter, on any number of devices.
   const admin = isAdminEmail(raw);
   // A WhatsApp number (with or without +91 and spaces) stands for the login ID it is linked to.
-  const digits = raw.replace(/[\s()+-]/g, ""), byPhone = !admin && /^\d{10,13}$/.test(digits);
+  const digits = raw.replace(/[\s()+-]/g, ""), byPhone = !admin && /^\d{8,15}$/.test(digits);
   if ((!admin && !byPhone && !ID_PATTERN.test(raw)) || !pw) return fail("Enter your login ID (or WhatsApp number) and your password.");
   if (!admin && !deviceId()) return fail("You can't log in from this browser. Turn off Private/Incognito mode and open it in normal Chrome.");
   $("#login-btn").disabled = true;
   let id = raw;
   if (byPhone) {
-    const o = await phoneOwner(digits.slice(-10));
+    let o = null;
+    for (const g of phoneGuesses(raw)) { const r = await phoneOwner(g); if (r) { o = r; break; } if (r === undefined) o = undefined; }
     if (o && o.id) id = o.id;
     else if (!ID_PATTERN.test(raw)) return fail(o === null
       ? "This number is not linked to any ID yet. Log in with your login ID once (after that the number works too), or sign up if you are new."
@@ -830,28 +852,31 @@ function renderClassPicks() {
     picked = teacher && Array.isArray(many) && many.length ? many.map(String) : +m ? [String(+m)] : [];
   } catch (e) {} }
   if (!teacher) picked = picked.slice(0, 1);
-  $("#su-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="${teacher ? "checkbox" : "radio"}" name="su-cls-pick" value="${c}"${picked.includes(String(c)) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
+  if (!suTouched && !teacher && store.get("chemophile-dropper")) picked = ["drop"];
+  $("#su-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="${teacher ? "checkbox" : "radio"}" name="su-cls-pick" value="${c}"${picked.includes(String(c)) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("")
+    + (!teacher && hasDrop() ? `<label class="drop-pick"><input type="radio" name="su-cls-pick" value="drop"${picked.includes("drop") ? " checked" : ""}>🎯 JEE/NEET Dropper <small>Class 11 + 12</small></label>` : "");
 }
 // Known school names while typing (after the catalog loads; again a moment later in case it was slow).
 setTimeout(() => schoolOptions("su-school"), 1500); setTimeout(() => schoolOptions("su-school"), 6000);
-$("#su-cls").addEventListener("change", e => { suTouched = true; if (suRole() !== "teacher" && e.target.value) applyClassTheme(e.target.value); });
+$("#su-cls").addEventListener("change", e => { suTouched = true; if (suRole() !== "teacher" && e.target.value) applyClassTheme(e.target.value === "drop" ? 12 : e.target.value); });
+ccOptions($("#su-cc")); ccOptions($("#cv-cc"));
 renderClassPicks();
 if (configured) loadCatalog().then(() => { catalogTried = true; renderClassPicks(); });
 $("#signup-form").addEventListener("submit", async e => {
   e.preventDefault();
   const err = $("#su-err"), fail = t => { err.textContent = t; err.hidden = false; };
   err.hidden = true;
-  const name = $("#su-name").value.trim(), phone = $("#su-phone").value.replace(/\D/g, "").slice(-10);
-  const classes = [...document.querySelectorAll("#su-cls input:checked")].map(i => +i.value);
+  const name = $("#su-name").value.trim(), phone = phoneFrom($("#su-cc").value, $("#su-phone").value);
+  const picks = [...document.querySelectorAll("#su-cls input:checked")].map(i => i.value), dropper = picks.includes("drop");
+  const classes = dropper ? [11, 12] : picks.map(Number);
   const ownId = $("#su-id").value.trim().toLowerCase(), pw = $("#su-pw").value;
   // No ID typed: make one from the first name and the number's last 4 digits (rahul4321). The number logs in too.
-  const autoId = (tail = phone.slice(-4)) => ((name.toLowerCase().split(/\s+/)[0] || "").replace(/[^a-z]/g, "").slice(0, 14) || "student") + tail;
+  const autoId = (tail = phone.replace(/\D/g, "").slice(-4)) => ((name.toLowerCase().split(/\s+/)[0] || "").replace(/[^a-z]/g, "").slice(0, 14) || "student") + tail;
   let id = ownId || autoId();
-  const role = suRole(), school = cleanSchool($("#su-school").value), city = $("#su-city").value.trim();
+  const role = suRole();
   const code = $("#su-code").value.trim().toUpperCase();
   if (name.length < 2) return fail("Enter your name.");
-  if (phone.length !== 10) return fail("Enter a 10-digit WhatsApp number.");
-  if (school.length < 2) return fail("Enter your school or college name.");
+  if (!phone) return fail($("#su-cc").value === "91" ? "Enter your 10-digit WhatsApp number." : "Enter your WhatsApp number, and check the country code before it.");
   if (!classes.length) return fail("Tick your class.");
   if (ownId && !ID_PATTERN.test(ownId)) { $(".su-more").open = true; return fail("Login ID: small letters and numbers (and . _ -), 3 to 24 characters. Or leave it empty."); }
   if (pw.length < 6) return fail("Use at least 6 characters for the password.");
@@ -864,7 +889,7 @@ $("#signup-form").addEventListener("submit", async e => {
   if (owner) {
     busy = false; $("#su-btn").disabled = false;
     fail("This WhatsApp number already has a Chemophile ID. Log in with this number and your password, or sign up with your own number.");
-    err.insertAdjacentHTML("beforeend", ` <button class="linkish" type="button" data-login-phone="${phone}">Log in with ${phone}</button>`);
+    err.insertAdjacentHTML("beforeend", ` <button class="linkish" type="button" data-login-phone="${phone}">Log in with ${esc(phoneText(phone))}</button>`);
     return;
   }
   // A promo code is checked before the account is made: a wrong or full code stops the sign-up here.
@@ -890,7 +915,7 @@ $("#signup-form").addEventListener("submit", async e => {
     const batch = writeBatch(db);
     batch.set(doc(db, "users", user.uid), {
       name, phone, loginId: id, classes, chapters: [], active: true, signup: true,
-      role, school, city, profileAt: serverTimestamp(),
+      role, country: countryOfPhone(phone) || "", ...(dropper ? { goal: "dropper" } : {}),
       deviceId: mine, deviceInfo: deviceInfo(), boundAt: serverTimestamp(), createdAt: serverTimestamp()
     });
     batch.set(doc(db, "phones", phone), { id, uid: user.uid });
@@ -913,7 +938,7 @@ $("#signup-form").addEventListener("submit", async e => {
       } catch (e) {}
     }
     store.set("chemophile-surprise-" + user.uid, { gift, at: Date.now() });
-    if (!ownId) codeNote = [`✓ Your login ID is ${id}. Log in with it, or with your WhatsApp number ${phone}, and your password.${codeNote ? " " + codeNote[0] : ""}`, codeNote ? codeNote[1] : "good"];
+    if (!ownId) codeNote = [`✓ Your login ID is ${id}. Log in with it, or with your WhatsApp number ${phoneText(phone)}, and your password.${codeNote ? " " + codeNote[0] : ""}`, codeNote ? codeNote[1] : "good"];
     try { sessionStorage.removeItem("chemophile-code"); } catch (e) {}
     busy = false; $("#su-btn").disabled = false;
     start(user);
@@ -949,11 +974,11 @@ $("#cv-form").addEventListener("submit", async e => {
   e.preventDefault();
   const err = $("#cv-err"), fail = t => { err.textContent = t; err.hidden = false; };
   err.hidden = true;
-  const user = auth.currentUser, id = $("#cv-id").value.trim().toLowerCase(), pw = $("#cv-pw").value, phone = $("#cv-phone").value.replace(/\D/g, "").slice(-10);
+  const user = auth.currentUser, id = $("#cv-id").value.trim().toLowerCase(), pw = $("#cv-pw").value, phone = phoneFrom($("#cv-cc").value, $("#cv-phone").value);
   if (!user || !me || !me.promo) return;
   if (ownId && !ID_PATTERN.test(ownId)) { $(".su-more").open = true; return fail("Login ID: small letters and numbers (and . _ -), 3 to 24 characters. Or leave it empty."); }
   if (pw.length < 6) return fail("Use at least 6 characters for the password.");
-  if (!PHONE_PATTERN.test(phone)) return fail("Enter your 10-digit WhatsApp number.");
+  if (!PHONE_PATTERN.test(phone)) return fail("Enter your WhatsApp number, with the right country code.");
   busy = true; $("#cv-btn").disabled = true;
   const owner = await phoneOwner(phone);
   if (owner && owner.uid !== user.uid) { busy = false; $("#cv-btn").disabled = false; return fail("This WhatsApp number already has another Chemophile ID. Enter your own number."); }
@@ -1045,6 +1070,9 @@ async function start(user) {
       `Hello Adeel Sir, please reset the device for my Chemophile ID "${loginId}". I have a new phone.`);
   }
 
+  // Not opened for 15 days: the ID is paused until Adeel Sir makes it active again (the rules close every
+  // chapter). The student can ask him from here; the page opens by itself once he does.
+  if (isPaused(me)) return paused(user, ref, loginId);
   // Keep watching: if Adeel Sir blocks the ID or resets the device, this device logs out.
   if (unwatch) unwatch();
   watchDoubts(user.uid);
@@ -1087,11 +1115,43 @@ async function start(user) {
   renderLibrary();
 }
 
+// ---------- 15 days: a paused ID, and the free chapters' clock ----------
+// The same dates as the Firestore rules: nothing pauses or locks before 22 Dec 2026.
+const DAY = 864e5, PAUSE_DAYS = 15, FREE_DAYS = 15, RULES_FROM = Date.UTC(2026, 11, 22);
+const msOf = t => t && t.toMillis ? t.toMillis() : 0;
+const isPaused = d => !!d && Date.now() >= RULES_FROM && Date.now() - (msOf(d.lastSeenAt) || msOf(d.createdAt)) > PAUSE_DAYS * DAY;
+function paused(user, ref, loginId) {
+  if (unwatch) { unwatch(); unwatch = null; }
+  blocked("Your ID is paused ⏸️", `You did not open Chemophile for more than ${PAUSE_DAYS} days, so your ID "${loginId}" was paused. Only Adeel Sir can make it active again. Tap the button below to ask him. Your chapters and your reading record are safe.`,
+    `Hello Adeel Sir, my Chemophile ID "${loginId}" is paused. Please make it active again. I will read regularly now.`);
+  const ask = $("#blocked-ask"), done = $("#blocked-asked"), sent = t => { ask.hidden = true; done.hidden = false; done.textContent = `✓ Request sent${t ? " on " + fmtDate(t) : ""}. Adeel Sir will make your ID active soon; this page opens by itself.`; };
+  if (me.wakeAsk && me.wakeAsk.toDate) sent(me.wakeAsk.toDate()); else ask.hidden = false;
+  ask.onclick = async () => { ask.disabled = true; try { await updateDoc(ref, { wakeAsk: serverTimestamp() }); sent(new Date()); } catch (e) { ask.disabled = false; done.hidden = false; done.textContent = "Could not send. Check your internet, or WhatsApp Adeel Sir."; } };
+  unwatch = onSnapshot(ref, s => { const d = s.data(); if (d && !isPaused(d)) { if (unwatch) { unwatch(); unwatch = null; } start(user); } }, () => {});
+}
+const boughtAny = () => (me.chapters || []).length > 0 || Object.keys(me.subs || {}).length > 0;
+// Days the free chapters stay open (Infinity once anything is bought), or 0 when they are locked.
+function freeDaysLeft() {
+  if (!me || me.admin || me.promo || boughtAny()) return Infinity;
+  const end = Math.max((msOf(me.createdAt) || 0) + FREE_DAYS * DAY, RULES_FROM);
+  return Math.max(0, Math.ceil((end - Date.now()) / DAY));
+}
+function renderFreeClock() {
+  const box = $("#free-clock"), left = freeDaysLeft(), any = !!me && CHAPTERS.some(c => c.free && myClasses().includes(c.cls));
+  box.hidden = !any || left === Infinity || me.role === "teacher";
+  if (box.hidden) return;
+  const n = CHAPTERS.filter(c => c.free && myClasses().includes(c.cls)).length, till = new Date(Date.now() + left * DAY);
+  box.className = "msg free-clock " + (left > 0 ? (left <= 3 ? "warn" : "good") : "bad");
+  box.innerHTML = left > 0
+    ? `<span>🎁 Your <b>${n} free chapter${n > 1 ? "s</b> stay" : "</b> stays"} open for <b>${left} more day${left > 1 ? "s" : ""}</b> (till ${esc(fmtDate(till))}). Buy any one chapter and ${n > 1 ? "they stay" : "it stays"} open for good.</span><a class="btn btn-sun btn-sm" href="index.html#pack">See prices</a>`
+    : `<span>🔒 Your ${FREE_DAYS} free days are over, so the ${n} free chapter${n > 1 ? "s are" : " is"} locked. <b>Buy any one chapter</b> and ${n > 1 ? "all of them open" : "it opens"} again.</span><a class="btn btn-sun btn-sm" href="index.html#pack">Buy a chapter</a>`;
+}
+
 let phoneLink, codeNote = null;
 function showPhoneLink() {
   const box = $("#acct-phone"), o = phoneLink, uid = auth.currentUser && auth.currentUser.uid;
   if (!me || me.admin || !o || !uid) { box.hidden = true; return; }
-  box.textContent = o.uid === uid ? `📱 You can log in with your WhatsApp number ${me.phone} instead of your ID.`
+  box.textContent = o.uid === uid ? `📱 You can log in with your WhatsApp number ${phoneText(me.phone)} instead of your ID.`
     : `📱 Your WhatsApp number is linked to another ID, so log in with your ID "${me.loginId}".`;
   box.hidden = false;
 }
@@ -1170,7 +1230,7 @@ const liveGrant = () => [...grants.keys()].some(k => grantTill(k) > new Date());
 const isFreeCh = k => { const c = findChapter(k); return !!(c && c.free); };
 // The student's classes, with the skill books made for those classes.
 const myClasses = () => withSkills(((me.classes || []).length ? me.classes : classList().filter(c => !isSkill(c))).map(Number));
-const freeKeys = () => CHAPTERS.filter(c => c.free && (me.admin || myClasses().includes(c.cls))).map(chapterKey);
+const freeKeys = () => freeDaysLeft() > 0 ? CHAPTERS.filter(c => c.free && (me.admin || myClasses().includes(c.cls))).map(chapterKey) : [];
 // Can this chapter open now? Bought (and the ID not past its end date), on a paid monthly plan, or free access.
 function access(k) {
   const now = new Date(), exp = me.expiresAt && me.expiresAt.toDate ? me.expiresAt.toDate() : null;
@@ -1178,7 +1238,7 @@ function access(k) {
   if (bought && !(exp && exp < now)) return { open: true };
   if (till && till > now) return { open: true, monthly: true, till };
   if (g && g > now) return { open: true, grant: true, till: g };
-  if (isFreeCh(k)) return { open: true, free: true };
+  if (isFreeCh(k) && freeDaysLeft() > 0) return { open: true, free: true };
   // A chapter's JEE/NEET extra topics, when included with it, open whenever the chapter does.
   const pk = parentKey(k), pc = pk && findChapter(k);
   if (pc && pc.included !== false && !bought) { const a = access(pk); if (a.open || a.till) return Object.assign({}, a, { part: true }); }
@@ -1281,7 +1341,7 @@ function maybeActiveNote() {
   if (!$("#tour").hidden || !$("#about").hidden || !$("#surprise").hidden) return;
   try { if (sessionStorage.getItem(ACTIVE_KEY())) return; } catch (e) {}
   const free = liveGrant(), days = prevSeen ? Math.floor((Date.now() - prevSeen) / 864e5) : 0;
-  $("#an-body").innerHTML = `<p>If you do not open the Chemophile app for more than 7 days, your account can be blocked.</p>
+  $("#an-body").innerHTML = `<p>If you do not open the Chemophile app for <b>${PAUSE_DAYS} days</b>, your ID is paused, and only Adeel Sir can make it active again. Open it at least once a week.</p>
     ${free ? `<p class="warn">⚠️ <b>You are reading with a promo code or free access.</b> These chapters are kept for students who study regularly. Open the app at least once a week, or your free access can be taken back and the account blocked.</p>` : ""}
     ${days >= 3 ? `<p>You last opened the app <b>${days} days ago</b>. Read a little today!</p>` : ""}`;
   $("#active-note").hidden = false;
@@ -1302,7 +1362,7 @@ async function renderLibrary() {
   note.hidden = !me.admin;
   if (me.admin) note.textContent = "Admin preview: you see every chapter. Chapters that are not uploaded yet won't open.";
   // Signed up but nothing bought yet: the free sample and the chapters they can unlock.
-  renderTeacher(); renderRedeem(); askAbout();
+  renderTeacher(); renderRedeem(); askAbout(); renderFreeClock();
   const unpaid = !me.admin && !me.promo && !(me.chapters || []).length && !Object.keys(me.subs || {}).length && !liveGrant();
   if (unpaid && !freeKeys().length) return renderFree();
   $(".lib-tools h2").textContent = "My chapters";
@@ -1410,7 +1470,7 @@ async function renderLibrary() {
   const rows = me.admin ? [["Logged in as", "Adeel Sir (admin)"]] : [
     ["Name", me.name || "-"],
     me.promo ? ["Promo code", me.promo] : ["Login ID", me.loginId],
-    ["WhatsApp", me.phone || "-"],
+    ["WhatsApp", phoneText(me.phone) || "-"],
     ["This device", me.deviceInfo || "This phone"],
     ...(me.role ? [["I am a", me.role === "teacher" ? "Teacher" : "Student"]] : []),
     ...(me.school ? [["School", me.school + (me.city ? ", " + me.city : "")]] : []),
@@ -1474,7 +1534,7 @@ function unlockCard() {
       <a class="btn btn-wa btn-sm" href="${wa(`Hello Adeel Sir, I signed up on Chemophile (ID ${me.loginId}, ${what}). I want to buy the online book.`)}" target="_blank" rel="noopener">Buy on WhatsApp</a></div></div>`;
 }
 function renderFree() {
-  renderTeacher(); renderRedeem(); askAbout();
+  renderTeacher(); renderRedeem(); askAbout(); renderFreeClock();
   const classes = myClasses();
   const samples = classes.filter(c => SAMPLE_BOOKS[c]);
   const chs = CHAPTERS.filter(c => classes.includes(c.cls));
@@ -1503,7 +1563,7 @@ function renderFree() {
   }).join("") || `<div class="card">Chapters for ${esc(what)} are coming soon.</div>`;
   $("#myread").hidden = true; $("#refer").hidden = true;
   searchKeys = chs.map(chapterKey); renderStreak(); renderDoubts(); showTour(); renderRate([]); restoreReadUI([]);
-  const rows = [["Name", me.name || "-"], ["Login ID", me.loginId], ["WhatsApp", me.phone || "-"], ...(me.role ? [["I am a", me.role === "teacher" ? "Teacher" : "Student"]] : []),
+  const rows = [["Name", me.name || "-"], ["Login ID", me.loginId], ["WhatsApp", phoneText(me.phone) || "-"], ...(me.role ? [["I am a", me.role === "teacher" ? "Teacher" : "Student"]] : []),
     ...(me.school ? [["School", me.school + (me.city ? ", " + me.city : "")]] : []), ["Class", what], ["This device", me.deviceInfo || "This phone"], ["Plan", "Free sample (nothing bought yet)"]];
   $("#acct").innerHTML = rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join("");
   $("#acct-tip").textContent = "Your ID works on this device only. Chapters you buy open here, on the same ID.";
@@ -1569,37 +1629,62 @@ $("#redeem-form").addEventListener("submit", async e => {
   $("#redeem-btn").disabled = false;
 });
 
-// ---------- about you (asked once) ----------
-// Every reader with an ID tells us once: student or teacher, school or college, city, classes.
+// ---------- about you (asked once, after the first login) ----------
+// The sign-up form is short (name, number, class, password). After logging in, every reader fills these once:
+// student or teacher, country and city (a must), school, class, what they prepare for, board, and how they found us.
+// A JEE / NEET dropper reads Class 11 and 12 together: their classes are [11, 12] and their goal "dropper".
+const GOALS = [["boards", "📘 Board exams"], ["jee", "⚙️ JEE"], ["neet", "🩺 NEET"], ["jee-neet", "🎯 JEE + NEET"], ["dropper", "🔁 Dropper (JEE/NEET)"], ["olympiad", "🏅 Olympiad / other"]];
+const BOARDS = ["CBSE", "ICSE / ISC", "State board", "NIOS", "IB / Cambridge", "FBISE (Pakistan)", "BISE (Pakistan)", "Bangladesh board", "Nepal NEB", "Other"];
+const SOURCES = ["YouTube", "Instagram", "WhatsApp", "Facebook", "Google search", "A friend", "My teacher or school", "Other"];
 function aboutPicks(selected) {
   $("#ab-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="checkbox" value="${c}"${selected.includes(c) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
 }
-function abRoleUI() { const r = document.querySelector('input[name="ab-role"]:checked'); $("#ab-cls-lbl").textContent = r && r.value === "teacher" ? "Classes you teach" : "Your class"; }
+function abRoleUI() {
+  const r = document.querySelector('input[name="ab-role"]:checked'), t = r && r.value === "teacher";
+  $("#ab-cls-lbl").innerHTML = (t ? "Classes you teach" : "Your class") + ' <span class="req">*</span>';
+  $("#ab-goal-row").hidden = t;
+}
 document.querySelectorAll('input[name="ab-role"]').forEach(r => r.addEventListener("change", abRoleUI));
+// A dropper reads Class 11 and 12: choosing that goal ticks both.
+$("#ab-goal").addEventListener("change", e => { if (e.target.value === "dropper") document.querySelectorAll("#ab-cls input").forEach(i => { i.checked = ["11", "12"].includes(i.value); }); });
 function openAbout(canCancel) {
-  document.querySelectorAll('input[name="ab-role"]').forEach(r => { r.checked = r.value === me.role; });
+  document.querySelectorAll('input[name="ab-role"]').forEach(r => { r.checked = r.value === (me.role || "student"); });
   $("#ab-school").value = me.school || ""; $("#ab-city").value = me.city || ""; schoolOptions("ab-school");
+  $("#ab-country").value = me.country || countryOfPhone(me.phone) || "";
+  $("#ab-country-list").innerHTML = COUNTRIES.map(c => `<option value="${esc(c[0])}"></option>`).join("");
+  $("#ab-board").value = me.board || ""; $("#ab-board-list").innerHTML = BOARDS.map(b => `<option value="${esc(b)}"></option>`).join("");
+  $("#ab-source").innerHTML = `<option value="">Choose…</option>` + SOURCES.map(x => `<option${x === me.source ? " selected" : ""}>${esc(x)}</option>`).join("");
+  $("#ab-goal").innerHTML = GOALS.filter(([k]) => k !== "dropper" || hasDrop()).map(([k, l]) => `<label><input type="radio" name="ab-goal" value="${k}"${me.goal === k ? " checked" : ""}>${l}</label>`).join("");
   aboutPicks((me.classes || []).map(Number).length ? (me.classes || []).map(Number) : [...new Set([...(me.chapters || []), ...Object.keys(me.subs || {})].map(k => +k.split("-")[0]))]);
   abRoleUI();
   $("#ab-later").hidden = !canCancel; $("#ab-err").hidden = true;
   $("#about").hidden = false;
 }
-function askAbout() { if (!me.admin && !me.role && $("#about").hidden) openAbout(false); }
+// Asked of every reader with an ID until the profile has a country and a city (older IDs fill it once more).
+const needAbout = () => !me.admin && !me.promo && (!me.role || !me.profileAt || !me.country || !me.city || !me.school);
+function askAbout() { if (needAbout() && $("#about").hidden) openAbout(false); }
 $("#edit-about").addEventListener("click", () => openAbout(true));
 $("#ab-later").addEventListener("click", () => { $("#about").hidden = true; setTimeout(maybeActiveNote, 300); });
 $("#about-form").addEventListener("submit", async e => {
   e.preventDefault();
   const err = $("#ab-err"), fail = t => { err.textContent = t; err.hidden = false; };
-  const r = document.querySelector('input[name="ab-role"]:checked'), school = cleanSchool($("#ab-school").value), city = $("#ab-city").value.trim();
-  const classes = [...document.querySelectorAll("#ab-cls input:checked")].map(i => +i.value);
+  const r = document.querySelector('input[name="ab-role"]:checked'), school = cleanSchool($("#ab-school").value), city = $("#ab-city").value.trim().replace(/\s+/g, " ");
+  const country = $("#ab-country").value.trim().replace(/\s+/g, " "), board = $("#ab-board").value.trim(), source = $("#ab-source").value;
+  const g = document.querySelector('input[name="ab-goal"]:checked'), teacher = r && r.value === "teacher", goal = teacher ? "" : g ? g.value : "";
+  let classes = [...document.querySelectorAll("#ab-cls input:checked")].map(i => +i.value);
+  if (goal === "dropper") classes = [11, 12];
+  err.hidden = true;
   if (!r) return fail("Choose Student or Teacher.");
-  if (school.length < 2) return fail("Enter your school or college name.");
-  if (!classes.length) return fail(r.value === "teacher" ? "Tick the classes you teach." : "Tick your class.");
+  if (country.length < 2) return fail("Write your country.");
+  if (city.length < 2) return fail("Write your city.");
+  if (school.length < 2) return fail("Write your school, college or coaching name.");
+  if (!classes.length) return fail(teacher ? "Tick the classes you teach." : "Tick your class.");
+  if (!teacher && !goal) return fail("Choose what you are preparing for.");
   $("#ab-btn").disabled = true;
   try {
-    const data = { role: r.value, school, city, classes };
+    const data = { role: r.value, school, city, country, classes, ...(goal ? { goal } : {}), ...(board ? { board } : {}), ...(source ? { source } : {}) };
     await updateDoc(doc(db, "users", auth.currentUser.uid), { ...data, profileAt: serverTimestamp() });
-    Object.assign(me, data);
+    Object.assign(me, data, { profileAt: { toMillis: () => Date.now() } });
     $("#about").hidden = true;
     renderLibrary();
   } catch (ex) { fail("Could not save. Check your internet and try again."); }
@@ -2046,7 +2131,7 @@ function openSurprise() {
     $("#surprise-in").innerHTML = `<h2>Surprise! 🎊</h2><div class="gift-open">
       ${g && chs.length ? `<div class="gift-item big"><span class="gi">🎁</span><div><b>${chs.length} chapter${chs.length > 1 ? "s" : ""} free for you, till ${esc(fmtDate(new Date(g.till)))}</b><ul>${chs.slice(0, 5).map(c => `<li>${esc(chNo(c))}: ${esc(c.title)}</li>`).join("")}${chs.length > 5 ? `<li>and ${chs.length - 5} more</li>` : ""}</ul></div></div>`
         : `<div class="gift-item big"><span class="gi">📖</span><div><b>Your free ${cls ? esc(clsName(cls)) + " " : ""}sample is open</b><p>Real pages from the Chemophile booklets, ready to read now.</p></div></div>`}
-      ${(() => { const fr = freeKeys().map(k => CHAPTERS.find(x => chapterKey(x) === k)).filter(Boolean); return fr.length ? `<div class="gift-item big"><span class="gi">📗</span><div><b>${fr.length} chapter${fr.length > 1 ? "s" : ""} free for you, always</b><ul>${fr.slice(0, 5).map(c => `<li>${isSkill(c.cls) ? "🧰 " + esc(clsName(c.cls)) + " · " : ""}${esc(chNo(c))}: ${esc(c.title)}</li>`).join("")}${fr.length > 5 ? `<li>and ${fr.length - 5} more</li>` : ""}</ul></div></div>` : ""; })()}
+      ${(() => { const fr = freeKeys().map(k => CHAPTERS.find(x => chapterKey(x) === k)).filter(Boolean); return fr.length ? `<div class="gift-item big"><span class="gi">📗</span><div><b>${fr.length} chapter${fr.length > 1 ? "s" : ""} free for you${freeDaysLeft() === Infinity ? "" : ` for ${FREE_DAYS} days`}</b><ul>${fr.slice(0, 5).map(c => `<li>${isSkill(c.cls) ? "🧰 " + esc(clsName(c.cls)) + " · " : ""}${esc(chNo(c))}: ${esc(c.title)}</li>`).join("")}${fr.length > 5 ? `<li>and ${fr.length - 5} more</li>` : ""}</ul></div></div>` : ""; })()}
       ${skillsFor(cls).length ? `<div class="gift-item"><span class="gi">🧰</span><div><b>Skill books for you</b><p>${esc(skillsFor(cls).map(clsName).join(", "))}: in your library, next to your own chapters.</p></div></div>` : ""}
       <div class="gift-item"><span class="gi">🗺️</span><div><b>Your first-week plan</b><p>7 small steps to start strong. It is at the top of your library and ticks itself as you go.</p></div></div>
       <div class="gift-item"><span class="gi">🏅</span><div><b>Badges and certificates</b><p>Finish a chapter and its quiz to earn a certificate you can share.</p></div></div>

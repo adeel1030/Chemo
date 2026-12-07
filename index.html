@@ -702,6 +702,10 @@ section.block { padding-block: 64px; }
 .ft-form label { display: grid; gap: 4px; font-size: .88rem; font-weight: 600; }
 .ft-form input, .ft-form select { font: inherit; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; padding: 10px 12px; }
 .ft-form select option { color: #111; }
+.ft-form .ph-row { display: grid; grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr); gap: 8px; }
+.me-card.drop { border-style: dashed; }
+.me-card.drop b { font-size: 1.35rem; }
+.me-gate.teacher .me-card.drop { display: none; }
 .ft-err { color: #ffb3c9; font-size: .88rem; min-height: 1.2em; }
 .ft-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 10px 0 14px; overflow: hidden; }
 .ft-bar i { display: block; height: 100%; background: var(--sun); transition: width .3s; }
@@ -1526,7 +1530,7 @@ body {
   </div>
 </div>
 
-<script src="js/chapters.js?v=20261203a"></script>
+<script src="js/chapters.js?v=20261207a"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script src="js/flipbook.js?v=20261203a"></script>
 <script>
@@ -1625,6 +1629,11 @@ let me = (() => {
   return null; // not asked yet: the page shows every class until the student answers
 })();
 if (me) myList = [];
+// A JEE / NEET dropper reads Class 11 and 12 together: the two classes, with the dropper words on top.
+const HAS_DROP = CLASSES.includes(11) && CLASSES.includes(12);
+let dropper = HAS_DROP && !!store.get("chemophile-dropper") && myList.join() === "11,12";
+// A link with ?class=dropper (an ad, a WhatsApp message) opens the dropper view.
+if (HAS_DROP && /^drop/i.test(new URLSearchParams(location.search).get("class") || "")) { me = 0; myList = [11, 12]; dropper = true; store.set(ME_KEY, "all"); store.set(LIST_KEY, myList); store.set("chemophile-dropper", true); }
 // The chosen class, with the skill books made for it.
 const inMe = c => me ? (+c.cls === me || skillsFor(me).includes(+c.cls)) : myList.length ? withSkills(myList).includes(+c.cls) : true;
 const firsts = () => me ? [me] : myList;
@@ -1672,6 +1681,17 @@ function heroCopy() {
   Object.entries(HERO0).forEach(([id, html]) => put(id, html));
   document.title = TITLE0;
   if (!me && myList.length) put("hero-ytag", esc(myList.map(clsName).join(" · ")));
+  if (!me && dropper) {
+    put("hero-pill", "🎯 JEE / NEET Droppers · Class 11 + 12");
+    put("hero-hook", "Drop year: poora 11th + 12th ek saath, ab rank pakki!");
+    put("hero-ytag", "Dropper batch");
+    put("hero-h1", "One year. Class 11 + 12 Chemistry, together.");
+    put("hero-lede", "For JEE and NEET droppers: the full Class 11 and Class 12 syllabus in one place, chapter by chapter, with JEE/NEET extra boxes, special chapters, question banks and one-shot revision. Revise fast, practise more, and walk in ready.");
+    put("final-h", `Ready to make your <span>drop year</span> count?`);
+    put("final-p", "Start with the free Class 11 and 12 reading. Then build your pack of both years and begin today.");
+    document.title = "Chemophile for JEE/NEET Droppers: Class 11 + 12 Chemistry in Hinglish | Adeel Sir";
+    return;
+  }
   if (!me) return;
   const C = CLASS_COPY[me] || {}, name = clsName(me), subs = subjectsOf(me), others = subs.filter(k => k !== "chem");
   put("hero-pill", esc(C.pill || name));
@@ -1827,18 +1847,19 @@ function ftDetails() {
     <form class="ft-form" id="ft-form" novalidate>
       <label>Your name<input id="ft-name" maxlength="60" autocomplete="name" value="${esc(saved.name || "")}"></label>
       <label>School<input id="ft-school" maxlength="100" autocomplete="organization" value="${esc(saved.school || "")}"></label>
-      <label>WhatsApp number<input id="ft-phone" inputmode="tel" autocomplete="tel" placeholder="10 digit" value="${esc(saved.phone || "")}"></label>
+      <label>WhatsApp number<span class="ph-row"><select id="ft-cc" aria-label="Country code"></select><input id="ft-phone" inputmode="tel" autocomplete="tel-national" placeholder="WhatsApp number" value="${esc(phoneParts(saved.phone)[1])}"></span></label>
       <label>Class<select id="ft-cls">${ftClasses().map(k => `<option value="${k}"${+c === k ? " selected" : ""}>${esc(clsName(k))}</option>`).join("")}</select></label>
       <div class="ft-err" id="ft-err" role="alert"></div>
       <button class="btn btn-sun" type="submit">Start the test →</button>
     </form>`);
+  ccOptions($("#ft-cc"), phoneParts(saved.phone)[0]);
   $("#ft-form").addEventListener("submit", async e => {
     e.preventDefault();
-    const name = $("#ft-name").value.trim(), school = $("#ft-school").value.trim(), phone = $("#ft-phone").value.replace(/\D/g, "").slice(-10), cls = +$("#ft-cls").value;
+    const name = $("#ft-name").value.trim(), school = $("#ft-school").value.trim(), phone = phoneFrom($("#ft-cc").value, $("#ft-phone").value), cls = +$("#ft-cls").value;
     const err = t => { $("#ft-err").textContent = t; };
     if (name.length < 2) return err("Please write your name.");
     if (school.length < 2) return err("Please write your school's name.");
-    if (!/^[6-9][0-9]{9}$/.test(phone)) return err("Please write your 10-digit WhatsApp number.");
+    if (!phone) return err($("#ft-cc").value === "91" ? "Please write your 10-digit WhatsApp number." : "Please write your WhatsApp number, and check the country code.");
     store.set("chemophile-tester", { name, school, phone, cls });
     const pool = await ftPool(cls);
     if (pool.length < 5) return err(`The ${clsName(cls)} test is not ready yet. Please choose another class.`);
@@ -1959,8 +1980,8 @@ const meGate = $("#me-gate");
 function meChip() {
   const b = $("#me-chip");
   b.hidden = me === null;
-  b.firstChild.textContent = who === "teacher" ? "👩‍🏫 " : "🎓 ";
-  $("#me-chip-t").innerHTML = me ? (!isUni(me) ? `<span class="lg">Class </span>${me}` : esc(clsName(me))) : myList.length ? esc(myList.map(k => isUni(k) ? clsName(k) : k).join(", ")) : "All classes";
+  b.firstChild.textContent = who === "teacher" ? "👩‍🏫 " : dropper ? "🎯 " : "🎓 ";
+  $("#me-chip-t").innerHTML = dropper && !me ? "Dropper <span class=\"lg\">11 + 12</span>" : me ? (!isUni(me) ? `<span class="lg">Class </span>${me}` : esc(clsName(me))) : myList.length ? esc(myList.map(k => isUni(k) ? clsName(k) : k).join(", ")) : "All classes";
   applyClassTheme(me);
 }
 let gatePick = [];
@@ -1972,7 +1993,7 @@ function gateRole() {
     : "One tap, and the whole website turns to your class: your chapters, your examples, your free sample, in the colour of your booklet.";
   $("#me-done").hidden = who !== "teacher";
   $("#me-done").disabled = !gatePick.length;
-  meGate.querySelectorAll("[data-me]").forEach(b => { if (b.classList.contains("me-card") || isUni(+b.dataset.me)) b.setAttribute("aria-pressed", String(who === "teacher" ? gatePick.includes(+b.dataset.me) : me === +b.dataset.me)); });
+  meGate.querySelectorAll("[data-me]").forEach(b => { if (b.dataset.me === "drop") return b.setAttribute("aria-pressed", String(dropper)); if (b.classList.contains("me-card") || isUni(+b.dataset.me)) b.setAttribute("aria-pressed", String(who === "teacher" ? gatePick.includes(+b.dataset.me) : me === +b.dataset.me)); });
   meGate.querySelectorAll(".me-card .tick").forEach(t => { t.textContent = gatePick.includes(+t.closest("[data-me]").dataset.me) ? "✓ Chosen" : "Tap to tick"; });
 }
 function openGate() {
@@ -1982,7 +2003,8 @@ function openGate() {
     const n = CHAPTERS.filter(c => c.cls === k && !isPart(c)).length, subs = subjectsOf(k);
     return `<button class="me-card" type="button" data-me="${k}" aria-pressed="${me === k}"><small>Class</small><b>${k}</b>
       <span class="ics" aria-hidden="true">${subs.map(s => KINDS[s].icon).join("")}</span><span class="n">${n ? `${n} chapters` : "Coming soon"}</span><span class="tick"></span></button>`;
-  }).join("");
+  }).join("") + (HAS_DROP ? `<button class="me-card drop" type="button" data-me="drop" aria-pressed="${dropper}"><small>JEE / NEET</small><b>Dropper</b>
+      <span class="ics" aria-hidden="true">🎯</span><span class="n">Class 11 + 12 together</span><span class="tick"></span></button>` : "");
   $("#me-more").innerHTML = uni.map(k => `<button type="button" data-me="${k}">🎓 ${esc(clsName(k))}</button>`).join("") +
     `<button type="button" data-me="all">👪 Parent / show all classes</button>`;
   gateRole();
@@ -1990,7 +2012,8 @@ function openGate() {
   const cur = meGate.querySelector(`[data-me="${me || "all"}"]`) || meGate.querySelector("[data-me]");
   if (cur) cur.focus();
 }
-function choose(list) {
+function choose(list, drop = false) {
+  dropper = drop; store.set("chemophile-dropper", drop);
   // One class: that class (and its colour). Several (a teacher): those classes, in the Chemophile indigo. None: every class.
   myList = list.length > 1 ? list : [];
   me = list.length === 1 ? list[0] : 0;
@@ -2007,6 +2030,7 @@ meGate.addEventListener("click", e => {
   if (!b) { if (e.target === meGate && me !== null) meGate.close(); return; }
   const v = b.dataset.me;
   if (v === "all") return choose([]);
+  if (v === "drop") return choose([11, 12], true);
   if (who === "teacher") { const k = +v; gatePick = gatePick.includes(k) ? gatePick.filter(x => x !== k) : [...gatePick, k]; gateRole(); return; }
   choose([+v]);
 });
