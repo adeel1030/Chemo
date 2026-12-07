@@ -1092,7 +1092,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261207e"></script>
+<script src="js/chapters.js?v=20261207f"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -4978,7 +4978,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261207e" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261207f" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {

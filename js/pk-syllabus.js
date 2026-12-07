@@ -72,8 +72,8 @@
         + chips("sub", subjectsOf(st.board, st.cls).map(s => [s, SUBJECTS[s]]), st.sub)
         + (book ? `<p class="pk-book">${esc(book)}</p>` : "")
         + `<ol class="pk-list">${rows.map(([no, t, ks, how]) => { const m = ks.map(o.chip).filter(Boolean);
-          return `<li><b>Ch ${esc(no)}. ${esc(t)}</b>${m.length ? `<div class="pk-match">${m.join("")}</div>${how === "part" ? `<span class="pk-part">Covers part of this chapter.</span>` : ""}`
-            : `<span class="pk-none">Not in Chemophile yet. Read it from your textbook.</span>`}</li>`; }).join("")}</ol>`
+          // Only the chapters Chemophile has are shown.
+          return m.length ? `<li><b>Ch ${esc(no)}. ${esc(t)}</b><div class="pk-match">${m.join("")}</div>${how === "part" ? `<span class="pk-part">Covers part of this chapter.</span>` : ""}</li>` : ""; }).join("")}</ol>`
         + (o.foot ? o.foot(keysOf(st), st) : "");
     };
     box.addEventListener("click", e => {
