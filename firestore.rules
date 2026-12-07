@@ -288,12 +288,14 @@ service cloud.firestore {
         && d.at == request.time;
     }
 
-    // Reviews students send from the app. Only the admin reads them and chooses which ones show on the website
+    // Reviews students send from the app (a general one, and one for every booklet they finish). Only the admin reads them and chooses which ones show on the website
     // (the website shows only the approved ones, copied into the catalog).
     match /reviews/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn() && exists(userPath(request.auth.uid))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'school', 'city', 'cls', 'stars', 'text', 'consent', 'status', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'school', 'city', 'cls', 'ch', 'stars', 'text', 'consent', 'status', 'at'])
+        // ch: the booklet (chapter) a review is about, asked when the student finishes it (one per chapter: reviews/{uid}_{chapter})
+        && (!('ch' in request.resource.data) || (request.resource.data.ch is string && request.resource.data.ch.size() <= 12 && id == request.auth.uid + '_' + request.resource.data.ch))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
         && request.resource.data.text is string && request.resource.data.text.size() >= 3 && request.resource.data.text.size() <= 400

@@ -3929,13 +3929,13 @@ function renderSiteLists() {
   const dot = $("#rev-new"); dot.hidden = !fresh.length; dot.textContent = fresh.length;
   $("#rev-in").innerHTML = reviewsIn.length ? reviewsIn.slice(0, 30).map(x => `<div class="stu" data-rid="${x.id}">
       <div class="stu-top"><div class="avatar" aria-hidden="true">${x.stars}★</div>
-        <div style="min-width:0"><h3>${esc(x.name || "Student")}</h3><div class="sub">${esc([x.cls ? clsName(x.cls) : "", x.school, x.city].filter(Boolean).join(" · "))}${x.at ? " · " + fmtDate(x.at) : ""}</div></div>
+        <div style="min-width:0"><h3>${esc(x.name || "Student")}</h3><div class="sub">${x.ch ? `📘 ${esc(chName(x.ch))} · ` : ""}${esc([x.cls ? clsName(x.cls) : "", x.school, x.city].filter(Boolean).join(" · "))}${x.at ? " · " + fmtDate(x.at) : ""}</div></div>
         <div class="pills"><span class="stars" style="color: #f59f00">${starTxt(x.stars)}</span>${x.status === "shown" ? `<span class="pill good">On the website</span>` : x.status === "hidden" ? `<span class="pill">Not shown</span>` : `<span class="pill warn">New</span>`}${x.consent ? "" : `<span class="pill bad">No permission to show</span>`}</div></div>
       <p class="news-text">${esc(x.text)}</p>
       ${x.status === "shown" && !onSite(x) ? `<p class="msg warn" style="margin: 6px 0 0">Approved, but it is not on the website now (an older admin page saved over it). Tap "Show on website" again.</p>` : ""}
       ${!x.consent ? `<p class="hint" style="margin: 6px 0 0">The student did not allow showing it on the website, so it stays private.</p>` : ""}
       <div class="actions">${(x.status !== "shown" || !onSite(x)) && x.consent ? `<button class="btn btn-sun btn-sm" type="button" data-rev-act="show">Show on website</button>` : ""}${x.status === "new" ? `<button class="btn btn-line btn-sm" type="button" data-rev-act="hide">Don't show</button>` : ""}<span class="spacer"></span><button class="btn btn-danger btn-sm" type="button" data-rev-act="del">Delete</button></div>
-    </div>`).join("") : `<p class="hint">None yet. Students are asked for a review after they finish a chapter or keep a 3-day streak.</p>`;
+    </div>`).join("") : `<p class="hint">None yet. Students are asked for stars and a few words each time they finish a booklet, and once more after a 3-day streak.</p>`;
 }
 async function loadReviewsIn() {
   reviewsIn = (await getDocs(collection(db, "reviews"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0));

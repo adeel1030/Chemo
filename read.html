@@ -403,6 +403,11 @@
 .rate .starbtns button { font-size: 2rem; line-height: 1; border: 0; background: none; cursor: pointer; color: var(--line); padding: 2px; transition: transform .15s; }
 .rate .starbtns button.on { color: #f59f00; }
 .rate .starbtns button:active { transform: scale(1.25); }
+.chrev { position: fixed; inset: 0; z-index: 96; background: rgba(10, 8, 30, .6); display: grid; place-items: center; padding: 16px; }
+.chrev[hidden] { display: none; }
+.chrev .rate { width: min(440px, 100%); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+.chrev input[type="text"] { width: 100%; font: 1rem var(--font-body); padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); }
+.chrev-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .rate textarea { width: 100%; font: 1rem var(--font-body); padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); min-height: 80px; }
 .confetti { position: fixed; inset: 0; z-index: 95; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -605,6 +610,7 @@
         <div class="ic-acts"><button class="btn btn-sun btn-sm" type="button" data-install hidden>Install the app</button><button class="btn btn-line btn-sm" type="button" data-install-later>Not now</button></div>
       </div>
       <div id="news" class="news"></div>
+      <div class="card rate" id="rate-ch" hidden></div>
       <div class="card rate" id="rate" hidden></div>
       <div class="card teach" id="teach" hidden></div>
       <div class="card tstu" id="tstu" hidden></div>
@@ -696,6 +702,7 @@
     <div class="tour-dots" id="tour-dots"></div>
     <div class="tour-nav"><button class="btn btn-line" type="button" id="tour-skip">Skip</button><button class="btn btn-sun" type="button" id="tour-next">Next</button></div>
   </div></div>
+  <div class="chrev" id="chrev" role="dialog" aria-modal="true" aria-label="Rate this booklet" hidden><div class="card rate" id="chrev-in"></div></div>
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
@@ -1564,7 +1571,7 @@ async function renderLibrary() {
   $("#acct").innerHTML = rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join("");
   $("#acct-tip").textContent = me.admin ? "" : me.promo ? "The book stays on this phone and browser. Don't clear this browser's data, or you will need the code again."
     : "Your ID works on this device only. If you change your phone, ask Adeel Sir to reset your device.";
-  renderMyReading(keys); renderMyQuiz(keys); renderMistakes(); renderFsc(); renderLive(); renderDayTarget();
+  renderMyReading(keys); renderMyQuiz(keys); renderMistakes(); renderFsc(); renderChRev(keys); renderLive(); renderDayTarget();
   // "View chapter" in the admin panel (or a shared link) opens one chapter directly: read.html#open=11-1
   const link = /^#open=(\d+-\d+)$/.exec(location.hash);
   if (link) { uiRestored = true; history.replaceState(null, "", location.pathname + location.search); if (keys.includes(link[1]) && access(link[1]).open && progress(link[1]).ready) openBook(link[1]); }
@@ -2185,6 +2192,72 @@ $("#rate").addEventListener("click", async e => {
     $("#rate").innerHTML = `<h2 style="font-size: 1.2rem">Thank you! 💛</h2><p class="hint" style="margin: 0">Adeel Sir will read it.</p>`;
     if (rateStars >= 4) confetti();
   } catch (ex) { m.className = "msg bad"; m.textContent = "Could not send. Try again."; m.hidden = false; }
+});
+
+// ---------- a review for every booklet a student finishes ----------
+// Reaching the last page of a chapter asks for stars and a few words (reviews/{uid}_{chapter}, one per chapter,
+// with ch set, so the admin sees which booklet it is about). "Later" keeps a card in the library until it is sent.
+let chRevStars = 0, chRevK = null, chRevTimer = null;
+const chRevKey = () => `chemophile-chrev-${auth.currentUser.uid}`;
+const chRevDone = () => store.get(chRevKey()) || [];
+const chRevPending = keys => me && !me.admin ? keys.filter(k => access(k).open && progress(k).done && !chRevDone().includes(k)) : [];
+let chRevSynced = false;
+async function syncChRev() {
+  // The reviews this student already sent (from any phone), so they are not asked twice.
+  if (chRevSynced || !me || me.admin) return; chRevSynced = true;
+  try {
+    const got = (await getDocs(query(collection(db, "reviews"), where("uid", "==", auth.currentUser.uid)))).docs.map(d => d.data().ch).filter(Boolean);
+    const all = [...new Set([...chRevDone(), ...got])]; store.set(chRevKey(), all);
+  } catch (ex) {}
+}
+function renderChRev(keys) {
+  const box = $("#rate-ch"); if (!box) return;
+  const draw = () => {
+    const ks = chRevPending(keys);
+    box.hidden = !ks.length; if (box.hidden) return;
+    box.innerHTML = `<h2 style="font-size: 1.15rem">⭐ Rate the booklet${ks.length > 1 ? "s" : ""} you finished</h2>
+      <p class="hint" style="margin: 0">Just stars and a few words. It takes 10 seconds and helps Adeel Sir make the next booklets better.</p>
+      <div class="chrev-list">${ks.map(k => { const c = findChapter(k) || {}; return `<button class="btn btn-sun btn-sm" type="button" data-chrev="${k}">⭐ ${esc(c.cls ? chShort(c) + " " : "")}${esc(c.short || c.title || k)}</button>`; }).join("")}</div>`;
+  };
+  draw(); syncChRev().then(draw);
+}
+function chRevSoon(k) {
+  if (!me || me.admin || chRevDone().includes(k) || chRevK) return;
+  clearTimeout(chRevTimer); chRevTimer = setTimeout(() => openChRev(k), 1200);
+}
+function openChRev(k) {
+  const c = findChapter(k) || {}; chRevK = k; chRevStars = 0;
+  $("#chrev-in").innerHTML = `<h2 style="font-size: 1.2rem">🎉 Booklet complete!</h2>
+    <p class="hint" style="margin: 0"><b>${esc(c.short || c.title || k)}</b>: how was it? Tap the stars and write a few words.</p>
+    <div class="starbtns" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-cstar="${n}" aria-label="${n} star${n > 1 ? "s" : ""}">★</button>`).join("")}</div>
+    <input type="text" id="chrev-text" maxlength="200" placeholder="A few words, e.g. Examples bahut easy the">
+    <label style="display: flex; gap: 8px; align-items: start; font-size: .88rem"><input type="checkbox" id="chrev-ok" checked> Adeel Sir may show my first name, class and school with it on the website</label>
+    <div class="msg" id="chrev-msg" role="status" hidden></div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn btn-sun btn-sm" type="button" id="chrev-send">Send</button><button class="btn btn-line btn-sm" type="button" id="chrev-later">Later</button></div>`;
+  $("#chrev").hidden = false;
+}
+const closeChRev = () => { $("#chrev").hidden = true; chRevK = null; };
+document.addEventListener("click", e => { const b = e.target.closest("[data-chrev]"); if (b && me) openChRev(b.dataset.chrev); });
+$("#chrev").addEventListener("click", async e => {
+  const st = e.target.closest("[data-cstar]");
+  if (st) { chRevStars = +st.dataset.cstar; $("#chrev").querySelectorAll("[data-cstar]").forEach(b => b.classList.toggle("on", +b.dataset.cstar <= chRevStars)); return; }
+  if (e.target.closest("#chrev-later")) return closeChRev();
+  if (!e.target.closest("#chrev-send")) return;
+  const m = $("#chrev-msg"), text = $("#chrev-text").value.trim().replace(/\s+/g, " "), k = chRevK, bad = t => { m.className = "msg bad"; m.textContent = t; m.hidden = false; };
+  if (!chRevStars) return bad("Tap the stars first.");
+  if (text.length < 3) return bad("Write a few words about it.");
+  const w = (me.name || "").trim().split(/\s+/), name = w[0] ? w[0] + (w[1] ? " " + w[1][0] + "." : "") : "Student", c = findChapter(k) || {};
+  $("#chrev-send").disabled = true;
+  try {
+    await setDoc(doc(db, "reviews", `${auth.currentUser.uid}_${k}`), { uid: auth.currentUser.uid, name, school: me.school || "", city: me.city || "", cls: +(c.cls || (me.classes || [])[0] || 0), ch: k, stars: chRevStars, text, consent: $("#chrev-ok").checked, status: "new", at: serverTimestamp() });
+  } catch (ex) {
+    // Already sent from another phone: the review is there, so it counts as done.
+    if (!(ex && ex.code === "permission-denied" && await getDoc(doc(db, "reviews", `${auth.currentUser.uid}_${k}`)).then(d => d.exists()).catch(() => false))) { $("#chrev-send").disabled = false; return bad("Could not send. Try again."); }
+  }
+  store.set(chRevKey(), [...new Set([...chRevDone(), k])]);
+  $("#chrev-in").innerHTML = `<h2 style="font-size: 1.2rem">Thank you! 💛</h2><p class="hint" style="margin: 0">Adeel Sir will read it. On to the next booklet!</p><div><button class="btn btn-sun btn-sm" type="button" id="chrev-later">Close</button></div>`;
+  if (chRevStars >= 4) confetti();
+  if (!book) renderChRev(searchKeys || []);
 });
 
 // ---------- topic search ----------
@@ -3010,7 +3083,7 @@ function openBook(k, page) {
     onDoubt: me.admin ? null : n => openDoubt(k, n),
     guard: !me.admin,
     toc: (c.topics || []).map(([name, sec, start]) => [name, start]),
-    onPage: n => { store.set(`chemophile-last-${k}`, n); pageSeen(n); saveReadUI({ book: { k, page: n } }); dayPage(k, n); gateCheck(k, n); },
+    onPage: n => { store.set(`chemophile-last-${k}`, n); pageSeen(n); saveReadUI({ book: { k, page: n } }); dayPage(k, n); gateCheck(k, n); if (n >= info.pageCount) chRevSoon(k); },
     // Bookmarks: kept on this phone at once, and in Firebase (users/{uid}/marks/{chapter}) so they survive.
     marks: localMarks(k),
     onMarks: list => saveMarks(k, list),
