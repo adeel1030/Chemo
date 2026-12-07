@@ -399,9 +399,49 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    // The Sunday live test: liveTests/{id} = { title, classes, startAt, endAt, mins, n }. Its questions
+    // (paper/qs) open only while it runs. Each student sends one result while it runs; everyone sees the
+    // results (the rank list) once it has ended.
+    function liveTest(id) { return get(/databases/$(database)/documents/liveTests/$(id)).data; }
+    match /liveTests/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      match /paper/{p} {
+        allow read: if isAdmin() || (signedIn() && request.time >= liveTest(id).startAt && request.time < liveTest(id).endAt);
+        allow write: if isAdmin();
+      }
+      match /results/{uid} {
+        allow read: if isAdmin() || (signedIn() && (request.auth.uid == uid || request.time >= liveTest(id).endAt));
+        allow create: if signedIn() && request.auth.uid == uid && exists(userPath(uid))
+          && request.time >= liveTest(id).startAt && request.time < liveTest(id).endAt + duration.value(3, 'm')
+          && request.resource.data.keys().hasOnly(['name', 'loginId', 'school', 'city', 'score', 'total', 'secs', 'at'])
+          && request.resource.data.total == liveTest(id).n
+          && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= request.resource.data.total
+          && request.resource.data.secs is int && request.resource.data.secs >= 0
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.at == request.time;
+        allow update, delete: if isAdmin();
+      }
+    }
+
     // Schools and coaching centres the admin sends request letters to. Only the admin.
     match /schools/{id} {
       allow read, write: if isAdmin();
+    }
+
+    // Site settings the rules need: settings/site.trialPages = how many first pages of every chapter a
+    // signed-up student may read before buying (the free preview). Anyone may read; only the admin writes.
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    function previewPage(d) {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && student().active == true
+        && student().deviceId != null
+        && exists(/databases/$(database)/documents/settings/site)
+        && d.get('n', 9999) <= get(/databases/$(database)/documents/settings/site).data.get('trialPages', 0);
     }
 
     // The catalog (books, chapters, prices, combos, offer) that the website shows. Anyone may read it.
@@ -437,7 +477,7 @@ service cloud.firestore {
 
     // Page images: only for a chapter the student can open now (see canOpen above).
     match /pages/{pageId} {
-      allow read: if isAdmin() || canOpen(resource.data.ch);
+      allow read: if isAdmin() || canOpen(resource.data.ch) || previewPage(resource.data);
       allow write: if isAdmin();
     }
   }

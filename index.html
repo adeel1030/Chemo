@@ -1044,6 +1044,9 @@ body {
 .ytag { display: inline-block; background: var(--sun); color: var(--sun-ink); font: 800 .92rem var(--font-display); border-radius: 8px; padding: 2px 12px; margin-top: 22px; }
 .hero h1 { font-size: clamp(2.1rem, 1.3rem + 3vw, 3.5rem); margin-top: 8px; color: #fff; }
 .hero .lede { font-size: 1.08rem; max-width: 46ch; margin-top: 12px; color: var(--night-muted); }
+.hero .reach { margin: 12px 0 0; display: inline-block; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: var(--night-fg); font-size: .92rem; line-height: 1.5; }
+.hero .reach[hidden] { display: none; }
+.hero .reach b { color: #ffd24a; }
 .hero-actions { margin-top: 22px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .chip { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.07); border-radius: 999px; padding: 4px 14px; font-size: .86rem; color: var(--night-fg); white-space: nowrap; }
@@ -1188,6 +1191,7 @@ body {
         </div>
         <div class="boards" id="boards" hidden></div>
         <div class="chips" id="numbers"></div>
+        <p class="reach" id="reach" hidden></p>
         <div class="author">
           <span class="badge" aria-hidden="true">Adeel<br>Sir</span>
           <div class="who"><b>Mohd Adeel Khan</b><small>MSc BEd (JMI) | Ph. <a href="tel:+919953821875">9953821875</a></small></div>
@@ -1530,9 +1534,9 @@ body {
   </div>
 </div>
 
-<script src="js/chapters.js?v=20261207b"></script>
+<script src="js/chapters.js?v=20261207c"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261207b"></script>
+<script src="js/flipbook.js?v=20261207c"></script>
 <script>
 // The admin panel's catalog (chapters, prices, combos, offer) decides what this page sells.
 // It is read from Firestore before the page is drawn; without it (offline, or not set up yet)
@@ -1589,6 +1593,22 @@ function restoreSiteScroll() {
   requestAnimationFrame(put);
 }
 loadSiteCatalog().finally(() => { heroCovers(); boot(); restoreSiteScroll(); });
+// "Students from 🇮🇳 India · 🇵🇰 Pakistan …": counts the admin panel publishes (settings/reach).
+(async () => {
+  try {
+    const { firebaseConfig } = await import("./js/firebase-config.js");
+    if (!firebaseConfig.projectId) return;
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/settings/reach?key=${firebaseConfig.apiKey}`);
+    if (!r.ok) return;
+    const f = (await r.json()).fields || {}, total = +((f.total || {}).integerValue || 0);
+    const cs = Object.entries(((f.countries || {}).mapValue || {}).fields || {}).map(([c, v]) => [c, +(v.integerValue || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    if (total < 20 && cs.length < 2) return;
+    const round = total >= 100 ? Math.floor(total / 50) * 50 : Math.floor(total / 10) * 10;
+    const el = $("#reach");
+    el.innerHTML = `${round >= 20 ? `<b>${round.toLocaleString("en-IN")}+ students</b> ` : ""}${cs.length > 1 ? `from ${cs.slice(0, 6).map(([c]) => `${flagOf(c)} ${esc(c)}`).join(" · ")}${cs.length > 6 ? ` and ${cs.length - 6} more countries` : ""}` : "read Chemophile"} 🌍`;
+    el.hidden = false;
+  } catch (e) {}
+})();
 
 function boot() {
 const TOPIC_COLORS = ["--t1", "--t2", "--t3", "--t4", "--t5", "--t6", "--t7", "--t8", "--t9", "--t10"];

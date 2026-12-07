@@ -10,7 +10,11 @@ const BUSINESS = {
   address: "M A Products India, 1310B, Near Bada Chaman Wada, Tilak Bazar, Delhi 110006",
   freeResetsPerYear: 5,   // device resets a year for every student; the admin panel can change it (catalog site.freeResets)
   teacherFreeDays: 30,   // free access a verified teacher gets (admin can change it per request)
-  pagesPerDay: 150      // new book pages one student may open in a day (catalog site.pagesPerDay; 0 = no limit)
+  pagesPerDay: 150,     // new book pages one student may open in a day (catalog site.pagesPerDay; 0 = no limit)
+  trialPages: 5,        // first pages of every chapter any signed-up student may read (catalog site.trialPages; 0 = none)
+  dayPages: 10,         // today's target: pages (catalog site.dayPages)
+  dayQs: 5,             // today's target: questions answered (catalog site.dayQs)
+  topicCheck: true      // 3 quick questions before the next topic opens (catalog site.topicCheck = false turns it off)
 };
 // Default price of each chapter in rupees. Key = "class-chapter", e.g. "11-1" is Class 11 Chapter 1.
 // Paperback delivery charges are extra. The admin panel (Prices page) can change all of this; its catalog wins.
@@ -421,6 +425,7 @@ function applyCatalog(cat) {
     // Counts and highlights read from the booklet ("Chapter info" in the admin panel) replace the built-in ones.
     ["fig", "solved", "practice", "qr"].forEach(f => { if (x[f] != null && x[f] !== "") c[f] = x[f]; });
     if (Array.isArray(x.highlights)) c.highlights = x.highlights.filter(Boolean);
+    if (Array.isArray(x.cards)) c.cards = x.cards.filter(y => Array.isArray(y) && y[0] && y[1]);
     c.free = !!x.free;
     if (isPart(c)) c.included = x.included !== false;
     if (x.qbank) c.qbank = +x.qbank;
@@ -440,6 +445,9 @@ function applyCatalog(cat) {
   SITE = Object.assign({ videos: [], reviews: [] }, cat.site || {});
   if (cat.site && cat.site.freeResets != null && Number.isInteger(+cat.site.freeResets) && +cat.site.freeResets >= 0) BUSINESS.freeResetsPerYear = +cat.site.freeResets;
   if (cat.site && cat.site.pagesPerDay != null && Number.isInteger(+cat.site.pagesPerDay) && +cat.site.pagesPerDay >= 0) BUSINESS.pagesPerDay = +cat.site.pagesPerDay;
+  if (cat.site && cat.site.trialPages != null && Number.isInteger(+cat.site.trialPages) && +cat.site.trialPages >= 0) BUSINESS.trialPages = +cat.site.trialPages;
+  ["dayPages", "dayQs"].forEach(f => { if (cat.site && +cat.site[f] >= 1 && +cat.site[f] <= 200) BUSINESS[f] = Math.round(+cat.site[f]); });
+  if (cat.site && typeof cat.site.topicCheck === "boolean") BUSINESS.topicCheck = cat.site.topicCheck;
   COVERS_AT = +cat.coversAt || 0;
   COVER_DOCS = Math.max(1, +cat.coverDocs || 1);
   if (!COVERS_AT) Object.keys(COVERS).forEach(k => delete COVERS[k]);

@@ -106,6 +106,20 @@
 .lib-subj:empty { display: none; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 6px 14px; font: 600 .86rem var(--font-body); cursor: pointer; }
+.install-card { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: linear-gradient(120deg, #2c2577, #4b3fb0); color: #fff; border: 0; }
+.install-card[hidden] { display: none; }
+.install-card .hint { color: #e3e0ff; margin: 2px 0 0; }
+.install-card .ic-icon { font-size: 2rem; }
+.install-card > div:nth-child(2) { flex: 1 1 220px; min-width: 0; }
+.install-card .ic-acts { display: flex; gap: 8px; }
+.install-card .btn-line { color: #fff; border-color: rgba(255,255,255,.5); background: transparent; }
+.prev-card { margin-top: 16px; display: grid; gap: 8px; }
+.prev-card h3 { margin: 0; }
+.prev-card .hint { margin: 0; }
+.prev-list .chip { text-align: left; }
+.prev-more summary { cursor: pointer; font-weight: 600; margin: 4px 0; }
+.prev-lock { display: grid; gap: 10px; place-content: center; text-align: center; padding: 24px; background: #fff; color: #1b1a45; font-size: 1rem; line-height: 1.5; height: 100%; }
+.prev-lock b { font-size: 1.25rem; }
 .chip[aria-pressed="true"] { background: var(--night); border-color: var(--night); color: var(--sun); }
 .lib-group { font: 700 .8rem var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 .lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; padding-block: 10px 6px; }
@@ -268,7 +282,55 @@
 #an-body .warn { background: color-mix(in srgb, #ffb020 16%, var(--surface)); border-radius: 12px; padding: 10px 12px; color: var(--fg); text-align: left; }
 .doubt-dlg .idprev { max-width: 180px; border-radius: 10px; margin-top: 6px; }
 /* Certificate */
+.cert-dlg { z-index: 95; }
 .cert-dlg .card { width: min(720px, 100%); }
+/* Today's target */
+.daytarget { display: grid; gap: 6px; min-width: 220px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 10px 14px; color: var(--night-fg); font-size: .82rem; }
+.daytarget[hidden] { display: none; }
+.daytarget b { font: 800 .95rem var(--font-display); }
+.daytarget .ts { float: right; font-weight: 700; color: #ffd24a; }
+.daytarget .tg { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: center; }
+.daytarget .tg i { height: 7px; border-radius: 99px; background: rgba(255,255,255,.16); overflow: hidden; }
+.daytarget .tg em { display: block; height: 100%; background: linear-gradient(90deg, #ffd24a, #ff8a4c); border-radius: 99px; transition: width .4s; }
+.daytarget small { color: var(--night-muted); font-weight: 700; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 40px); opacity: 0; z-index: 120; background: #1b1a45; color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700; box-shadow: 0 12px 30px rgba(0,0,0,.3); transition: transform .3s, opacity .3s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+.toast.on { transform: translate(-50%, 0); opacity: 1; }
+/* Live test, mistakes */
+.livetest { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; background: linear-gradient(120deg, #fff6d6, #ffe7c2); border-color: #ffd24a; }
+.livetest[hidden], .mistakes[hidden] { display: none; }
+.livetest .lt-icon { font-size: 2.2rem; }
+.livetest .lt-body { flex: 1 1 220px; display: grid; gap: 2px; min-width: 0; color: #2a2100; }
+.livetest .lt-body b { font: 800 1.1rem var(--font-display); }
+.livetest .lt-body span { font-size: .88rem; }
+.livetest .hint { color: #5c4a00; }
+.mistakes { margin-top: 16px; display: grid; gap: 8px; }
+.mistakes .section-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.mistakes h2 { margin: 0; }
+.mistakes .hint { margin: 0; }
+.quiz.over-book { z-index: 90; }
+.quiz .opt.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.quiz .opt.picked .l { background: var(--accent); color: #fff; }
+.quiz .big-emoji { font-size: 3.4rem; }
+.quiz .lt-clock { font: 800 1rem var(--font-display); color: var(--bad); }
+.lt-dots { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.lt-dots button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-weight: 700; cursor: pointer; }
+.lt-dots button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.lt-dots button.here { outline: 3px solid var(--sun); outline-offset: 1px; }
+.ranks { display: grid; gap: 12px; }
+.ranks ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ranks li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 8px 12px; }
+.ranks li span { grid-row: span 2; font: 800 1.2rem var(--font-display); text-align: center; }
+.ranks li small { color: var(--muted); grid-column: 2; }
+.ranks li em { grid-row: 1 / span 2; grid-column: 3; font-style: normal; font-weight: 700; }
+.ranks li.me { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+/* Flashcards */
+.fcard { position: relative; width: 100%; min-height: 260px; border: 0; padding: 0; background: none; cursor: pointer; perspective: 1200px; font: inherit; color: inherit; }
+.fcard .face { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; border-radius: 20px; text-align: center; font: 700 1.25rem/1.4 var(--font-body); backface-visibility: hidden; transition: transform .45s; box-shadow: 0 10px 28px rgba(30, 20, 90, .14); }
+.fcard .front { background: linear-gradient(135deg, #2c2577, #4b3fb0); color: #fff; }
+.fcard .back { background: var(--surface); border: 2px solid var(--sun); color: var(--fg); transform: rotateY(180deg); }
+.fcard.flip .front { transform: rotateY(180deg); }
+.fcard.flip .back { transform: rotateY(360deg); }
+.fcard small { display: block; font: 500 .85rem var(--font-body); opacity: .8; }
 .cert-dlg img { width: 100%; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .cert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cert-btn { background: linear-gradient(135deg, #ffd24a, #ff9f43); color: #2a1300; border: 0; }
@@ -507,7 +569,7 @@
     <section class="portal-hero">
       <div class="wrap hero-in">
         <div><div class="auth-eyebrow">Your Chemophile library</div><h1 id="hello"></h1><p class="lede" id="hero-sub"></p></div>
-        <div class="hero-side"><div class="streak" id="streak" hidden></div><div class="hero-stats" id="hero-stats"></div></div>
+        <div class="hero-side"><div class="streak" id="streak" hidden></div><div class="daytarget" id="daytarget" hidden></div><div class="hero-stats" id="hero-stats"></div></div>
       </div>
     </section>
     <div class="wrap portal">
@@ -524,11 +586,19 @@
       <div class="card bcard" id="bcard" hidden></div>
       <div id="promo-note" class="msg warn" hidden></div>
       <div id="free-clock" class="msg free-clock" role="status" hidden></div>
+      <div id="prev-msg" class="msg good free-clock" role="status" hidden></div>
+      <div class="card install-card" data-install-card hidden>
+        <div class="ic-icon" aria-hidden="true">📲</div>
+        <div><b>Put Chemophile on your phone, like an app</b><p class="hint">Opens in one tap from your home screen, full screen, no browser bar.</p>
+          <p class="hint" data-ios-tip hidden>On iPhone: tap <b>Share</b> ⬆️ at the bottom, then <b>Add to Home Screen</b>.</p></div>
+        <div class="ic-acts"><button class="btn btn-sun btn-sm" type="button" data-install hidden>Install the app</button><button class="btn btn-line btn-sm" type="button" data-install-later>Not now</button></div>
+      </div>
       <div id="news" class="news"></div>
       <div class="card rate" id="rate" hidden></div>
       <div class="card teach" id="teach" hidden></div>
       <div class="card tstu" id="tstu" hidden></div>
       <div id="upsell"></div>
+      <div class="card livetest" id="livetest" hidden></div>
       <div class="card redeem" id="redeem" hidden>
         <h2 style="font-size: 1.15rem">Have a promo code?</h2>
         <p class="hint" style="margin: 0">Got a code from Adeel Sir, your teacher or your school? Enter it here: its chapters open on this same ID till the code's last date.</p>
@@ -540,6 +610,7 @@
       <div class="tsearch"><input id="tsearch" type="search" autocomplete="off" placeholder="🔎 Search a topic: molarity, Hund's rule, pH…" aria-label="Search a topic in your chapters"><div class="tresults" id="tresults" hidden></div></div>
       <div id="lib"></div>
       <div class="card myread" id="myread" hidden></div>
+      <div class="card mistakes" id="mistakes" hidden></div>
       <div class="card myread myquiz" id="myquiz" hidden></div>
       <div class="card doubts" id="doubts-card" hidden></div>
       <div class="card badges" id="badges" hidden></div>
@@ -616,9 +687,9 @@
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
-<script src="js/chapters.js?v=20261207b"></script>
+<script src="js/chapters.js?v=20261207c"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261207b"></script>
+<script src="js/flipbook.js?v=20261207c"></script>
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, query, where, setDoc, Timestamp, updateDoc, addDoc, collection, onSnapshot, serverTimestamp, writeBatch, increment, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -1457,7 +1528,7 @@ async function renderLibrary() {
         ${open ? topicMap(k, c, pr) : ""}
         ${open && info && info.quiz && quizRes.get(k) ? `<span class="qscore">Quiz best ${quizRes.get(k).best}/${quizRes.get(k).total}</span><br>` : ""}
         ${open && certReady(k) ? `<button class="btn btn-sm cert-btn" type="button" data-cert="${k}">🏅 My certificate</button><br>` : ""}
-        ${open ? `<button class="btn ${pr.last > 1 ? "btn-line" : "btn-sun"} btn-sm" type="button" data-read="${k}">${pr.done ? "Read again" : pr.last > 1 ? "Continue" : "Start reading"}</button>${info && info.quiz ? `<button class="btn btn-line btn-sm quiz-btn" type="button" data-quiz="${k}">Quiz · ${info.quiz} Qs</button>` : ""}${info && info.qbank ? `<button class="btn btn-line btn-sm quiz-btn" type="button" data-qbank="${k}">📝 Question bank · ${info.qbank}</button>` : ""}`
+        ${open ? `<button class="btn ${pr.last > 1 ? "btn-line" : "btn-sun"} btn-sm" type="button" data-read="${k}">${pr.done ? "Read again" : pr.last > 1 ? "Continue" : "Start reading"}</button>${info && info.quiz ? `<button class="btn btn-line btn-sm quiz-btn" type="button" data-quiz="${k}">Quiz · ${info.quiz} Qs</button>` : ""}${info && info.qbank ? `<button class="btn btn-line btn-sm quiz-btn" type="button" data-qbank="${k}">📝 Question bank · ${info.qbank}</button>` : ""}${(c.cards || []).length || (info && (info.quiz || info.qbank)) ? `<button class="btn btn-line btn-sm quiz-btn" type="button" data-cards="${k}">🃏 Flashcards</button>` : ""}`
           : !ac.open ? `<a class="btn btn-wa btn-sm" href="${ac.monthly ? renewMsg() : ac.grant ? wa(`Hello Adeel Sir, I want to buy Chemophile ${clsName(cls)} ${chNo({ cls: +cls, n: +n })} (ID ${me.loginId}).`) : wa(`Hello Adeel Sir, I want to renew my Chemophile ID ${me.loginId}.`)}" target="_blank" rel="noopener">${ac.grant ? "Buy on WhatsApp" : "Renew on WhatsApp"}</a>` : ""}</div>
     </div>`;
   };
@@ -1465,7 +1536,7 @@ async function renderLibrary() {
     : classes.filter(cls => libCls === "all" || String(cls) === libCls).map(cls => {
       const list = keys.filter(k => k.startsWith(cls + "-") && (libKind === "all" || keyKind(k) === libKind));
       return list.length ? `${classes.length > 1 && libCls === "all" ? `<div class="lib-group">${esc(clsName(cls))}</div>` : ""}<div class="lib">${list.map(card).join("")}</div>` : "";
-    }).join("");
+    }).join("") + previewStrip(keys);
 
   const rows = me.admin ? [["Logged in as", "Adeel Sir (admin)"]] : [
     ["Name", me.name || "-"],
@@ -1481,7 +1552,7 @@ async function renderLibrary() {
   $("#acct").innerHTML = rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join("");
   $("#acct-tip").textContent = me.admin ? "" : me.promo ? "The book stays on this phone and browser. Don't clear this browser's data, or you will need the code again."
     : "Your ID works on this device only. If you change your phone, ask Adeel Sir to reset your device.";
-  renderMyReading(keys); renderMyQuiz(keys);
+  renderMyReading(keys); renderMyQuiz(keys); renderMistakes(); renderLive(); renderDayTarget();
   // "View chapter" in the admin panel (or a shared link) opens one chapter directly: read.html#open=11-1
   const link = /^#open=(\d+-\d+)$/.exec(location.hash);
   if (link) { uiRestored = true; history.replaceState(null, "", location.pathname + location.search); if (keys.includes(link[1]) && access(link[1]).open && progress(link[1]).ready) openBook(link[1]); }
@@ -1559,9 +1630,10 @@ function renderFree() {
       <div class="cv">${coverOf(c) ? `<img src="${coverOf(c)}" alt="" width="360" height="509" loading="lazy">` : `${chNo(c)}`}</div>
       <div style="min-width:0"><div class="ch">${esc(clsName(cls))} · ${chNo(c)}</div><h3>${esc(c.title)}</h3>
         ${priceOf(c, "online") ? `<span class="price-tag">${rupee(priceOf(c, "online"))} · ${esc(FORMATS.online.label)}</span>` : ""}
-        <div class="meta">🔒 Unlock to read</div></div></div>`).join("")}</div>` : "";
+        <div class="meta">🔒 Unlock to read</div>${canPreview(c) ? `<button class="btn btn-line btn-sm" type="button" data-preview="${chapterKey(c)}">👀 Read first ${BUSINESS.trialPages} pages free</button>` : ""}</div></div>`).join("")}</div>` : "";
   }).join("") || `<div class="card">Chapters for ${esc(what)} are coming soon.</div>`;
   $("#myread").hidden = true; $("#refer").hidden = true;
+  renderMistakes(); renderLive(); renderDayTarget();
   searchKeys = chs.map(chapterKey); renderStreak(); renderDoubts(); showTour(); renderRate([]); restoreReadUI([]);
   const rows = [["Name", me.name || "-"], ["Login ID", me.loginId], ["WhatsApp", phoneText(me.phone) || "-"], ...(me.role ? [["I am a", me.role === "teacher" ? "Teacher" : "Student"]] : []),
     ...(me.school ? [["School", me.school + (me.city ? ", " + me.city : "")]] : []), ["Class", what], ["This device", me.deviceInfo || "This phone"], ["Plan", "Free sample (nothing bought yet)"]];
@@ -1569,6 +1641,48 @@ function renderFree() {
   $("#acct-tip").textContent = "Your ID works on this device only. Chapters you buy open here, on the same ID.";
   $("#help-wa").href = wa(`Hello Adeel Sir, I need help with my Chemophile account (ID ${me.loginId}).`);
 }
+// ---------- free preview: the first pages of any chapter ----------
+// BUSINESS.trialPages (set by the admin) first pages of every chapter open for any signed-up student; the
+// Firestore rules allow just those pages (settings/site.trialPages). The rest of the book shows a lock.
+const canPreview = c => !!me && !me.promo && BUSINESS.trialPages > 0 && !c.soon && !isPart(c);
+function previewStrip(own) {
+  if (me.admin) return "";
+  const list = CHAPTERS.filter(c => myClasses().includes(c.cls) && canPreview(c) && !own.includes(chapterKey(c)) && !access(chapterKey(c)).open)
+    .sort((a, b) => a.cls - b.cls || orderN(a) - orderN(b));
+  if (!list.length) return "";
+  const btn = c => `<button class="chip" type="button" data-preview="${chapterKey(c)}">${myClasses().length > 1 ? esc(clsName(c.cls)) + " · " : ""}${esc(chNo(c))}: ${esc(c.short || c.title)}</button>`;
+  return `<div class="card prev-card"><h3>👀 Try more chapters: first ${BUSINESS.trialPages} pages free</h3>
+    <p class="hint">See how a chapter is explained before you buy it.</p>
+    <div class="chips prev-list">${list.slice(0, 12).map(btn).join("")}</div>
+    ${list.length > 12 ? `<details class="prev-more"><summary>Show all ${list.length} chapters</summary><div class="chips prev-list">${list.slice(12).map(btn).join("")}</div></details>` : ""}</div>`;
+}
+async function openPreview(k) {
+  const c = findChapter(k); if (!c) return;
+  let info = chapterInfo.get(k);
+  if (info === undefined) { try { const d = await getDoc(doc(db, "chapters", k)); info = d.exists() ? d.data() : null; chapterInfo.set(k, info); } catch (e) { info = null; } }
+  if (!info || !info.pageCount) return alert("This chapter's pages are coming soon. Please try another chapter.");
+  const trial = Math.min(BUSINESS.trialPages, info.pageCount), price = priceOf(c, "online");
+  const lock = n => { const d = document.createElement("div"); d.className = "fb-ph prev-lock";
+    d.innerHTML = `<b>🔒 Free preview over</b><span>You read the first ${trial} pages. Pages ${trial + 1}–${info.pageCount} are in the full chapter${price ? ` (${rupee(price)})` : ""}.</span><span>Close the book and tap <b>Buy this chapter</b>.</span>`; return d; };
+  new Flipbook({
+    title: `${c.short || c.title} · free preview`, pageCount: info.pageCount, start: 1, guard: true,
+    toc: (c.topics || []).map(([name, sec, start]) => [name, start]),
+    onClose: () => {
+      const m = $("#prev-msg"); if (!m) return;
+      m.innerHTML = `<span>Liked ${esc(chNo(c))}: ${esc(c.title)}? Buy it and read all ${info.pageCount} pages.</span><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${wa(`Hello Adeel Sir, I read the free preview. I want to buy Chemophile ${clsName(c.cls)} ${chNo(c)}: ${c.title} (ID ${me.loginId}).`)}">Buy this chapter${price ? ` · ${rupee(price)}` : ""}</a>`;
+      m.hidden = false; m.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+    loadPage: async n => {
+      if (n > trial) return lock(n);
+      if (!dayPageOk(k, n)) { const e = new Error("limit"); e.fbText = `📖 You opened ${BUSINESS.pagesPerDay} new pages today, the most for one day. Come back tomorrow!`; throw e; }
+      const d = await getDoc(doc(db, "pages", pageId(k, n)));
+      if (!d.exists()) throw new Error("missing");
+      return drawPage(d.data().img);
+    }
+  }).open();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-preview]"); if (b && me) openPreview(b.dataset.preview); });
+
 // The free sample opens in the same book viewer, straight from the website's sample pages.
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.alt = ""; i.onload = () => res(i); i.onerror = rej; i.src = src; });
 function openSampleBook(k, page) {
@@ -1823,8 +1937,9 @@ function certReady(k) {
   const q = quizRes.get(k);
   return !!(q && q.total && q.best / q.total >= CERT_QUIZ);
 }
-async function makeCert(k) {
-  const c = findChapter(k) || {}, q = quizRes.get(k), W = 1600, H = 1131;
+// o (optional, for other certificates): { heading, forLine, what, score, seed }.
+async function makeCert(k, o = {}) {
+  const c = (k && findChapter(k)) || {}, q = k && quizRes.get(k), W = 1600, H = 1131;
   try { await Promise.all(['800 64px "Baloo 2"', '600 28px "Fira Sans"', '700 40px "Kalam"'].map(f => document.fonts.load(f))); } catch (e) {}
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const x = cv.getContext("2d");
@@ -1836,15 +1951,15 @@ async function makeCert(k) {
   if (logo) x.drawImage(logo, W / 2 - 60, 110, 120, 120);
   x.textAlign = "center"; x.fillStyle = "#3b2fb8";
   x.font = '700 26px "Fira Sans", Arial'; x.fillText("C H E M O P H I L E   ·   B Y   A D E E L   S I R", W / 2, 278);
-  x.fillStyle = "#15134a"; x.font = '800 74px "Baloo 2", Arial'; x.fillText("Certificate of Completion", W / 2, 370);
+  x.fillStyle = "#15134a"; x.font = '800 74px "Baloo 2", Arial'; x.fillText(o.heading || "Certificate of Completion", W / 2, 370);
   x.fillStyle = "#5d5b80"; x.font = '500 30px "Fira Sans", Arial'; x.fillText("This is proudly given to", W / 2, 440);
   x.fillStyle = "#1b1a45"; x.font = '800 86px "Baloo 2", Arial'; x.fillText(me.name || me.loginId, W / 2, 540, W - 260);
   x.fillStyle = "#ffd24a"; x.fillRect(W / 2 - 200, 562, 400, 6);
-  x.fillStyle = "#5d5b80"; x.font = '500 30px "Fira Sans", Arial'; x.fillText("for completing", W / 2, 630);
-  x.fillStyle = "#3b2fb8"; x.font = '800 46px "Baloo 2", Arial'; x.fillText(`${clsName(c.cls)} · ${chNo(c)}: ${String(c.title || "").replace(/<[^>]+>/g, "")}`, W / 2, 700, W - 220);
+  x.fillStyle = "#5d5b80"; x.font = '500 30px "Fira Sans", Arial'; x.fillText(o.forLine || "for completing", W / 2, 630);
+  x.fillStyle = "#3b2fb8"; x.font = '800 46px "Baloo 2", Arial'; x.fillText(o.what || `${clsName(c.cls)} · ${chNo(c)}: ${String(c.title || "").replace(/<[^>]+>/g, "")}`, W / 2, 700, W - 220);
   x.fillStyle = "#5d5b80"; x.font = '500 28px "Fira Sans", Arial';
-  x.fillText(q && q.total ? `with a quiz score of ${q.best}/${q.total} (${Math.round(q.best / q.total * 100)}%)` : "reading the chapter page by page", W / 2, 760);
-  const id = "CHEMO-" + [...(auth.currentUser.uid + k)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36).toUpperCase().slice(0, 7);
+  x.fillText(o.score ? o.score : q && q.total ? `with a quiz score of ${q.best}/${q.total} (${Math.round(q.best / q.total * 100)}%)` : "reading the chapter page by page", W / 2, 760);
+  const id = "CHEMO-" + [...(auth.currentUser.uid + (o.seed || k))].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36).toUpperCase().slice(0, 7);
   x.textAlign = "left"; x.fillStyle = "#1b1a45"; x.font = '700 44px "Kalam", cursive'; x.fillText("Adeel Sir", 170, 930);
   x.fillStyle = "#1b1a45"; x.fillRect(170, 950, 330, 3);
   x.font = '600 24px "Fira Sans", Arial'; x.fillStyle = "#5d5b80"; x.fillText("Mohd Adeel Khan, MSc BEd (JMI)", 170, 990);
@@ -1859,16 +1974,21 @@ $("#v-library").addEventListener("click", async e => {
   const b = e.target.closest("[data-cert]");
   if (!b) return;
   b.disabled = true;
-  const cv = await makeCert(b.dataset.cert), url = cv.toDataURL("image/png"), c = findChapter(b.dataset.cert) || {};
+  const cv = await makeCert(b.dataset.cert), c = findChapter(b.dataset.cert) || {};
+  showCert(cv, `Chemophile-certificate-${clsName(c.cls).replace(/\s+/g, "")}-Ch${c.n}.png`, `I completed ${clsName(c.cls)} ${chNo(c)} on Chemophile! 🏅`);
+  b.disabled = false;
+});
+function showCert(cv, file, text) {
+  const url = cv.toDataURL("image/png");
   $("#cert-img").src = url;
-  $("#cert-dl").href = url; $("#cert-dl").download = `Chemophile-certificate-${clsName(c.cls).replace(/\s+/g, "")}-Ch${c.n}.png`;
+  $("#cert-dl").href = url; $("#cert-dl").download = file;
   $("#cert-share").hidden = !(navigator.canShare && navigator.share);
   $("#cert-share").onclick = async () => {
-    try { const blob = await (await fetch(url)).blob(), file = new File([blob], $("#cert-dl").download, { type: "image/png" });
-      await navigator.share({ files: [file], text: `I completed ${clsName(c.cls)} ${chNo(c)} on Chemophile! 🏅` }); } catch (err) {}
+    try { const blob = await (await fetch(url)).blob(), f = new File([blob], file, { type: "image/png" });
+      await navigator.share({ files: [f], text }); } catch (err) {}
   };
-  $("#cert").hidden = false; b.disabled = false;
-});
+  $("#cert").hidden = false;
+}
 $("#cert-close").addEventListener("click", () => { $("#cert").hidden = true; });
 
 // ---------- doubts ----------
@@ -2247,7 +2367,7 @@ const LETTERS = "ABCDEF";
 // "H_2O" → H₂O, "Cu^2+" → Cu²⁺, "x^{-1}" → x⁻¹ (subscript and superscript in questions).
 const chem = t => esc(t).replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^}]*)\}/g, "<sub>$1</sub>")
   .replace(/\^(\d*[+\-−]|\d+)/g, "<sup>$1</sup>").replace(/_(\d+)/g, "<sub>$1</sub>").replace(/_([A-Za-z])(?![A-Za-z])/g, "<sub>$1</sub>");
-const quizTop = () => { const c = findChapter(qz.k) || {}; return `<div class="quiz-top"><b>Quiz · ${esc(c.short || c.title || qz.k)}</b><button class="x" type="button" data-q="close">Close ✕</button></div>`; };
+const quizTop = () => { const c = findChapter(qz.k) || {}; return `<div class="quiz-top"><b>${qz.mode === "gate" ? `✋ Quick check · ${esc(qz.tname || "")}` : qz.mode === "mis" ? "❌ My mistakes" : `Quiz · ${esc(c.short || c.title || qz.k)}`}</b><button class="x" type="button" data-q="close">Close ✕</button></div>`; };
 async function openQuiz(k) {
   qz = { k, qs: [], i: 0, picks: [] };
   const box = $("#quiz"), inn = $("#quiz-in");
@@ -2275,7 +2395,7 @@ function drawEnd() {
   const n = qz.qs.length, score = qz.picks.filter((p, i) => p === qz.qs[i].a).length, pct = Math.round((score / n) * 100);
   const old = quizRes.get(qz.k) || {}, same = old.total === n;
   const res = { best: Math.max(same ? old.best || 0 : 0, score), last: score, total: n, tries: (old.tries || 0) + 1 };
-  if (!me.admin) saveScore(qz.k, res, old);
+  if (!me.admin && !qz.mode) saveScore(qz.k, res, old);
   const note = pct >= 80 ? "Excellent! 🎉 You know this chapter well." : pct >= 50 ? "Good effort! Revise the ones you missed." : "Read the chapter once more, then try again. You'll do better!";
   const color = pct >= 80 ? "var(--good)" : pct >= 50 ? "#e0a800" : "var(--bad)";
   $("#quiz-in").innerHTML = quizTop() + `<div class="end">
@@ -2293,7 +2413,7 @@ function closeQuiz(redraw = true) {
 }
 $("#quiz").addEventListener("click", e => {
   const o = e.target.closest("[data-opt]"), b = e.target.closest("[data-q]");
-  if (o && qz && qz.picks[qz.i] == null) { qz.picks[qz.i] = +o.dataset.opt; drawQ(); return; }
+  if (o && qz && qz.picks[qz.i] == null) { qz.picks[qz.i] = +o.dataset.opt; answered(qz.qs[qz.i].k || qz.k, qz.qs[qz.i], qz.picks[qz.i]); drawQ(); return; }
   if (!b) return;
   const a = b.dataset.q;
   if (a === "close") closeQuiz();
@@ -2301,7 +2421,7 @@ $("#quiz").addEventListener("click", e => {
   if (a === "again") { qz.i = 0; qz.picks = []; drawQ(); }
   if (a === "review") { const r = $("#q-review"); r.hidden = !r.hidden; b.textContent = r.hidden ? "See all answers" : "Hide answers"; }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#quiz").hidden) closeQuiz(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#quiz").hidden) { if (qz && qz.mode === "gate") gateClose(); else closeQuiz(); } });
 $("#v-library").addEventListener("click", e => { const b = e.target.closest("[data-quiz]"); if (b) openQuiz(b.dataset.quiz); });
 
 
@@ -2376,7 +2496,7 @@ $("#quiz").addEventListener("click", e => {
   const c = e.target.closest("[data-pick] .chip");
   if (c) { c.parentNode.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === c))); return; }
   const o = e.target.closest("[data-opt]"), b = e.target.closest("[data-q]");
-  if (o && qz.qs.length && qz.picks[qz.i] == null) { qz.picks[qz.i] = +o.dataset.opt; drawQB(); e.stopImmediatePropagation(); return; }
+  if (o && qz.qs.length && qz.picks[qz.i] == null) { qz.picks[qz.i] = +o.dataset.opt; answered(qz.k, qz.qs[qz.i], qz.picks[qz.i]); drawQB(); e.stopImmediatePropagation(); return; }
   if (!b) return;
   const a = b.dataset.q;
   if (a === "close") return;
@@ -2389,6 +2509,282 @@ $("#quiz").addEventListener("click", e => {
   if (a === "review") { const r = $("#q-review"); r.hidden = !r.hidden; b.textContent = r.hidden ? "See all solutions" : "Hide solutions"; }
 }, true);
 $("#v-library").addEventListener("click", e => { const b = e.target.closest("[data-qbank]"); if (b) openQB(b.dataset.qbank); });
+
+// ---------- today's target: pages + questions, and its streak ----------
+// BUSINESS.dayPages pages read and BUSINESS.dayQs questions answered a day (set by the admin). Kept on this phone.
+const tKey = () => `chemophile-day-${me.loginId}`, tsKey = () => `chemophile-targets-${me.loginId}`;
+function dayRec() { const d = store.get(tKey()); return d && d.day === dayKey() ? d : { day: dayKey(), pages: [], qs: 0, done: false }; }
+function dayBump(fn) {
+  if (!me || me.admin || me.promo) return;
+  const d = dayRec(); fn(d);
+  if (!d.done && d.pages.length >= BUSINESS.dayPages && d.qs >= BUSINESS.dayQs) {
+    d.done = true;
+    const days = (store.get(tsKey()) || []).filter(x => x !== d.day).concat(d.day).slice(-90); store.set(tsKey(), days);
+    toast(`🎯 Today's target done! ${targetStreak()}-day target streak 🔥`);
+  }
+  store.set(tKey(), d); renderDayTarget();
+}
+const dayPage = (k, n) => dayBump(d => { const id = `${k}:${n}`; if (!d.pages.includes(id) && d.pages.length < 500) d.pages.push(id); });
+const dayQ = () => dayBump(d => { d.qs++; });
+function targetStreak() {
+  const set = new Set(store.get(tsKey()) || []); let n = 0; const d = new Date();
+  if (!set.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  while (set.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function renderDayTarget() {
+  const box = $("#daytarget"); if (!box) return;
+  box.hidden = !me || !!me.admin || !!me.promo;
+  if (box.hidden) return;
+  const d = dayRec(), P = BUSINESS.dayPages, Q = BUSINESS.dayQs, p = Math.min(d.pages.length, P), q = Math.min(d.qs, Q), n = targetStreak();
+  box.innerHTML = `<b>${d.done ? "🎯 Today's target done!" : "🎯 Today's target"}</b>${n ? `<span class="ts">🔥 ${n} day${n > 1 ? "s" : ""}</span>` : ""}
+    <div class="tg"><span>📖 Pages</span><i><em style="width: ${Math.round(p / P * 100)}%"></em></i><small>${p}/${P}</small></div>
+    <div class="tg"><span>✅ Questions</span><i><em style="width: ${Math.round(q / Q * 100)}%"></em></i><small>${q}/${Q}</small></div>`;
+}
+function toast(t) {
+  let el = $("#toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 3500);
+}
+
+// ---------- my mistakes ----------
+// Every question answered wrong (quiz, question bank, topic check) goes to "My mistakes" on this phone; answering
+// it right there removes it. { chapter: [{ q, o, a, why }] }
+const misKey = () => `chemophile-mistakes-${me.loginId}`;
+const misAll = () => store.get(misKey()) || {};
+function answered(k, q, p) {
+  if (!me || me.admin || !q) return;
+  dayQ();
+  const all = misAll(), list = all[k] || [], i = list.findIndex(x => x.q === q.q);
+  if (p !== q.a && p >= 0) { if (i < 0) { list.push({ q: q.q, o: q.o, a: q.a, why: q.why || "" }); if (list.length > 60) list.shift(); } }
+  else if (p === q.a && i >= 0 && qz && qz.mode === "mis") list.splice(i, 1);
+  if (list.length) all[k] = list; else delete all[k];
+  store.set(misKey(), all);
+}
+function renderMistakes() {
+  const box = $("#mistakes"); if (!box) return;
+  const all = misAll(), ks = Object.keys(all).filter(k => all[k].length), n = ks.reduce((a, k) => a + all[k].length, 0);
+  box.hidden = !n || !!me.admin;
+  if (box.hidden) return;
+  box.innerHTML = `<div class="section-head"><h2>❌ My mistakes <span class="hint">${n} question${n > 1 ? "s" : ""}</span></h2><button class="btn btn-sun btn-sm" type="button" data-mis="">Practise all</button></div>
+    <p class="hint">Questions you got wrong. Answer one right here and it leaves this list.</p>
+    <div class="chips">${ks.map(k => { const c = findChapter(k) || {}; return `<button class="chip" type="button" data-mis="${k}">${esc(c.cls ? chNo(c) : k)}${c.short ? ": " + esc(c.short) : ""} · <b>${all[k].length}</b></button>`; }).join("")}</div>`;
+}
+function openMistakes(k) {
+  const all = misAll(), list = (k ? [k] : Object.keys(all)).flatMap(x => (all[x] || []).map(q => Object.assign({ k: x }, q)));
+  if (!list.length) return;
+  qz = { k: k || list[0].k, qs: list.sort(() => Math.random() - .5).slice(0, 20), i: 0, picks: [], mode: "mis" };
+  $("#quiz").hidden = false; document.body.style.overflow = "hidden"; drawQ();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-mis]"); if (b && me) openMistakes(b.dataset.mis); });
+
+// ---------- questions for a chapter (quiz + question bank), loaded once ----------
+const qPool = new Map();
+async function poolOf(k) {
+  if (qPool.has(k)) return qPool.get(k);
+  const get = async col => { try { const s = await getDoc(doc(db, col, k)); return s.exists() ? (s.data().qs || []) : []; } catch (e) { return []; } };
+  const [a, b] = await Promise.all([get("quizzes"), get("qbank")]);
+  const list = [...a, ...b].filter(q => q && q.q && Array.isArray(q.o) && q.o.length > 1 && Number.isInteger(q.a));
+  qPool.set(k, list); return list;
+}
+const plain = t => String(t || "").replace(/<[^>]+>/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+
+// ---------- quick check after each topic ----------
+// Reading on past the end of a topic first asks 3 questions on it; 2 right opens the next topic. Pages the student
+// had already reached before are never blocked. The admin can switch this off (Ways to buy).
+const gKey = () => `chemophile-gates-${me.loginId}`;
+const gatePassed = k => (store.get(gKey()) || {})[k] ?? -1;
+let gateFrom = 0, gating = false;
+function gateCheck(k, n) {
+  if (!BUSINESS.topicCheck || me.admin || me.promo || gating || !book) return;
+  const c = findChapter(k) || {}, starts = (c.topics || []).map(t => +t[2]).filter(x => x > 1);
+  if (starts.length < 2) return;
+  const passed = gatePassed(k);
+  for (let i = 0; i < starts.length - 1; i++) {
+    const end = starts[i + 1];
+    if (i <= passed || end <= gateFrom) continue;
+    if (n < end) return;
+    gating = true;
+    book.go(end - 1);
+    poolOf(k).then(pool => { if (!pool.length) { gating = false; return; } openGate(k, i, c.topics[i][0], end, pool); });
+    return;
+  }
+}
+function openGate(k, i, name, end, pool) {
+  const words = plain(name).split(" ").filter(w => w.length > 3);
+  const near = pool.filter(q => q.tp && words.some(w => plain(q.tp).includes(w)));
+  const qs = shuffle(near.length >= 3 ? near : pool).slice(0, 3);
+  qz = { k, qs, i: 0, picks: [], mode: "gate", topic: i, tname: String(name).replace(/<[^>]+>/g, ""), end };
+  $("#quiz").classList.add("over-book"); $("#quiz").hidden = false; drawQ();
+}
+function gateEnd() {
+  const score = qz.picks.filter((p, i) => p === qz.qs[i].a).length, ok = score >= Math.min(2, qz.qs.length);
+  if (ok) { const g = store.get(gKey()) || {}; g[qz.k] = Math.max(g[qz.k] ?? -1, qz.topic); store.set(gKey(), g); }
+  $("#quiz-in").innerHTML = quizTop() + `<div class="end">
+    <div class="big-emoji">${ok ? "🎉" : "📖"}</div>
+    <h2>${ok ? `Shabaash! ${score}/${qz.qs.length} right. Next topic is open.` : `${score}/${qz.qs.length} right. Read this topic once more, then try again.`}</h2>
+    <div class="row">${ok ? `<button class="btn btn-sun" type="button" data-q="gate-go">Continue reading →</button>` : `<button class="btn btn-sun" type="button" data-q="gate-back">Revise the topic</button><button class="btn btn-line" type="button" data-q="gate-again">Try 3 new questions</button>`}</div></div>`;
+}
+function gateClose(goTo) {
+  const k = qz && qz.k;
+  $("#quiz").hidden = true; $("#quiz").classList.remove("over-book"); qz = null; gating = false;
+  if (book && goTo) book.go(goTo);
+  return k;
+}
+
+// ---------- flashcards ----------
+// The chapter's own cards (Card: lines in its info), then its quiz questions as cards: question → answer.
+async function openCards(k) {
+  const c = findChapter(k) || {};
+  qz = { k, mode: "cards", cards: [], i: 0, flip: false };
+  $("#quiz").hidden = false; document.body.style.overflow = "hidden";
+  $("#quiz-in").innerHTML = cardsTop() + `<div class="spinner" role="status" aria-label="Loading" style="margin: 40px auto"></div>`;
+  const pool = await poolOf(k);
+  qz.cards = [...(c.cards || []).map(([f, b]) => ({ f, b, own: true })), ...pool.map(q => ({ f: q.q, b: q.o[q.a], why: q.why }))];
+  if (!qz.cards.length) { $("#quiz-in").innerHTML = cardsTop() + `<p class="msg bad">No flashcards for this chapter yet.</p>`; return; }
+  drawCard();
+}
+const cardsTop = () => { const c = findChapter(qz.k) || {}; return `<div class="quiz-top"><b>🃏 Flashcards · ${esc(c.short || c.title || qz.k)}</b><button class="x" type="button" data-q="close">Close ✕</button></div>`; };
+function drawCard() {
+  const x = qz.cards[qz.i], n = qz.cards.length;
+  $("#quiz-in").innerHTML = cardsTop() + `<div class="qn">Card ${qz.i + 1} of ${n}${x.own ? ` <span class="lv">Formula / fact</span>` : ""}</div>
+    <button class="fcard${qz.flip ? " flip" : ""}" type="button" data-q="flip" aria-label="Tap to turn the card"><span class="face front">${chem(x.f)}<small>Tap to see the answer</small></span><span class="face back">${chem(x.b)}${x.why ? `<small>${chem(x.why)}</small>` : ""}</span></button>
+    <div class="row"><button class="btn btn-line" type="button" data-q="c-prev"${qz.i ? "" : " disabled"}>← Back</button><button class="btn btn-line" type="button" data-q="c-mix">🔀 Shuffle</button><button class="btn btn-sun" type="button" data-q="c-next">${qz.i + 1 < n ? "Next →" : "Start again ↺"}</button></div>`;
+}
+
+// ---------- Sunday live test ----------
+// liveTests/{id} = { title, classes, startAt, endAt, mins, n }; its questions (liveTests/{id}/paper/qs) open only
+// while it runs; each student's result is liveTests/{id}/results/{uid}; the rank list opens after it ends.
+let liveList = [], liveLoaded = 0, liveTick = null;
+async function loadLive() {
+  if (Date.now() - liveLoaded < 60e3) return;
+  try { liveList = (await getDocs(collection(db, "liveTests"))).docs.map(d => ({ id: d.id, ...d.data() })); liveLoaded = Date.now(); } catch (e) { liveList = []; }
+}
+const lt = t => t && t.toMillis ? t.toMillis() : 0;
+const fmtWhen = ms => new Date(ms).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const leftText = ms => { const m = Math.max(0, Math.round(ms / 60e3)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? `${d} day${d > 1 ? "s" : ""} ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`; };
+async function renderLive() {
+  const box = $("#livetest"); if (!box || !me || me.admin) { if (box) box.hidden = true; return; }
+  await loadLive();
+  const now = Date.now(), mine = liveList.filter(t => !(t.classes || []).length || (t.classes || []).some(c => myClasses().includes(+c)));
+  const live = mine.find(t => lt(t.startAt) <= now && now < lt(t.endAt));
+  const next = mine.filter(t => lt(t.startAt) > now).sort((a, b) => lt(a.startAt) - lt(b.startAt))[0];
+  const done = mine.filter(t => lt(t.endAt) <= now && now - lt(t.endAt) < 7 * 864e5).sort((a, b) => lt(b.endAt) - lt(a.endAt))[0];
+  const t = live || next || done;
+  box.hidden = !t;
+  if (!t) return;
+  const took = store.get(`chemophile-live-${t.id}-${me.loginId}`);
+  box.innerHTML = `<div class="lt-icon" aria-hidden="true">🏆</div><div class="lt-body"><b>${esc(t.title || "Sunday live test")}</b>
+    <span>${(t.classes || []).map(clsName).join(" + ")} · ${t.n} questions · ${t.mins} min</span>
+    <span>${live ? `🔴 Live now · ends in ${leftText(lt(t.endAt) - now)}` : next === t ? `Starts ${fmtWhen(lt(t.startAt))} · in ${leftText(lt(t.startAt) - now)}` : `Ended ${fmtWhen(lt(t.endAt))}`}</span></div>
+    <div class="lt-acts">${live && !took ? `<button class="btn btn-sun btn-sm" type="button" data-live="${t.id}">Start the test</button>`
+      : live && took ? `<span class="hint">✓ Done: ${took.score}/${took.total}. Rank list after it ends.</span>`
+      : done === t ? `<button class="btn btn-sun btn-sm" type="button" data-rank="${t.id}">See the rank list</button>` : `<span class="hint">Set a reminder! Same time, every Sunday.</span>`}</div>`;
+  clearTimeout(liveTick); liveTick = setTimeout(() => { liveLoaded = 0; renderLive(); }, live || next ? 60e3 : 10 * 60e3);
+}
+async function startLive(id) {
+  const t = liveList.find(x => x.id === id); if (!t) return;
+  qz = { k: id, mode: "live", qs: [], i: 0, picks: [], t, began: Date.now() };
+  $("#quiz").hidden = false; document.body.style.overflow = "hidden";
+  $("#quiz-in").innerHTML = liveTop() + `<div class="spinner" role="status" aria-label="Loading" style="margin: 40px auto"></div>`;
+  try {
+    const s = await getDoc(doc(db, "liveTests", id, "paper", "qs"));
+    qz.qs = s.exists() ? s.data().qs || [] : [];
+    if (!qz.qs.length) throw new Error("empty");
+    drawLive(); liveClock();
+  } catch (e) { $("#quiz-in").innerHTML = liveTop() + `<p class="msg bad">${e.code === "permission-denied" ? "The test is not open right now." : "The test couldn't load. Check your internet and try again."}</p>`; }
+}
+const liveTop = () => `<div class="quiz-top"><b>🏆 ${esc((qz.t && qz.t.title) || "Live test")}</b><span class="lt-clock" id="lt-clock"></span><button class="x" type="button" data-q="close">Close ✕</button></div>`;
+function liveClock() {
+  if (!qz || qz.mode !== "live") return;
+  const left = lt(qz.t.endAt) - Date.now(), el = $("#lt-clock");
+  if (el) el.textContent = `⏱️ ${Math.floor(Math.max(0, left) / 60e3)}:${String(Math.floor(Math.max(0, left) % 60e3 / 1e3)).padStart(2, "0")}`;
+  if (left <= 0) return liveSubmit();
+  setTimeout(liveClock, 1000);
+}
+function drawLive() {
+  const q = qz.qs[qz.i], n = qz.qs.length, p = qz.picks[qz.i];
+  $("#quiz-in").innerHTML = liveTop() + `<div class="bar"><i style="width: ${Math.round(qz.picks.filter(x => x != null).length / n * 100)}%"></i></div>
+    <div class="qn">Question ${qz.i + 1} of ${n}</div><div class="q">${chem(q.q)}</div>
+    <div class="opts">${q.o.map((o, j) => `<button class="opt${p === j ? " picked" : ""}" type="button" data-lopt="${j}"><span class="l">${LETTERS[j]}</span><span>${chem(o)}</span></button>`).join("")}</div>
+    <div class="row"><button class="btn btn-line" type="button" data-q="l-prev"${qz.i ? "" : " disabled"}>← Back</button>${qz.i + 1 < n ? `<button class="btn btn-sun" type="button" data-q="l-next">Next →</button>` : `<button class="btn btn-sun" type="button" data-q="l-submit">Submit the test</button>`}</div>
+    <div class="lt-dots">${qz.qs.map((_, i) => `<button type="button" data-lgo="${i}" class="${qz.picks[i] != null ? "on" : ""}${i === qz.i ? " here" : ""}">${i + 1}</button>`).join("")}</div>`;
+}
+async function liveSubmit() {
+  if (!qz || qz.mode !== "live" || qz.sent) return;
+  qz.sent = true;
+  const n = qz.qs.length, score = qz.picks.filter((p, i) => p === qz.qs[i].a).length, secs = Math.round((Date.now() - Math.max(qz.began, lt(qz.t.startAt))) / 1e3);
+  qz.qs.forEach((q, i) => answered(q.k || "live", q, qz.picks[i] == null ? -1 : qz.picks[i]));
+  let saved = true;
+  try { await setDoc(doc(db, "liveTests", qz.k, "results", auth.currentUser.uid), { name: me.name || me.loginId, loginId: me.loginId, school: me.school || "", city: me.city || "", score, total: n, secs: Math.min(secs, 86400), at: serverTimestamp() }); }
+  catch (e) { saved = false; }
+  store.set(`chemophile-live-${qz.k}-${me.loginId}`, { score, total: n });
+  $("#quiz-in").innerHTML = liveTop() + `<div class="end"><div class="ring" style="--p: ${Math.round(score / n * 100)}; --c: var(--good)"><span>${score}/${n}<small>${Math.round(score / n * 100)}%</small></span></div>
+    <h2>${saved ? "Submitted! 🎉" : "Could not send your answers. Check your internet."}</h2><p class="hint">The rank list opens when the test ends, ${fmtWhen(lt(qz.t.endAt))}. Top 3 get a certificate.</p>
+    <div class="row">${saved ? "" : `<button class="btn btn-sun" type="button" data-q="l-retry">Send again</button>`}<button class="btn btn-line" type="button" data-q="close">Back to my chapters</button></div></div>`;
+  if (!saved) qz.sent = false;
+}
+async function showRanks(id) {
+  const t = liveList.find(x => x.id === id); if (!t) return;
+  qz = { k: id, mode: "rank", t };
+  $("#quiz").hidden = false; document.body.style.overflow = "hidden";
+  $("#quiz-in").innerHTML = liveTop() + `<div class="spinner" role="status" aria-label="Loading" style="margin: 40px auto"></div>`;
+  let rows = [];
+  try { rows = (await getDocs(collection(db, "liveTests", id, "results"))).docs.map(d => ({ uid: d.id, ...d.data() })); } catch (e) {}
+  rows.sort((a, b) => b.score - a.score || a.secs - b.secs);
+  const mi = rows.findIndex(r => r.uid === auth.currentUser.uid), medal = i => ["🥇", "🥈", "🥉"][i] || `#${i + 1}`;
+  $("#quiz-in").innerHTML = liveTop() + `<div class="ranks">
+    ${mi >= 0 ? `<div class="msg good">Your rank: <b>${medal(mi)} ${mi + 1} of ${rows.length}</b> · ${rows[mi].score}/${rows[mi].total}${mi < 3 ? ` <button class="btn btn-sun btn-sm" type="button" data-q="l-cert" data-rank-i="${mi}">🏅 My certificate</button>` : ""}</div>` : `<p class="hint">You did not take this test. Next one: same time next Sunday!</p>`}
+    <ol>${rows.slice(0, 20).map((r, i) => `<li class="${r.uid === auth.currentUser.uid ? "me" : ""}"><span>${medal(i)}</span><b>${esc(r.name)}</b><small>${esc([r.school, r.city].filter(Boolean).join(", "))}</small><em>${r.score}/${r.total} · ${Math.floor(r.secs / 60)}m ${r.secs % 60}s</em></li>`).join("")}</ol>
+    ${rows.length ? "" : `<p class="hint">No results.</p>`}</div>`;
+  qz.rows = rows;
+}
+$("#quiz").addEventListener("click", async e => {
+  if (!qz || !["live", "rank", "cards", "gate", "mis"].includes(qz.mode)) return;
+  const b = e.target.closest("[data-q], [data-lopt], [data-lgo]"); if (!b) return;
+  const a = b.dataset.q;
+  if (qz.mode === "gate") {
+    if (a === "close") { e.stopImmediatePropagation(); gateClose(); return; }
+    if (a === "gate-go") { e.stopImmediatePropagation(); gateClose(qz.end); return; }
+    if (a === "gate-back") { e.stopImmediatePropagation(); const c = findChapter(qz.k) || {}; gateClose(+(c.topics[qz.topic] || [])[2] || 1); return; }
+    if (a === "gate-again") { e.stopImmediatePropagation(); const { k, topic, tname, end } = qz; poolOf(k).then(pool => openGate(k, topic, tname, end, pool)); return; }
+    if (a === "next" && qz.i + 1 >= qz.qs.length) { e.stopImmediatePropagation(); gateEnd(); }
+    return;
+  }
+  if (qz.mode === "mis") {
+    if (a === "again") { e.stopImmediatePropagation(); const k = qz.k; closeQuiz(false); openMistakes(misAll()[k] ? k : ""); }
+    return;
+  }
+  e.stopImmediatePropagation();
+  if (a === "close") { if (qz.mode === "live" && !qz.sent && qz.picks.some(x => x != null) && !confirm("Leave the test? Your answers are not sent yet. Tap Submit at the last question.")) return; closeQuiz(); renderLive(); return; }
+  if (qz.mode === "cards") {
+    if (a === "flip") { qz.flip = !qz.flip; b.classList.toggle("flip", qz.flip); return; }
+    if (a === "c-next") { qz.i = (qz.i + 1) % qz.cards.length; qz.flip = false; drawCard(); }
+    if (a === "c-prev" && qz.i) { qz.i--; qz.flip = false; drawCard(); }
+    if (a === "c-mix") { qz.cards = shuffle(qz.cards); qz.i = 0; qz.flip = false; drawCard(); }
+    return;
+  }
+  if (qz.mode === "live") {
+    if (b.dataset.lopt != null) { qz.picks[qz.i] = +b.dataset.lopt; drawLive(); return; }
+    if (b.dataset.lgo != null) { qz.i = +b.dataset.lgo; drawLive(); return; }
+    if (a === "l-next") { qz.i++; drawLive(); $("#quiz").scrollTo(0, 0); }
+    if (a === "l-prev") { qz.i--; drawLive(); }
+    if (a === "l-submit") { const left = qz.qs.length - qz.picks.filter(x => x != null).length; if (!left || confirm(`${left} question${left > 1 ? "s are" : " is"} not answered. Submit anyway?`)) liveSubmit(); }
+    if (a === "l-retry") liveSubmit();
+    return;
+  }
+  if (qz.mode === "rank" && a === "l-cert") {
+    const i = +b.dataset.rankI, r = qz.rows[i], t = qz.t;
+    const cv = await makeCert(null, { heading: "Certificate of Merit", forLine: "for winning", what: `${["🥇 First", "🥈 Second", "🥉 Third"][i]} place · ${t.title || "Sunday live test"}`, score: `Score ${r.score}/${r.total} · ${new Date(lt(t.startAt)).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}`, seed: t.id });
+    showCert(cv, `Chemophile-live-test-rank-${i + 1}.png`, `I came ${["first", "second", "third"][i]} in the Chemophile live test! 🏆`);
+  }
+}, true);
+document.addEventListener("click", e => {
+  const l = e.target.closest("[data-live]"); if (l && me) return startLive(l.dataset.live);
+  const r = e.target.closest("[data-rank]"); if (r && me) return showRanks(r.dataset.rank);
+  const c = e.target.closest("[data-cards]"); if (c && me) return openCards(c.dataset.cards);
+});
 
 // ---------- reading record ----------
 // One Firestore document per chapter (users/{uid}/reading/{chapter}), shown here and in the admin panel.
@@ -2569,6 +2965,7 @@ function openBook(k, page) {
   store.set("chemophile-recent", k);
   const c = findChapter(k) || {};
   startTracking(k, info.pageCount);
+  gateFrom = (reading.get(k) || {}).max || 0; gating = false;
   book = new Flipbook({
     title: c.short || c.title || info.title || k,
     pageCount: info.pageCount,
@@ -2576,7 +2973,7 @@ function openBook(k, page) {
     onDoubt: me.admin ? null : n => openDoubt(k, n),
     guard: !me.admin,
     toc: (c.topics || []).map(([name, sec, start]) => [name, start]),
-    onPage: n => { store.set(`chemophile-last-${k}`, n); pageSeen(n); saveReadUI({ book: { k, page: n } }); },
+    onPage: n => { store.set(`chemophile-last-${k}`, n); pageSeen(n); saveReadUI({ book: { k, page: n } }); dayPage(k, n); gateCheck(k, n); },
     // Bookmarks: kept on this phone at once, and in Firebase (users/{uid}/marks/{chapter}) so they survive.
     marks: localMarks(k),
     onMarks: list => saveMarks(k, list),

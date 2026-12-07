@@ -24,6 +24,7 @@ STEP 2: WRITE IT IN THIS EXACT FORMAT
 - First line: ### <chapter key>
 - Then one line each: Title:, Short:, Tagline:, Pages:, Figures:, Solved examples:, Practice questions:, QR:
 - One "Highlight:" line for each highlight.
+- Flashcards: 10 to 25 "Card:" lines, one per key formula, definition or fact from the chapter, as Card: <front> | <back>. Front is a short question or a name (e.g. "Molarity formula"); back is the answer in one line (e.g. "M = moles of solute / volume of solution in L"). Use _{} and ^{} for chemistry, as in the quiz.
 - One "Topic:" line for each topic: Topic: <name> | <section> | <start page>
 - Under a topic, one line per sub-topic, starting with "- ": - <sub-topic name> | <page>
 - If you are not sure about something (a count, a page, or a quiz answer you had to work out yourself), write one "Note:" line about it, before the Quiz line. My website shows notes to me and does not publish them.
@@ -54,6 +55,8 @@ QR: 5 QR simulations
 Highlight: Mole map: poora chapter ek page par
 Highlight: Formula sheet aur Top 12 mistakes
 Highlight: 16 MCQ final test, answer key ke saath
+Card: Avogadro number | 6.022 × 10^{23} particles in 1 mole
+Card: Molarity formula | M = moles of solute / volume of solution (in L)
 Topic: Chemistry aur matter | Section 1.1, 1.2 | 4
 - Chemistry kyun zaroori hai | 5
 - Matter ki teen states | 6
