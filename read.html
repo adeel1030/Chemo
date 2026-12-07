@@ -307,6 +307,17 @@
 .mistakes .section-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .mistakes h2 { margin: 0; }
 .mistakes .hint { margin: 0; }
+.fsc { margin-top: 16px; display: grid; gap: 10px; }
+.fsc h2 { margin: 0; }
+.fsc .hint { margin: 0; }
+.fsc details { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.fsc summary { cursor: pointer; font-weight: 700; }
+.fsc ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.fsc li { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+.fsc li:last-child { border-bottom: 0; }
+.fsc li .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fsc .no { color: var(--muted); font-size: .9rem; }
+.fsc .part-tag { font-size: .78rem; color: var(--muted); }
 .quiz.over-book { z-index: 90; }
 .quiz .opt.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .quiz .opt.picked .l { background: var(--accent); color: #fff; }
@@ -611,6 +622,7 @@
       <div id="lib"></div>
       <div class="card myread" id="myread" hidden></div>
       <div class="card mistakes" id="mistakes" hidden></div>
+      <div class="card fsc" id="fsc" hidden></div>
       <div class="card myread myquiz" id="myquiz" hidden></div>
       <div class="card doubts" id="doubts-card" hidden></div>
       <div class="card badges" id="badges" hidden></div>
@@ -687,9 +699,9 @@
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
-<script src="js/chapters.js?v=20261207c"></script>
+<script src="js/chapters.js?v=20261207d"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261207c"></script>
+<script src="js/flipbook.js?v=20261207d"></script>
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, query, where, setDoc, Timestamp, updateDoc, addDoc, collection, onSnapshot, serverTimestamp, writeBatch, increment, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -1552,7 +1564,7 @@ async function renderLibrary() {
   $("#acct").innerHTML = rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join("");
   $("#acct-tip").textContent = me.admin ? "" : me.promo ? "The book stays on this phone and browser. Don't clear this browser's data, or you will need the code again."
     : "Your ID works on this device only. If you change your phone, ask Adeel Sir to reset your device.";
-  renderMyReading(keys); renderMyQuiz(keys); renderMistakes(); renderLive(); renderDayTarget();
+  renderMyReading(keys); renderMyQuiz(keys); renderMistakes(); renderFsc(); renderLive(); renderDayTarget();
   // "View chapter" in the admin panel (or a shared link) opens one chapter directly: read.html#open=11-1
   const link = /^#open=(\d+-\d+)$/.exec(location.hash);
   if (link) { uiRestored = true; history.replaceState(null, "", location.pathname + location.search); if (keys.includes(link[1]) && access(link[1]).open && progress(link[1]).ready) openBook(link[1]); }
@@ -1633,7 +1645,7 @@ function renderFree() {
         <div class="meta">🔒 Unlock to read</div>${canPreview(c) ? `<button class="btn btn-line btn-sm" type="button" data-preview="${chapterKey(c)}">👀 Read first ${BUSINESS.trialPages} pages free</button>` : ""}</div></div>`).join("")}</div>` : "";
   }).join("") || `<div class="card">Chapters for ${esc(what)} are coming soon.</div>`;
   $("#myread").hidden = true; $("#refer").hidden = true;
-  renderMistakes(); renderLive(); renderDayTarget();
+  renderMistakes(); renderFsc(); renderLive(); renderDayTarget();
   searchKeys = chs.map(chapterKey); renderStreak(); renderDoubts(); showTour(); renderRate([]); restoreReadUI([]);
   const rows = [["Name", me.name || "-"], ["Login ID", me.loginId], ["WhatsApp", phoneText(me.phone) || "-"], ...(me.role ? [["I am a", me.role === "teacher" ? "Teacher" : "Student"]] : []),
     ...(me.school ? [["School", me.school + (me.city ? ", " + me.city : "")]] : []), ["Class", what], ["This device", me.deviceInfo || "This phone"], ["Plan", "Free sample (nothing bought yet)"]];
@@ -2569,6 +2581,25 @@ function renderMistakes() {
   box.innerHTML = `<div class="section-head"><h2>❌ My mistakes <span class="hint">${n} question${n > 1 ? "s" : ""}</span></h2><button class="btn btn-sun btn-sm" type="button" data-mis="">Practise all</button></div>
     <p class="hint">Questions you got wrong. Answer one right here and it leaves this list.</p>
     <div class="chips">${ks.map(k => { const c = findChapter(k) || {}; return `<button class="chip" type="button" data-mis="${k}">${esc(c.cls ? chNo(c) : k)}${c.short ? ": " + esc(c.short) : ""} · <b>${all[k].length}</b></button>`; }).join("")}</div>`;
+}
+// Pakistan students: their FSc chapters (Punjab board) and the Chemophile chapters that teach each one (FSC in js/chapters.js).
+function renderFsc() {
+  const box = $("#fsc"); if (!box) return;
+  box.hidden = !me || !!me.admin || !isPakistan(me.country, me.phone);
+  if (box.hidden) return;
+  const name = k => { const c = findChapter(k); return c ? `${clsName(c.cls)} · ${chShort(c)} ${c.short || c.title}` : k; };
+  const chip = k => access(k).open
+    ? `<button class="chip" type="button" data-read="${k}">📖 ${esc(name(k))}</button>`
+    : `<a class="chip" href="${wa(`Hi Adeel Sir, I am an FSc student (${me.loginId}). I want to buy: ${name(k)}.`)}" target="_blank" rel="noopener">🔒 ${esc(name(k))}</a>`;
+  const part = n => {
+    const need = fscKeys(n).filter(k => findChapter(k) && !access(k).open);
+    return `<details${n === 1 ? " open" : ""}><summary>FSc Part ${n} (${n === 1 ? "1st year" : "2nd year"})</summary><ol>${FSC[n].map(([no, t, ks, how]) => `<li><b>Ch ${no}. ${esc(t)}</b>${ks.length
+      ? `<div class="chips">${ks.filter(k => findChapter(k)).map(chip).join("")}</div>${how === "part" ? `<span class="part-tag">Covers part of this chapter.</span>` : ""}`
+      : `<span class="no">Not in Chemophile yet. Read it from your FSc textbook.</span>`}</li>`).join("")}</ol>
+      ${need.length ? `<a class="btn btn-wa btn-sm" style="margin-top:10px" href="${wa(`Hi Adeel Sir, I am an FSc Part ${n} student (${me.loginId}). Please tell me the total for these chapters:\n${need.map(k => "• " + name(k)).join("\n")}`)}" target="_blank" rel="noopener">Ask total for all ${need.length} chapters on WhatsApp</a>` : `<p class="hint" style="margin-top:10px">✅ You have every chapter for this part.</p>`}</details>`;
+  };
+  box.innerHTML = `<h2>🇵🇰 Your FSc syllabus</h2>
+    <p class="hint">Your FSc chapters (Punjab board, new book) and the Chemophile chapters that teach them. Tap 📖 to read, or 🔒 to buy on WhatsApp.</p>${part(1)}${part(2)}`;
 }
 function openMistakes(k) {
   const all = misAll(), list = (k ? [k] : Object.keys(all)).flatMap(x => (all[x] || []).map(q => Object.assign({ k: x }, q)));

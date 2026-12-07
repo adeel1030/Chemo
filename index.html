@@ -852,6 +852,12 @@ section.block { padding-block: 64px; }
 .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
 .faq summary { cursor: pointer; font-weight: 700; font-family: var(--font-display); font-size: 1.08rem; }
 .faq p { margin-top: 8px; color: var(--muted); }
+.fsc-map { margin-top: 10px; display: grid; gap: 14px; }
+.fsc-map h4 { margin: 0 0 6px; }
+.fsc-map table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.fsc-map td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.fsc-map td:first-child { width: 45%; font-weight: 600; }
+.fsc-map .no { color: var(--muted); }
 
 /* author */
 .author { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 28px; }
@@ -1430,6 +1436,7 @@ body {
       <div class="faq">
         <details id="faq-me" hidden></details>
         <details><summary>Does it follow the NCERT and CBSE syllabus?</summary><p>Yes. Every chapter follows the NCERT section numbers, and the chapters match the CBSE 2026-27 syllabus, so it is easy to cross-check with your textbook.</p></details>
+        <details id="faq-fsc"><summary>🇵🇰 I study FSc in Pakistan. Which chapters do I need?</summary><p>Here are the FSc chapters of the Punjab board (new books) and the Chemophile chapters that teach each one. Chapters marked "Not in Chemophile" are read from your FSc textbook.</p><div class="fsc-map" id="fsc-map"></div></details>
         <details><summary>Is it useful for JEE and NEET too?</summary><p>The main focus is the board exam and clear concepts. Every chapter also has "JEE/NEET extra" boxes covering advanced concepts.</p></details>
         <details><summary>If I study in Hinglish, how will I write the exam in English?</summary><p>The explanations are in Hinglish, but every topic has an "Exam mein aise likho" box with the full board answer in English.</p></details>
         <details><summary>What is the difference between Online and Paperback?</summary><p>The content is the same. You read the online book on your phone or tablet with your own login. The paperback is a printed booklet you can write in, tick and colour.</p></details>
@@ -1534,9 +1541,21 @@ body {
   </div>
 </div>
 
-<script src="js/chapters.js?v=20261207c"></script>
+<script src="js/chapters.js?v=20261207d"></script>
+<script>
+// The FSc ↔ Chemophile list in the FAQ (FSC in js/chapters.js), filled when it is opened, after the catalog has loaded.
+document.addEventListener("toggle", e => {
+  if (e.target.id !== "faq-fsc" || !e.target.open) return;
+  const t = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const name = k => { const c = CHAPTERS.find(x => keyOf(x) === k); return c ? `${clsName(c.cls)} · ${chShort(c)} ${c.short || c.title}` : ""; };
+  document.getElementById("fsc-map").innerHTML = [1, 2].map(n => `<div><h4>FSc Part ${n} (${n === 1 ? "1st year" : "2nd year"})</h4><table>${FSC[n].map(([no, title, ks, how]) => {
+    const m = ks.map(name).filter(Boolean);
+    return `<tr><td>Ch ${no}. ${t(title)}</td><td>${m.length ? m.map(t).join("<br>") + (how === "part" ? " <small>(part of it)</small>" : "") : `<span class="no">Not in Chemophile</span>`}</td></tr>`;
+  }).join("")}</table></div>`).join("");
+}, true);
+</script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261207c"></script>
+<script src="js/flipbook.js?v=20261207d"></script>
 <script>
 // The admin panel's catalog (chapters, prices, combos, offer) decides what this page sells.
 // It is read from Firestore before the page is drawn; without it (offline, or not set up yet)

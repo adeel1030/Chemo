@@ -630,3 +630,50 @@ function phoneGuesses(raw) {
 }
 // A stored number → [country code, the rest] for a code <select> and a number box ("" and the guess if none).
 const phoneParts = p => !p ? [guessCC(), ""] : String(p).startsWith("+") ? [ccOf(p), String(p).slice(1 + ccOf(p).length)] : ["91", String(p)];
+
+// ===== Pakistan FSc (Punjab board, new National Curriculum books) =====
+// Each FSc chapter, and the Chemophile chapters that teach it: [FSc no., FSc title, [chapter keys], "full" | "part"].
+// Part 1 = Class 11 book (from 2025-26), Part 2 = Class 12 book (from 2026-27; its chapters are numbered 17-33).
+// An empty key list means the topic is not in Chemophile (Pakistan-only topics like Atmosphere or Water).
+const FSC = {
+  1: [
+    [1, "Periodic Table and Periodic Properties", ["11-3"], "full"],
+    [2, "Atomic Structure", ["11-2"], "full"],
+    [3, "Chemical Bonding", ["11-4"], "full"],
+    [4, "Stoichiometry", ["11-1"], "full"],
+    [5, "States and Phases of Matter", ["11-5"], "part"],
+    [6, "Chemical Energetics", ["11-5"], "full"],
+    [7, "Reaction Kinetics", ["12-3"], "full"],
+    [8, "Chemical Equilibrium", ["11-6"], "full"],
+    [9, "Acid-Base Chemistry", ["11-6"], "full"],
+    [10, "Electrochemistry", ["11-7", "12-2"], "full"],
+    [11, "Hydrocarbons", ["11-9", "11-8"], "full"],
+    [12, "Nitrogen and Sulfur", [], ""],
+    [13, "Halogens", [], ""],
+    [14, "Atmosphere", [], ""],
+    [15, "Basic Separation Techniques", ["11-8"], "part"],
+    [16, "Lab Safety and Practical Skills", [], ""]
+  ],
+  2: [
+    [17, "Group 2 Elements", [], ""],
+    [18, "Transition Metals", ["12-4", "12-5"], "full"],
+    [19, "Basics of Organic Chemistry", ["11-8"], "full"],
+    [20, "Aromatic Hydrocarbons", ["11-9"], "full"],
+    [21, "Halogenoalkanes", ["12-6"], "full"],
+    [22, "Hydroxy Compounds", ["12-7"], "full"],
+    [23, "Carbonyl Compounds and Carboxylic Acids", ["12-8"], "full"],
+    [24, "Organic Nitrogen Compounds", ["12-9"], "full"],
+    [25, "Organic Synthesis", ["12-6", "12-7", "12-8", "12-9"], "part"],
+    [26, "Polymers", [], ""],
+    [27, "Biochemistry", ["12-10"], "full"],
+    [28, "Chromatography", ["11-8"], "part"],
+    [29, "Spectroscopy 1", [], ""],
+    [30, "Spectroscopy 2 (NMR)", [], ""],
+    [31, "Materials and Energy", [], ""],
+    [32, "Medicine, Agriculture and Industry", [], ""],
+    [33, "Water", [], ""]
+  ]
+};
+// Every Chemophile chapter an FSc part needs (in book order), for "Get all chapters for FSc Part 1".
+const fscKeys = part => [...new Set((FSC[part] || []).flatMap(r => r[2]))].sort((a, b) => { const [ac, an] = a.split("-").map(Number), [bc, bn] = b.split("-").map(Number); return ac - bc || an - bn; });
+const isPakistan = (country, phone) => /^pak/i.test(String(country || "")) || (!country && ccOf(phone) === "92");
