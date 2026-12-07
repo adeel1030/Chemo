@@ -310,14 +310,14 @@
 .fsc { margin-top: 16px; display: grid; gap: 10px; }
 .fsc h2 { margin: 0; }
 .fsc .hint { margin: 0; }
-.fsc details { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.fsc summary { cursor: pointer; font-weight: 700; }
-.fsc ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
-.fsc li { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
-.fsc li:last-child { border-bottom: 0; }
-.fsc li .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.fsc .no { color: var(--muted); font-size: .9rem; }
-.fsc .part-tag { font-size: .78rem; color: var(--muted); }
+#pk-box { display: grid; gap: 8px; }
+.pk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-book { margin: 2px 0 0; font-size: .85rem; color: var(--muted); }
+.pk-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.pk-list li { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+.pk-list li:last-child { border-bottom: 0; }
+.pk-match { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-none, .pk-part { color: var(--muted); font-size: .85rem; }
 .quiz.over-book { z-index: 90; }
 .quiz .opt.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .quiz .opt.picked .l { background: var(--accent); color: #fff; }
@@ -1760,7 +1760,7 @@ $("#redeem-form").addEventListener("submit", async e => {
 // student or teacher, country and city (a must), school, class, what they prepare for, board, and how they found us.
 // A JEE / NEET dropper reads Class 11 and 12 together: their classes are [11, 12] and their goal "dropper".
 const GOALS = [["boards", "📘 Board exams"], ["jee", "⚙️ JEE"], ["neet", "🩺 NEET"], ["jee-neet", "🎯 JEE + NEET"], ["dropper", "🔁 Dropper (JEE/NEET)"], ["olympiad", "🏅 Olympiad / other"]];
-const BOARDS = ["CBSE", "ICSE / ISC", "State board", "NIOS", "IB / Cambridge", "FBISE (Pakistan)", "BISE (Pakistan)", "Bangladesh board", "Nepal NEB", "Other"];
+const BOARDS = ["CBSE", "ICSE / ISC", "State board", "NIOS", "IB / Cambridge", "Punjab Board (Pakistan)", "Federal Board FBISE (Pakistan)", "Other Pakistan board", "Bangladesh board", "Nepal NEB", "Other"];
 const SOURCES = ["YouTube", "Instagram", "WhatsApp", "Facebook", "Google search", "A friend", "My teacher or school", "Other"];
 function aboutPicks(selected) {
   $("#ab-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="checkbox" value="${c}"${selected.includes(c) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
@@ -2582,24 +2582,30 @@ function renderMistakes() {
     <p class="hint">Questions you got wrong. Answer one right here and it leaves this list.</p>
     <div class="chips">${ks.map(k => { const c = findChapter(k) || {}; return `<button class="chip" type="button" data-mis="${k}">${esc(c.cls ? chNo(c) : k)}${c.short ? ": " + esc(c.short) : ""} · <b>${all[k].length}</b></button>`; }).join("")}</div>`;
 }
-// Pakistan students: their FSc chapters (Punjab board) and the Chemophile chapters that teach each one (FSC in js/chapters.js).
+// Pakistan students: the chapters of their board's books (Punjab or Federal, Class 9-12, every subject; data in
+// js/pk-syllabus.js, loaded only for them) and the Chemophile chapters that teach each one.
+let pkView = null, pkLoading = null;
+const loadPk = () => pkLoading || (pkLoading = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "js/pk-syllabus.js?v=" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1]; sc.onload = ok; sc.onerror = () => { pkLoading = null; no(); }; document.head.appendChild(sc); }));
 function renderFsc() {
   const box = $("#fsc"); if (!box) return;
   box.hidden = !me || !!me.admin || !isPakistan(me.country, me.phone);
   if (box.hidden) return;
-  const name = k => { const c = findChapter(k); return c ? `${clsName(c.cls)} · ${chShort(c)} ${c.short || c.title}` : k; };
-  const chip = k => access(k).open
-    ? `<button class="chip" type="button" data-read="${k}">📖 ${esc(name(k))}</button>`
-    : `<a class="chip" href="${wa(`Hi Adeel Sir, I am an FSc student (${me.loginId}). I want to buy: ${name(k)}.`)}" target="_blank" rel="noopener">🔒 ${esc(name(k))}</a>`;
-  const part = n => {
-    const need = fscKeys(n).filter(k => findChapter(k) && !access(k).open);
-    return `<details${n === 1 ? " open" : ""}><summary>FSc Part ${n} (${n === 1 ? "1st year" : "2nd year"})</summary><ol>${FSC[n].map(([no, t, ks, how]) => `<li><b>Ch ${no}. ${esc(t)}</b>${ks.length
-      ? `<div class="chips">${ks.filter(k => findChapter(k)).map(chip).join("")}</div>${how === "part" ? `<span class="part-tag">Covers part of this chapter.</span>` : ""}`
-      : `<span class="no">Not in Chemophile yet. Read it from your FSc textbook.</span>`}</li>`).join("")}</ol>
-      ${need.length ? `<a class="btn btn-wa btn-sm" style="margin-top:10px" href="${wa(`Hi Adeel Sir, I am an FSc Part ${n} student (${me.loginId}). Please tell me the total for these chapters:\n${need.map(k => "• " + name(k)).join("\n")}`)}" target="_blank" rel="noopener">Ask total for all ${need.length} chapters on WhatsApp</a>` : `<p class="hint" style="margin-top:10px">✅ You have every chapter for this part.</p>`}</details>`;
-  };
-  box.innerHTML = `<h2>🇵🇰 Your FSc syllabus</h2>
-    <p class="hint">Your FSc chapters (Punjab board, new book) and the Chemophile chapters that teach them. Tap 📖 to read, or 🔒 to buy on WhatsApp.</p>${part(1)}${part(2)}`;
+  if (pkView) return pkView.redraw();
+  const who = me.loginId, name = k => { const c = findChapter(k); return c ? `${clsName(c.cls)} · ${chShort(c)} ${c.short || c.title}` : k; };
+  box.innerHTML = `<h2>🇵🇰 Your Pakistan syllabus</h2><p class="hint">Pick your board, class and subject. Each chapter of your textbook shows the Chemophile chapter that teaches it. Tap 📖 to read, or 🔒 to buy on WhatsApp.</p><div id="pk-box"><p class="hint">Loading…</p></div>`;
+  loadPk().then(() => {
+    const cls = Math.max(0, ...(me.classes || []).map(Number).filter(c => c >= 9 && c <= 12)) || 11;
+    const start = store.get("chemophile-pk-" + who) || { board: pkBoardOf(me.board), cls, sub: "chem" };
+    pkView = PK.ui($("#pk-box"), start, {
+      chip: k => !findChapter(k) ? "" : access(k).open
+        ? `<button class="chip" type="button" data-read="${k}">📖 ${esc(name(k))}</button>`
+        : `<a class="chip" href="${wa(`Hi Adeel Sir, I am a Pakistan student (${who}). I want to buy: ${name(k)}.`)}" target="_blank" rel="noopener">🔒 ${esc(name(k))}</a>`,
+      foot: (keys, st) => { const need = keys.filter(k => findChapter(k) && !access(k).open);
+        return need.length ? `<a class="btn btn-wa btn-sm" href="${wa(`Hi Adeel Sir, I am a ${PK.BOARDS[st.board]} student, ${PK.CLASSES[st.cls]}, ${PK.SUBJECTS[st.sub].replace(/^\S+ /, "")} (${who}). Please tell me the total for these chapters:\n${need.map(k => "• " + name(k)).join("\n")}`)}" target="_blank" rel="noopener">Ask total for all ${need.length} chapters on WhatsApp</a>`
+          : keys.length ? `<p class="hint">✅ You have every Chemophile chapter for this book.</p>` : ""; },
+      save: st => store.set("chemophile-pk-" + who, st)
+    });
+  }).catch(() => { $("#pk-box").innerHTML = `<p class="hint">Could not load the list. Check your internet and open the page again.</p>`; });
 }
 function openMistakes(k) {
   const all = misAll(), list = (k ? [k] : Object.keys(all)).flatMap(x => (all[x] || []).map(q => Object.assign({ k: x }, q)));

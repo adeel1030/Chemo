@@ -3245,7 +3245,7 @@ function detailsDialog(s) {
     </div>
     <div class="cat-row">
       <div class="field"><label for="d-scountry">Country</label><input id="d-scountry" value="${esc(s.country || countryOfPhone(s.phone) || "")}" maxlength="60" list="d-scountry-list"><datalist id="d-scountry-list">${COUNTRIES.map(c => `<option value="${esc(c[0])}">`).join("")}</datalist></div>
-      <div class="field"><label for="d-sboard">Board</label><input id="d-sboard" value="${esc(s.board || "")}" maxlength="40" list="d-sboard-list" placeholder="e.g. CBSE"><datalist id="d-sboard-list">${["CBSE", "ICSE / ISC", "State board", "NIOS", "Punjab Board (FSc)", "Federal Board (FBISE)", "Bangladesh (HSC)", "Nepal (NEB)", "Cambridge (O/A level)", "IB"].map(x => `<option value="${x}">`).join("")}</datalist></div>
+      <div class="field"><label for="d-sboard">Board</label><input id="d-sboard" value="${esc(s.board || "")}" maxlength="40" list="d-sboard-list" placeholder="e.g. CBSE"><datalist id="d-sboard-list">${["CBSE", "ICSE / ISC", "State board", "NIOS", "Punjab Board (Pakistan)", "Federal Board FBISE (Pakistan)", "Other Pakistan board", "Bangladesh (HSC)", "Nepal (NEB)", "Cambridge (O/A level)", "IB"].map(x => `<option value="${x}">`).join("")}</datalist></div>
     </div>
     <div class="cat-row">
       <div class="field"><label for="d-sgoal">Preparing for</label><select id="d-sgoal"><option value="">Not told</option>${Object.entries(GOAL_TEXT).map(([k, t]) => `<option value="${k}"${s.goal === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
