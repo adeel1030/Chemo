@@ -131,6 +131,8 @@ body { background: var(--paper); }
 .pk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pk-bar .pk-cls { flex: 1 1 210px; min-width: 0; }
 .pk-bar .pk-q { flex: 1 1 160px; min-width: 0; }
+.pk-bar .pk-sub { flex: 1 1 170px; min-width: 0; }
+.pk-bar .pk-sub[hidden] { display: none; }
 /* The picker's and Activity's own boxes look like every other field. */
 .pk-bar select, .pk-bar input, .act-tools select, .act-tools input { font: .95rem var(--font-body); padding: 8px 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); min-height: 40px; }
 .pk-bar select:focus, .pk-bar input:focus, .act-tools select:focus, .act-tools input:focus { border-color: var(--accent); outline: none; }
@@ -684,6 +686,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
       <button class="nav-btn more-item" type="button" data-tab="t-news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M19.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="long">Announcements</span><span class="short">News</span></button>
       <div class="nav-label" aria-hidden="true">Sales</div>
       <button class="nav-btn more-item" type="button" data-tab="t-promos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.5"/></svg><span class="long">Promo codes</span><span class="short">Promos</span><span class="dot" id="dot-promo" hidden></span></button>
+      <button class="nav-btn more-item" type="button" data-tab="t-schools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><path d="M12 5V2.5h3"/></svg><span class="long">Schools &amp; coaching</span><span class="short">Schools</span></button>
       <button class="nav-btn more-item" type="button" data-tab="t-catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="long">Books &amp; prices</span><span class="short">Prices</span></button>
       <button class="nav-btn more-item" type="button" data-tab="t-site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span class="long">Website &amp; free tests</span><span class="short">Website</span></button>
       <button class="nav-btn more-btn" type="button" id="more-btn" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More<span class="dot" id="dot-more" hidden></span></button>
@@ -766,6 +769,16 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
         <div>
         </div>
         <div class="students" id="students"></div>
+      </div>
+    </section>
+
+    <section id="t-schools" class="stack" hidden>
+      <div class="page-head"><div><h1>Schools &amp; coaching</h1><p>Send a request letter, give a school its own promo code, and see how many of its students joined.</p></div></div>
+      <div><button class="btn btn-sun" type="button" id="sch-add">+ Add a school or coaching</button></div>
+      <div class="card stack">
+        <div class="list-tools"><div class="field search" style="flex: 1 1 260px"><input id="sch-search" type="search" placeholder="Search by name, city or contact" aria-label="Search schools"></div></div>
+        <div class="chips seg-chips" id="sch-segs" role="group" aria-label="Status"></div>
+        <div class="students" id="schools"></div>
       </div>
     </section>
 
@@ -881,6 +894,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
         <p class="cat-sub">Tick what the website should sell. The name and note show on the order form.</p>
         <div id="cat-formats"></div>
         <div class="field" style="max-width: 360px"><label for="cat-resets">Free device resets a year (every student)</label><input id="cat-resets" type="number" min="0" max="50" inputmode="numeric"><span class="hint">When a student changes phone you reset their device; this many a year are free. A student can have their own number in Edit details. Shown in the Terms too.</span></div>
+        <div class="field" style="max-width: 360px"><label for="cat-ppd">Book pages a student may open in a day</label><input id="cat-ppd" type="number" min="0" max="2000" inputmode="numeric"><span class="hint">Stops anyone copying a whole book in one day. Pages opened again the same day don't count. 0 = no limit. Normal: 150.</span></div>
         <div><button class="btn btn-sun" type="button" data-cat="save-fmt">Save</button></div>
         <div class="cat-fill"><b>Same price or MRP for many chapters</b>
           <div class="cat-row">
@@ -1052,12 +1066,12 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261207a"></script>
+<script src="js/chapters.js?v=20261207b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, setDoc, updateDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
 import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261203a";
 
@@ -1712,7 +1726,7 @@ async function pruneOld() {
 }
 
 // ---------- navigation ----------
-const TABS = ["t-home", "t-students", "t-activity", "t-promos", "t-chapters", "t-read", "t-doubts", "t-news", "t-catalog", "t-site"];
+const TABS = ["t-home", "t-students", "t-activity", "t-promos", "t-schools", "t-chapters", "t-read", "t-doubts", "t-news", "t-catalog", "t-site"];
 function go(tab, keep) {
   curTab = tab;
   document.querySelectorAll(".nav-btn[data-tab]").forEach(x => { if (x.dataset.tab === tab) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
@@ -1724,6 +1738,7 @@ function go(tab, keep) {
   if (tab === "t-activity") renderActivity();
   if (tab === "t-read") renderShelf();
   if (tab === "t-site") renderSite();
+  if (tab === "t-schools") renderSchools();
   if (!keep) window.scrollTo(0, 0);
   if (uiReady) saveAdminUI({ tab });
 }
@@ -1756,12 +1771,13 @@ function picks(box, selected = [], opts = {}) {
   box.classList.add("pk");
   box.innerHTML = classes.length ? `<div class="pk-bar">
       <select class="pk-cls" aria-label="Class or book">${classes.map(c => `<option value="${c}"${c === cls ? " selected" : ""}>${esc(clsName(c))}</option>`).join("")}</select>
+      <select class="pk-sub" aria-label="Subject" hidden><option value="">All subjects</option></select>
       <input class="pk-q" type="search" placeholder="🔎 Find a chapter" aria-label="Find a chapter" autocomplete="off">
       <button class="btn btn-line btn-sm" type="button" data-pk="all">All of this class</button>
       <button class="btn btn-line btn-sm" type="button" data-pk="none">Clear all</button></div>
     <div class="pk-sum" aria-live="polite"></div>
     <div class="pk-list">${[...list].sort((a, b) => a.cls - b.cls || orderN(a) - orderN(b)).map(c => { const k = chapterKey(c), nm = opts.label ? opts.label(c) : chName(k);
-      return `<label data-cls="${c.cls}" data-name="${esc((clsName(c.cls) + " " + nm).toLowerCase())}"><input type="checkbox" value="${k}"${sel.has(k) ? " checked" : ""}><span>${esc(nm)}</span></label>`; }).join("")}</div>`
+      return `<label data-cls="${c.cls}" data-kind="${kindOf(c)}" data-name="${esc((clsName(c.cls) + " " + nm).toLowerCase())}"><input type="checkbox" value="${k}"${sel.has(k) ? " checked" : ""}><span>${esc(nm)}</span></label>`; }).join("")}</div>`
     : `<p class="hint">No chapters yet.</p>`;
   pkSync(box);
 }
@@ -1769,9 +1785,18 @@ function pkSync(box) {
   if (!box || !box.classList.contains("pk") || !box.querySelector(".pk-cls")) return;
   const cls = box.querySelector(".pk-cls").value, q = box.querySelector(".pk-q").value.trim().toLowerCase();
   const labels = [...box.querySelectorAll(".pk-list label")], on = l => l.querySelector("input").checked;
-  labels.forEach(l => { l.hidden = q ? !q.split(/\s+/).every(w => l.dataset.name.includes(w)) : l.dataset.cls !== cls; });
+  // Subjects of the chosen class (Chemistry, Physics, Biology …): a list to show one subject at a time.
+  const subSel = box.querySelector(".pk-sub"), mineCls = labels.filter(l => l.dataset.cls === cls);
+  const kinds = [...new Set(mineCls.map(l => l.dataset.kind))].sort((a, b) => KINDS[a].from - KINDS[b].from);
+  if (!kinds.includes(subSel.value)) subSel.value = "";
+  const subNow = subSel.value;
+  subSel.innerHTML = `<option value="">All subjects</option>` + kinds.map(k => { const mine = mineCls.filter(l => l.dataset.kind === k), n = mine.filter(on).length;
+    return `<option value="${k}"${k === subNow ? " selected" : ""}>${esc(k === "special" && !isJeeCls(+cls) ? "🎁 Bonus booklets" : KINDS[k].head)} · ${n ? `${n} of ${mine.length} chosen` : mine.length}</option>`; }).join("");
+  subSel.hidden = kinds.length < 2 || !!q;
+  labels.forEach(l => { l.hidden = q ? !q.split(/\s+/).every(w => l.dataset.name.includes(w)) : l.dataset.cls !== cls || (!!subNow && l.dataset.kind !== subNow); });
   const shown = labels.filter(l => !l.hidden), all = shown.length && shown.every(on);
-  box.querySelector('[data-pk="all"]').textContent = q ? (all ? "Untick these" : "Tick these") : all ? `Untick all of ${clsName(cls)}` : `All of ${clsName(cls)}`;
+  const what = subNow ? `${clsName(cls)} ${KINDS[subNow].subject}` : clsName(cls);
+  box.querySelector('[data-pk="all"]').textContent = q ? (all ? "Untick these" : "Tick these") : all ? `Untick all of ${what}` : `All of ${what}`;
   box.querySelector('[data-pk="all"]').disabled = !shown.length;
   [...box.querySelectorAll(".pk-cls option")].forEach(o => {
     const mine = labels.filter(l => l.dataset.cls === o.value), n = mine.filter(on).length;
@@ -1787,7 +1812,7 @@ function pkSync(box) {
   }).join("") : `<span class="hint">Nothing chosen yet. Pick a class, then tick its chapters.</span>`;
 }
 const pkChanged = box => { pkSync(box); box.dispatchEvent(new Event("change", { bubbles: true })); };
-document.addEventListener("change", e => { const box = e.target.closest(".pk"); if (box && (e.target.matches(".pk-cls") || e.target.matches(".pk-list input"))) pkSync(box); });
+document.addEventListener("change", e => { const box = e.target.closest(".pk"); if (box && (e.target.matches(".pk-cls, .pk-sub") || e.target.matches(".pk-list input"))) pkSync(box); });
 document.addEventListener("input", e => { if (e.target.matches(".pk-q")) pkSync(e.target.closest(".pk")); });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-pk], [data-pk-off], [data-pk-go]"), box = b && b.closest(".pk");
@@ -2335,6 +2360,7 @@ function renderStudents() {
         </div>
       </div>
       ${s.school || s.city || countryOf(s) || (s.classes || []).length ? `<div class="sub prof">${s.school ? `🏫 ${esc(s.school)}` : ""}${s.city || countryOf(s) ? ` · 📍 ${esc([s.city, countryOf(s)].filter(Boolean).join(", "))} ${flagOf(countryOf(s))}` : ""}${(s.classes || []).length ? ` · 📚 ${esc(classesText(s))}` : ""}${s.goal ? ` · ${esc(GOAL_TEXT[s.goal] || s.goal)}` : ""}${s.board ? ` · ${esc(s.board)}` : ""}${s.source ? ` · found us via ${esc(s.source)}` : ""}${!s.promo && (!s.country || !s.city) ? ` · <span style="color: var(--warn, #b26a00)">profile not filled yet</span>` : ""}</div>` : ""}
+      ${s.adminNote ? `<div class="sub prof">📝 <i>${esc(s.adminNote)}</i></div>` : ""}
       ${grantsOf(s).length ? `<div class="subline"><span class="pill ${liveGrants(s).length ? "good" : "bad"}">Free access · ${liveGrants(s).length ? "till " + fmtDate(liveGrants(s).map(g => g.till).sort((a, b) => b.toMillis() - a.toMillis())[0]) : "ended"}</span>
         <span>${grantsOf(s).map(g => esc(chName(g.ch))).join(", ")} <span class="hint">(${esc([...new Set(grantsOf(s).map(g => g.code === "TEACHER" ? "teacher access" : g.code === "ADMIN" ? "given by you" : "code " + g.code))].join(", "))})</span></span>
         <button class="btn btn-line btn-sm" type="button" data-act="ungrant">Remove free access</button></div>` : ""}
@@ -2659,6 +2685,210 @@ async function loadPromos() {
   promosLoaded = true;
   renderPromos();
 }
+// ---------- schools & coaching: request letters ----------
+// schools/{id} = { name, kind, city, country, contact, role, phone, email, classes, offer: "paid" | "free", freeDays,
+// status, code (its promo code), notes, letterAt, createdAt }. Only the admin reads or writes them.
+const SCH_STATUS = [["new", "🆕 Not contacted"], ["sent", "📨 Letter sent"], ["talking", "💬 Talking"], ["yes", "✅ Said yes"], ["joined", "🎓 Students joined"], ["no", "✖️ Not now"]];
+const SCH_KIND = { school: "🏫 School", coaching: "📘 Coaching", college: "🎓 College", teacher: "👩‍🏫 Teacher" };
+let schools = [], schoolsLoaded = false, schFilter = "all";
+const normName = t => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+async function loadSchools() {
+  const snap = await getDocs(collection(db, "schools"));
+  schools = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+  schoolsLoaded = true; renderSchools();
+}
+// Students from this school: their school name matches, or they used its promo code.
+function schoolStudents(sc) {
+  const n = normName(sc.name), p = sc.code && promos.find(x => x.code === sc.code);
+  const byName = n.length >= 4 ? students.filter(s => { const m = normName(s.school); return m && (m.includes(n) || (m.length >= 4 && n.includes(m))); }) : [];
+  return { byName, codeUsed: p ? p.used || 0 : 0 };
+}
+function renderSchools() {
+  const box = $("#schools"); if (!box) return;
+  if (!schoolsLoaded) { box.innerHTML = `<p class="hint">Loading…</p>`; loadSchools().catch(e => { box.innerHTML = `<p class="msg bad">Could not load: ${esc(saveError(e))}. Publish the new Firebase rules first.</p>`; }); return; }
+  const q = ($("#sch-search").value || "").trim().toLowerCase();
+  $("#sch-segs").innerHTML = [["all", "All"], ...SCH_STATUS].map(([k, l]) => `<button class="chip" type="button" data-sch-f="${k}" aria-pressed="${k === schFilter}">${l} <b>${k === "all" ? schools.length : schools.filter(s => (s.status || "new") === k).length}</b></button>`).join("");
+  const list = schools.filter(s => (schFilter === "all" || (s.status || "new") === schFilter) && (!q || [s.name, s.city, s.contact, s.phone, s.country].join(" ").toLowerCase().includes(q)));
+  box.innerHTML = list.length ? list.map(sc => {
+    const st = SCH_STATUS.find(x => x[0] === (sc.status || "new")) || SCH_STATUS[0], j = schoolStudents(sc);
+    return `<div class="stu" data-sch="${sc.id}">
+      <div class="stu-top">
+        <div class="avatar">${esc((sc.name || "?").trim().slice(0, 2).toUpperCase())}</div>
+        <div style="min-width: 0"><h3>${esc(sc.name)}</h3>
+          <div class="sub">${esc(SCH_KIND[sc.kind] || SCH_KIND.school)}${sc.city || sc.country ? ` · 📍 ${esc([sc.city, sc.country].filter(Boolean).join(", "))} ${flagOf(sc.country || "")}` : ""}${(sc.classes || []).length ? ` · 📚 ${esc(sc.classes.map(clsName).join(" + "))}` : ""}</div>
+          <div class="sub">${sc.contact ? `👤 ${esc(sc.contact)}${sc.role ? ` (${esc(sc.role)})` : ""}` : ""}${sc.phone ? ` · ${esc(phoneText(sc.phone))}` : ""}${sc.email ? ` · ${esc(sc.email)}` : ""}</div>
+          ${sc.notes ? `<div class="sub prof">📝 <i>${esc(sc.notes)}</i></div>` : ""}</div>
+        <div class="pills"><span class="pill${sc.status === "yes" || sc.status === "joined" ? " good" : sc.status === "no" ? " bad" : ""}">${st[1]}</span>
+          <span class="pill${sc.offer === "free" ? " good" : ""}">${sc.offer === "free" ? `🎁 Free${sc.freeDays ? ` · ${sc.freeDays} days` : ""}` : "💰 Paid (rate on letter)"}</span>
+          ${sc.code ? `<span class="pill">🎟️ ${esc(sc.code)} · used ${j.codeUsed}</span>` : ""}
+          ${j.byName.length ? `<span class="pill good">🎓 ${j.byName.length} student${j.byName.length > 1 ? "s" : ""} from here</span>` : ""}
+          ${sc.letterAt ? `<span class="pill">Letter ${fmtDate(sc.letterAt)}</span>` : ""}</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-sun btn-sm" type="button" data-sact="letter">📄 Request letter</button>
+        ${sc.phone ? `<a class="btn btn-wa btn-sm" data-sact="wa" href="${waLink(sc.phone, schoolMessage(sc))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+        <select class="btn btn-line btn-sm" data-sact="status" aria-label="Status">${SCH_STATUS.map(([k, l]) => `<option value="${k}"${k === (sc.status || "new") ? " selected" : ""}>${l}</option>`).join("")}</select>
+        ${sc.code ? "" : `<button class="btn btn-line btn-sm" type="button" data-sact="code">🎟️ Make its promo code</button>`}
+        ${j.byName.length ? `<button class="btn btn-line btn-sm" type="button" data-sact="kids">See students</button>` : ""}
+        <button class="btn btn-line btn-sm" type="button" data-sact="edit">Edit</button>
+      </div>
+      <div class="msg" role="status" hidden></div>
+    </div>`; }).join("") : `<p class="hint">${schools.length ? "Nothing matches." : "No schools or coaching centres yet. Tap “Add a school or coaching” to make the first request letter."}</p>`;
+}
+function schoolDialog(sc = {}) {
+  const cls = (sc.classes || []).map(Number);
+  openDialog(sc.id ? `Edit · ${sc.name}` : "Add a school or coaching", `
+    <div class="cat-row">
+      <div class="field"><label for="d-hname">Name</label><input id="d-hname" maxlength="100" value="${esc(sc.name || "")}" placeholder="e.g. Delhi Public School"></div>
+      <div class="field sm"><label for="d-hkind">Type</label><select id="d-hkind">${Object.entries(SCH_KIND).map(([k, l]) => `<option value="${k}"${k === (sc.kind || "school") ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+    </div>
+    <div class="cat-row">
+      <div class="field"><label for="d-hcity">City</label><input id="d-hcity" maxlength="60" value="${esc(sc.city || "")}"></div>
+      <div class="field"><label for="d-hcountry">Country</label><input id="d-hcountry" maxlength="60" list="d-hcountry-list" value="${esc(sc.country || "India")}"><datalist id="d-hcountry-list">${COUNTRIES.map(c => `<option value="${esc(c[0])}">`).join("")}</datalist></div>
+    </div>
+    <div class="cat-row">
+      <div class="field"><label for="d-hcontact">Letter goes to (name)</label><input id="d-hcontact" maxlength="60" value="${esc(sc.contact || "")}" placeholder="e.g. Mrs. Sharma"></div>
+      <div class="field"><label for="d-hrole">Their post</label><input id="d-hrole" maxlength="40" list="d-hrole-list" value="${esc(sc.role || "")}" placeholder="e.g. Principal"><datalist id="d-hrole-list">${["Principal", "Director", "Owner", "Head of Science", "Chemistry teacher", "Coordinator"].map(x => `<option value="${x}">`).join("")}</datalist></div>
+    </div>
+    <div class="cat-row">
+      <div class="field"><label for="d-hphone">WhatsApp number</label><input id="d-hphone" inputmode="tel" value="${esc(sc.phone || "")}" placeholder="10 digit, or +92 …"></div>
+      <div class="field"><label for="d-hemail">Email</label><input id="d-hemail" type="email" maxlength="80" value="${esc(sc.email || "")}"></div>
+    </div>
+    <div><b>Classes for</b><div class="chap-picks" id="d-hcls">${classList().map(c => `<label><input type="checkbox" value="${c}"${cls.includes(c) ? " checked" : ""}> ${esc(clsName(c))}</label>`).join("")}</div></div>
+    <div class="field"><b>Offer on the letter</b>
+      <label><input type="radio" name="d-hoffer" value="paid"${sc.offer !== "free" ? " checked" : ""}> 💰 Paid: the rate per student is left blank on the letter, to fill in by hand</label>
+      <label><input type="radio" name="d-hoffer" value="free"${sc.offer === "free" ? " checked" : ""}> 🎁 Free for this school's students</label></div>
+    <div class="field sm" style="max-width: 240px"><label for="d-hdays">Free for how many days (if free)</label><input id="d-hdays" type="number" min="1" max="730" inputmode="numeric" value="${sc.freeDays || 30}"></div>
+    <div class="field sm" style="max-width: 260px"><label for="d-hstatus">Status</label><select id="d-hstatus">${SCH_STATUS.map(([k, l]) => `<option value="${k}"${k === (sc.status || "new") ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+    <div class="field"><label for="d-hnotes">Notes (only you see them)</label><textarea id="d-hnotes" rows="2" maxlength="500">${esc(sc.notes || "")}</textarea></div>`,
+    async () => {
+      const name = val("d-hname"), phone = val("d-hphone") ? adminPhone(val("d-hphone")) : "";
+      if (name.length < 2) throw new Error("Write the school or coaching name.");
+      if (val("d-hphone") && !phone) throw new Error(PHONE_HINT);
+      const days = parseInt(val("d-hdays"), 10);
+      const data = { name, kind: dlg.querySelector("#d-hkind").value, city: val("d-hcity"), country: val("d-hcountry"), contact: val("d-hcontact"), role: val("d-hrole"),
+        phone, email: val("d-hemail"), classes: pickedIn("#d-hcls").map(Number), offer: dlg.querySelector('input[name="d-hoffer"]:checked').value,
+        freeDays: days >= 1 && days <= 730 ? days : 30, status: dlg.querySelector("#d-hstatus").value, notes: val("d-hnotes"), updatedAt: serverTimestamp() };
+      const id = sc.id || doc(collection(db, "schools")).id;
+      await setDoc(doc(db, "schools", id), sc.id ? data : { ...data, createdAt: serverTimestamp() }, { merge: true });
+      const i = schools.findIndex(x => x.id === id), now = { ...sc, ...data, id, createdAt: sc.createdAt || Timestamp.now() };
+      if (i >= 0) schools[i] = now; else schools.unshift(now);
+      renderSchools();
+    }, sc.id ? async () => { await deleteDoc(doc(db, "schools", sc.id)); schools = schools.filter(x => x.id !== sc.id); renderSchools(); } : null);
+}
+// A promo code for the school: its students get the chosen classes' chapters, free for the days chosen
+// (offer "free"), or for 1 day as a demo; the admin can change it in Promo codes.
+async function schoolCode(sc) {
+  // "Delhi Public School" → DPS2026; one word → its first letters (KENDRIYA2026).
+  const words = (sc.name || "SCHOOL").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  const base = (words.length > 1 ? words.map(w => w[0]).join("") : words[0] || "SCHOOL").slice(0, 10).padEnd(3, "X");
+  let code = base + new Date().getFullYear(); for (let n = 2; promos.some(p => p.code === code); n++) code = base + n;
+  const chapters = CHAPTERS.filter(c => (sc.classes || []).includes(c.cls)).map(chapterKey);
+  if (!chapters.length) throw new Error("Tick the classes for this school first (Edit).");
+  const days = sc.offer === "free" ? sc.freeDays || 30 : 7, till = endOfDay(inDays(days));
+  await setDoc(doc(db, "promos", code), { chapters, maxUses: 300, used: 0, active: true, note: `${sc.name} students`, expiresAt: till, createdAt: serverTimestamp() });
+  await updateDoc(doc(db, "schools", sc.id), { code });
+  sc.code = code; promos.unshift({ code, chapters, maxUses: 300, used: 0, active: true, note: `${sc.name} students`, expiresAt: till });
+  return { code, days };
+}
+function schoolMessage(sc) {
+  const cls = (sc.classes || []).map(clsName).join(", ") || "Class 9 to 12";
+  return `Respected ${sc.contact || "Sir/Ma'am"},\nI am ${BUSINESS.owner}, chemistry teacher and founder of Chemophile. I would like to offer Chemophile online chemistry books (${cls}) to the students of ${sc.name}.\n\nEvery chapter is explained in easy Hinglish, with diagrams, solved examples, quizzes, a question bank and tests. Teachers get free access and can see their students' progress.\n${sc.offer === "free" ? `\n🎁 For ${sc.name}, it is FREE for your students${sc.freeDays ? ` for ${sc.freeDays} days` : ""}.${sc.code ? ` Promo code: ${sc.code}` : ""}\n` : `\nWe have a special rate for your students. May I share the details?\n`}\nSee it here: ${new URL("index.html", location.href).href}\nI have also attached a letter. Thank you!\n- ${BUSINESS.owner}, Chemophile\nWhatsApp: +${WHATSAPP}`;
+}
+// The printable request letter (A4). "Print / Save as PDF" in the new window.
+function schoolLetter(sc) {
+  const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const cls = (sc.classes || []).map(clsName).join(", ") || "Class 9, 10, 11 and 12";
+  const site = new URL("index.html", location.href).href, logo = new URL("assets/logo/icon-192.png", location.href).href;
+  const offer = sc.offer === "free"
+    ? `<div class="offer free"><b>🎁 Our offer for ${esc(sc.name)}</b><p>Chemophile online chapters for ${esc(cls)} will be <b>FREE</b> for your students${sc.freeDays ? ` for <b>${sc.freeDays} days</b>` : ""}.${sc.code ? ` Students sign up and enter the promo code <b class="code">${esc(sc.code)}</b>.` : ""}</p></div>`
+    : `<div class="offer"><b>💰 Special rate for the students of ${esc(sc.name)}</b>
+        <p>Rate per student: ₹ <span class="blank"></span> &nbsp; for <span class="blank sm"></span></p>
+        <p>Number of students: <span class="blank sm"></span> &nbsp; Classes: ${esc(cls)}</p>
+        ${sc.code ? `<p>Promo code for your students: <b class="code">${esc(sc.code)}</b></p>` : ""}</div>`;
+  const w = window.open("", "_blank");
+  if (!w) throw new Error("Allow pop-ups for this page, then tap again.");
+  w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Request letter · ${esc(sc.name)}</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eceaf6; font: 15px/1.55 "Segoe UI", Roboto, Arial, sans-serif; color: #1e1b3a; }
+    .page { width: 210mm; max-width: 100%; min-height: 297mm; margin: 16px auto; background: #fff; padding: 18mm 18mm 14mm; box-shadow: 0 6px 30px rgba(30,20,90,.15); }
+    .head { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #ffd24a; padding-bottom: 12px; }
+    .head img { width: 64px; height: 64px; border-radius: 50%; }
+    .head h1 { margin: 0; font-size: 26px; color: #2c2577; letter-spacing: .3px; }
+    .head p { margin: 2px 0 0; font-size: 12.5px; color: #555; }
+    .tag { color: #b8860b; font-weight: 700; font-size: 13px; }
+    .meta { display: flex; justify-content: space-between; margin: 18px 0 10px; font-size: 14px; }
+    .to b { display: block; }
+    h2 { font-size: 16px; margin: 14px 0 8px; }
+    ul { margin: 6px 0 10px; padding-left: 20px; } li { margin: 3px 0; }
+    .offer { border: 2px dashed #2c2577; border-radius: 12px; padding: 12px 16px; margin: 14px 0; background: #f7f6ff; }
+    .offer.free { border-color: #1f9d55; background: #effaf3; }
+    .offer p { margin: 8px 0 0; }
+    .blank { display: inline-block; min-width: 120px; border-bottom: 1.5px solid #1e1b3a; height: 1.1em; vertical-align: bottom; }
+    .blank.sm { min-width: 80px; }
+    .code { background: #ffd24a; padding: 1px 8px; border-radius: 6px; letter-spacing: 1px; }
+    .sign { margin-top: 26px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+    .sign .line { border-top: 1.5px solid #1e1b3a; padding-top: 4px; min-width: 200px; font-size: 13px; }
+    .foot { margin-top: 22px; border-top: 1px solid #ddd; padding-top: 8px; font-size: 11.5px; color: #666; text-align: center; }
+    .bar { position: sticky; top: 0; background: #2c2577; padding: 10px; text-align: center; }
+    .bar button { font: 700 15px inherit; background: #ffd24a; border: 0; border-radius: 999px; padding: 10px 22px; cursor: pointer; }
+    @media print { body { background: #fff; } .page { margin: 0; box-shadow: none; padding: 0; width: auto; min-height: 0; } .bar { display: none; } }
+  </style></head><body>
+  <div class="bar"><button onclick="print()">🖨️ Print / Save as PDF</button></div>
+  <div class="page">
+    <div class="head"><img src="${logo}" alt=""><div><h1>Chemophile</h1><p class="tag">Chemistry ab aasaan · by Adeel Sir</p><p>${esc(BUSINESS.address)} · ${esc(BUSINESS.email)} · WhatsApp +${WHATSAPP}</p></div></div>
+    <div class="meta"><div class="to">To,<b>${esc(sc.contact || "The Principal")}</b>${sc.role ? esc(sc.role) + "<br>" : ""}${esc(sc.name)}${sc.city ? "<br>" + esc(sc.city) : ""}${sc.country && sc.country !== "India" ? ", " + esc(sc.country) : ""}</div><div>Date: ${today}</div></div>
+    <h2>Subject: Request to give Chemophile online chemistry books to your students</h2>
+    <p>Respected ${esc(sc.contact || "Sir/Ma'am")},</p>
+    <p>I am ${esc(BUSINESS.owner)}, a chemistry teacher and the founder of <b>Chemophile</b>. We make chemistry books that students can read on their phone, in easy Hinglish, with clear diagrams. Many students already use them for their Boards, JEE and NEET.</p>
+    <p>I request you to let the students of <b>${esc(sc.name)}</b> (${esc(cls)}) use Chemophile. Here is what every student gets:</p>
+    <ul>
+      <li>📖 <b>NCERT-based chapters</b> explained step by step, with diagrams and solved examples</li>
+      <li>✅ <b>Quizzes and a question bank</b> (Board + JEE/NEET) with short solutions</li>
+      <li>🏆 <b>Chapter tests and certificates</b>, reading streaks and badges</li>
+      <li>❓ <b>Ask a doubt</b> on any page, answered by Adeel Sir</li>
+      <li>👩‍🏫 <b>Free access for your teachers</b>, who can also see how much each student reads and their quiz scores</li>
+    </ul>
+    ${offer}
+    <p><b>How students join:</b> open <b>${esc(site.replace(/^https?:\/\//, "").replace(/index\.html$/, ""))}</b>, tap <i>Sign up</i>${sc.code ? `, and enter the promo code <b>${esc(sc.code)}</b>` : ""}. It takes one minute.</p>
+    <p>I would be happy to visit your school or speak on a call to show a free demo. Thank you for your time.</p>
+    <div class="sign"><div>Warm regards,<br><br><b>${esc(BUSINESS.owner)}</b><br>Founder, Chemophile<br>WhatsApp: +${WHATSAPP}</div>
+      <div class="line">Approved by (sign and stamp)</div></div>
+    <div class="foot">Supported by ${esc(BUSINESS.supportedBy)} · ${esc(site)}</div>
+  </div></body></html>`);
+  w.document.close();
+}
+$("#sch-add").addEventListener("click", () => schoolDialog());
+$("#sch-search").addEventListener("input", renderSchools);
+$("#sch-segs").addEventListener("click", e => { const b = e.target.closest("[data-sch-f]"); if (b) { schFilter = b.dataset.schF; renderSchools(); } });
+$("#schools").addEventListener("change", async e => {
+  const sel = e.target.closest('[data-sact="status"]'); if (!sel) return;
+  const sc = schools.find(x => x.id === sel.closest("[data-sch]").dataset.sch);
+  try { await updateDoc(doc(db, "schools", sc.id), { status: sel.value }); sc.status = sel.value; renderSchools(); } catch (ex) { alert("Could not save: " + saveError(ex)); }
+});
+$("#schools").addEventListener("click", async e => {
+  const b = e.target.closest("[data-sact]"); if (!b || b.tagName === "SELECT") return;
+  const row = b.closest("[data-sch]"), sc = schools.find(x => x.id === row.dataset.sch), m = row.querySelector(".msg");
+  const say = (t, cls = "good") => { m.className = "msg " + cls; m.innerHTML = t; m.hidden = false; };
+  try {
+    if (b.dataset.sact === "edit") return schoolDialog(sc);
+    if (b.dataset.sact === "letter") {
+      schoolLetter(sc);
+      const up = { letterAt: serverTimestamp(), ...((sc.status || "new") === "new" ? { status: "sent" } : {}) };
+      await updateDoc(doc(db, "schools", sc.id), up); Object.assign(sc, up, { letterAt: Timestamp.now() }); renderSchools();
+    }
+    if (b.dataset.sact === "code") {
+      if (!promosLoaded) await loadPromos();
+      b.disabled = true; const { code, days } = await schoolCode(sc); renderSchools(); renderPromos();
+      $(`[data-sch="${sc.id}"] .msg`).className = "msg good"; $(`[data-sch="${sc.id}"] .msg`).hidden = false;
+      $(`[data-sch="${sc.id}"] .msg`).textContent = `Promo code ${code} made: ${sc.offer === "free" ? `free for ${days} days` : `a ${days}-day demo`}, up to 300 students. Change it any time in Promo codes. It now shows on the letter.`;
+    }
+    if (b.dataset.sact === "kids") { go("t-students"); stuFilter = "all"; $("#stu-search").value = sc.name; renderStudents(); }
+  } catch (ex) { b.disabled = false; say(esc(ex.message || saveError(ex)), "bad"); }
+});
+
 // "active" while it can still be entered; otherwise why not.
 function promoState(p, now = new Date()) {
   const exp = p.expiresAt && p.expiresAt.toDate ? p.expiresAt.toDate() : null;
@@ -2895,6 +3125,15 @@ function detailsDialog(s) {
       <div class="field"><label for="d-sschool">School or college</label><input id="d-sschool" value="${esc(s.school || "")}" maxlength="100"></div>
       <div class="field"><label for="d-scity">City</label><input id="d-scity" value="${esc(s.city || "")}" maxlength="60"></div>
     </div>
+    <div class="cat-row">
+      <div class="field"><label for="d-scountry">Country</label><input id="d-scountry" value="${esc(s.country || countryOfPhone(s.phone) || "")}" maxlength="60" list="d-scountry-list"><datalist id="d-scountry-list">${COUNTRIES.map(c => `<option value="${esc(c[0])}">`).join("")}</datalist></div>
+      <div class="field"><label for="d-sboard">Board</label><input id="d-sboard" value="${esc(s.board || "")}" maxlength="40" list="d-sboard-list" placeholder="e.g. CBSE"><datalist id="d-sboard-list">${["CBSE", "ICSE / ISC", "State board", "NIOS", "Punjab Board (FSc)", "Federal Board (FBISE)", "Bangladesh (HSC)", "Nepal (NEB)", "Cambridge (O/A level)", "IB"].map(x => `<option value="${x}">`).join("")}</datalist></div>
+    </div>
+    <div class="cat-row">
+      <div class="field"><label for="d-sgoal">Preparing for</label><select id="d-sgoal"><option value="">Not told</option>${Object.entries(GOAL_TEXT).map(([k, t]) => `<option value="${k}"${s.goal === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+      <div class="field"><label for="d-ssource">Found Chemophile via</label><input id="d-ssource" value="${esc(s.source || "")}" maxlength="40" list="d-ssource-list" placeholder="e.g. Instagram"><datalist id="d-ssource-list">${["Instagram", "YouTube", "WhatsApp", "Friend", "Teacher", "School", "Coaching", "Google", "Facebook", "Other"].map(x => `<option value="${x}">`).join("")}</datalist></div>
+    </div>
+    <div class="field"><label for="d-snote">Your note (only you see it)</label><textarea id="d-snote" rows="2" maxlength="300" placeholder="e.g. Paid by father, wants Physics too">${esc(s.adminNote || "")}</textarea></div>
     <div class="field" style="max-width: 360px"><label for="d-sreset">Device resets a year for this student</label><input id="d-sreset" type="number" min="0" max="50" inputmode="numeric" value="${Number.isInteger(s.resetLimit) ? s.resetLimit : ""}" placeholder="${BUSINESS.freeResetsPerYear} (same as everyone)"><span class="hint">Empty = the number for everyone (${BUSINESS.freeResetsPerYear}, set in Books &amp; prices → Ways to buy). Used this year: ${resetsThisYear(s)}.</span></div>
     <div><b>Class</b><div class="chap-picks" id="d-scls">${classList().map(c => `<label><input type="checkbox" value="${c}"${cls.includes(c) ? " checked" : ""}> ${esc(clsName(c))}</label>`).join("")}</div></div>
     ${s.promo ? "" : `<p class="cat-sub">The login ID (${esc(s.loginId)}) can't be changed. To change the password, the student uses "Change password" in their library.</p>`}`,
@@ -2906,7 +3145,9 @@ function detailsDialog(s) {
       if (taken) throw new Error(`This number already belongs to ${taken.name}${taken.loginId ? ` (ID ${taken.loginId})` : ""}. One number, one student.`);
       const rl = val("d-sreset");
       if (rl !== "" && !(Number.isInteger(+rl) && +rl >= 0 && +rl <= 50)) throw new Error("Device resets: a number from 0 to 50, or leave it empty.");
-      const update = { name, phone, role: dlg.querySelector("#d-srole").value || null, school: val("d-sschool"), city: val("d-scity"), classes: pickedIn("#d-scls").map(Number), resetLimit: rl === "" ? null : +rl };
+      const update = { name, phone, role: dlg.querySelector("#d-srole").value || null, school: val("d-sschool"), city: val("d-scity"), classes: pickedIn("#d-scls").map(Number), resetLimit: rl === "" ? null : +rl,
+        country: val("d-scountry") || null, board: val("d-sboard") || null, goal: dlg.querySelector("#d-sgoal").value || null, source: val("d-ssource") || null, adminNote: val("d-snote") || null };
+      if (update.goal === "dropper") update.classes = [...new Set([...update.classes, 11, 12])].sort((a, b) => a - b);
       await updateDoc(doc(db, "users", s.uid), update);
       const oldPhone = s.phone;
       Object.assign(s, update);
@@ -3513,6 +3754,7 @@ function renderCatalog() {
       <span class="pr">${priceLine(x.price, x.mrp)}</span>
     </button>`).join("") : `<div class="ch-empty">No combos yet.</div>`;
   $("#cat-resets").value = BUSINESS.freeResetsPerYear;
+  $("#cat-ppd").value = BUSINESS.pagesPerDay;
   $("#cat-formats").innerHTML = FORMAT_IDS.map(f => `<div class="cat-format" data-fmt="${f}">
     <label class="cat-check"><input type="checkbox" data-k="on"${cat.formats[f].on ? " checked" : ""}> Sell</label>
     <div class="field"><label>Name on the website</label><input data-k="label" value="${esc(cat.formats[f].label)}"></div>
@@ -3877,6 +4119,8 @@ $("#t-catalog").addEventListener("click", async e => {
         if (!FORMAT_IDS.some(f => next.formats[f].on)) return "Keep at least one way to buy switched on.";
         const rv = $("#cat-resets").value.trim();
         if (rv !== "") { if (!(Number.isInteger(+rv) && +rv >= 0 && +rv <= 50)) return "Device resets: a number from 0 to 50."; next.site = next.site || {}; next.site.freeResets = +rv; }
+        const pv = $("#cat-ppd").value.trim();
+        if (pv !== "") { if (!(Number.isInteger(+pv) && +pv >= 0 && +pv <= 2000)) return "Pages a day: a number from 0 to 2000."; next.site = next.site || {}; next.site.pagesPerDay = +pv; }
       }, "Ways to buy saved.");
     }
     if (act === "fill") {
@@ -4601,7 +4845,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261207b" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {

@@ -9,7 +9,8 @@ const BUSINESS = {
   email: "chemhabibs@gmail.com",
   address: "M A Products India, 1310B, Near Bada Chaman Wada, Tilak Bazar, Delhi 110006",
   freeResetsPerYear: 5,   // device resets a year for every student; the admin panel can change it (catalog site.freeResets)
-  teacherFreeDays: 30   // free access a verified teacher gets (admin can change it per request)
+  teacherFreeDays: 30,   // free access a verified teacher gets (admin can change it per request)
+  pagesPerDay: 150      // new book pages one student may open in a day (catalog site.pagesPerDay; 0 = no limit)
 };
 // Default price of each chapter in rupees. Key = "class-chapter", e.g. "11-1" is Class 11 Chapter 1.
 // Paperback delivery charges are extra. The admin panel (Prices page) can change all of this; its catalog wins.
@@ -438,6 +439,7 @@ function applyCatalog(cat) {
   REFERRAL = Object.assign({ on: false, days: 30 }, cat.referral || {});
   SITE = Object.assign({ videos: [], reviews: [] }, cat.site || {});
   if (cat.site && cat.site.freeResets != null && Number.isInteger(+cat.site.freeResets) && +cat.site.freeResets >= 0) BUSINESS.freeResetsPerYear = +cat.site.freeResets;
+  if (cat.site && cat.site.pagesPerDay != null && Number.isInteger(+cat.site.pagesPerDay) && +cat.site.pagesPerDay >= 0) BUSINESS.pagesPerDay = +cat.site.pagesPerDay;
   COVERS_AT = +cat.coversAt || 0;
   COVER_DOCS = Math.max(1, +cat.coverDocs || 1);
   if (!COVERS_AT) Object.keys(COVERS).forEach(k => delete COVERS[k]);

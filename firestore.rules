@@ -399,6 +399,11 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    // Schools and coaching centres the admin sends request letters to. Only the admin.
+    match /schools/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // The catalog (books, chapters, prices, combos, offer) that the website shows. Anyone may read it.
     match /catalog/{id} {
       allow read: if true;

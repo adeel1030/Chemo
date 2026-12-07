@@ -616,9 +616,9 @@
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
-<script src="js/chapters.js?v=20261207a"></script>
+<script src="js/chapters.js?v=20261207b"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261203a"></script>
+<script src="js/flipbook.js?v=20261207b"></script>
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, query, where, setDoc, Timestamp, updateDoc, addDoc, collection, onSnapshot, serverTimestamp, writeBatch, increment, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -2543,6 +2543,20 @@ async function syncMarks(k) {
 // Reading never needs more than a page every few seconds. Far faster than that (a script or someone copying
 // every page) gets slowed down, so a whole chapter can't be pulled out in a minute.
 const pulls = [];
+// New book pages a day (BUSINESS.pagesPerDay, set by the admin): so a whole book can't be copied in one day.
+// Pages already opened today open again freely. Kept on this phone, per ID.
+function dayPageOk(k, n) {
+  const lim = BUSINESS.pagesPerDay;
+  if (me.admin || !lim) return true;
+  const today = new Date().toLocaleDateString("en-CA"), key = `chemophile-daypages-${me.loginId}`;
+  let d = store.get(key);
+  if (!d || d.day !== today || !Array.isArray(d.p)) d = { day: today, p: [] };
+  const id = `${k}:${n}`;
+  if (d.p.includes(id)) return true;
+  if (d.p.length >= lim) return false;
+  d.p.push(id); store.set(key, d);
+  return true;
+}
 async function slowDown() {
   const now = Date.now();
   while (pulls.length && now - pulls[0] > 60e3) pulls.shift();
@@ -2568,6 +2582,7 @@ function openBook(k, page) {
     onMarks: list => saveMarks(k, list),
     onClose: () => { stopTracking(); book = null; saveReadUI({ book: null }); renderLibrary(); },
     loadPage: async n => {
+      if (!dayPageOk(k, n)) { const e = new Error("limit"); e.fbText = `📖 You opened ${BUSINESS.pagesPerDay} new pages today, the most for one day. Pages you already opened today still open. Come back tomorrow for more!`; throw e; }
       const ver = chapterVer(k), kept = await pageCache.get(k, ver, n);
       if (kept) return drawPage(kept);
       await slowDown();

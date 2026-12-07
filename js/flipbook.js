@@ -9,6 +9,7 @@
 //     marks: [pages], onMarks: list => {}   // optional bookmarks (both needed to show the ★ button)
 //     onDoubt: page => {}                   // optional "Ask a doubt" button (the page being read is passed)
 //     guard: true                           // blur the pages whenever the window loses focus (screenshot tools, app switch)
+//                                           // or the pages turn far too fast (more than 6 in 10 seconds); onTooFast: page => {}
 //   }).open();
 //
 // Two ways to read: Book (pages turn; two facing pages on a wide screen) and Scroll (pages one under another).
@@ -86,6 +87,10 @@
   .fb.guarded .fb-stage { filter: blur(24px) saturate(.4); }
   .fb-guard { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; text-align: center; padding: 24px; font: 700 1.05rem "Fira Sans", system-ui, sans-serif; color: #f3f2ff; }
   .fb.guarded .fb-guard { display: grid; }
+  .fb.toofast .fb-stage { filter: blur(18px) saturate(.5); transition: filter .2s; }
+  .fb-slow { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; text-align: center; padding: 24px; font: 700 1.05rem "Fira Sans", system-ui, sans-serif; color: #f3f2ff; pointer-events: none; }
+  .fb.toofast .fb-slow { display: grid; }
+  .fb-slow span { background: rgba(10,9,35,.8); border-radius: 16px; padding: 14px 20px; line-height: 1.45; }
   .fb-guard span { background: rgba(10,9,35,.75); border-radius: 16px; padding: 14px 20px; line-height: 1.45; }
 
   /* Side panels: topics and bookmarks, and view settings. */
@@ -260,6 +265,12 @@
         window.addEventListener("blur", this.onBlurW);
         window.addEventListener("focus", this.onFocusW);
         el.querySelector(".fb-guard").addEventListener("pointerdown", () => this.onFocusW());
+        // Turning pages far faster than anyone reads (copying page after page): the pages blur for a few seconds.
+        el.insertAdjacentHTML("beforeend", `<div class="fb-slow" role="status"><span>🐢 Thoda dheere!<br><small style="font-weight: 500">Read each page properly. The book opens again in a few seconds.</small></span></div>`);
+        // The Print Screen key on a laptop: hide the page and empty the clipboard.
+        this.onKeyW = e => { if (e.key === "PrintScreen" && this.el) { this.el.classList.add("guarded"); try { if (navigator.clipboard) navigator.clipboard.writeText("").catch(() => {}); } catch (x) {} } };
+        window.addEventListener("keyup", this.onKeyW);
+        window.addEventListener("keydown", this.onKeyW);
       }
       document.addEventListener("visibilitychange", this.onVis);
       this.keepAwake();
@@ -360,6 +371,7 @@
 
     // ---------- page state ----------
     setPage(n) {
+      if (this.o.guard && this.cur && n !== this.cur && Math.abs(n - this.cur) <= 2) this.paceCheck();
       this.cur = n;
       const spread = this.mode === "book" && this.flip && this.flip.getOrientation && this.flip.getOrientation() === "landscape";
       const two = spread && n > 1 && n < this.n;
@@ -373,6 +385,18 @@
       this.markUI();
       if (this.o.onPage) this.o.onPage(n);
       this.fill();
+    }
+    // More than 6 page turns in 10 seconds is not reading: blur the book for 6 seconds.
+    paceCheck() {
+      const now = Date.now();
+      this.turns = (this.turns || []).filter(t => now - t < 10e3);
+      this.turns.push(now);
+      if (this.turns.length > 6 && this.el && !this.el.classList.contains("toofast")) {
+        this.el.classList.add("toofast"); this.turns = [];
+        clearTimeout(this.slowT);
+        this.slowT = setTimeout(() => { if (this.el) this.el.classList.remove("toofast"); }, 6000);
+        if (this.o.onTooFast) this.o.onTooFast(this.cur);
+      }
     }
     topicAt(n) {
       let found = null;
@@ -409,7 +433,7 @@
         }
       } catch (e) {
         const p = this.pages[i - 1];
-        if (p) p.querySelector(".fb-ph")?.replaceChildren(document.createTextNode(`Page ${i} could not load. Check your internet.`));
+        if (p) p.querySelector(".fb-ph")?.replaceChildren(document.createTextNode(e && e.fbText ? e.fbText : `Page ${i} could not load. Check your internet.`));
       } finally {
         this.pending.delete(i);
       }
@@ -418,6 +442,7 @@
     turn(dir) {
       if (this.mode === "scroll") return this.go(this.cur + dir);
       if (!this.flip) return;
+      if (this.el && this.el.classList.contains("toofast")) return;
       if (this.z > 1.01) this.zoomTo(1);
       if (this.state !== "read") { this.queued = dir; return; }
       if (dir > 0) this.flip.flipNext(); else this.flip.flipPrev();
@@ -734,6 +759,8 @@
       document.removeEventListener("webkitfullscreenchange", this.onFs);
       document.removeEventListener("visibilitychange", this.onVis);
       if (this.onBlurW) { window.removeEventListener("blur", this.onBlurW); window.removeEventListener("focus", this.onFocusW); }
+      if (this.onKeyW) { window.removeEventListener("keyup", this.onKeyW); window.removeEventListener("keydown", this.onKeyW); }
+      clearTimeout(this.slowT);
       clearTimeout(this.calmT); clearTimeout(this.tapT); clearTimeout(this.toastT);
       if (document.fullscreenElement === this.el || document.webkitFullscreenElement === this.el) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
       if (this.wake) { this.wake.release().catch(() => {}); this.wake = null; }
