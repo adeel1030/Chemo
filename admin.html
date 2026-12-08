@@ -498,6 +498,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   .side.more-open .more-item[data-tab="t-site"] { grid-column: 1 / -1; }
 }
 .content > section, .content > .msg { max-width: 1180px; }
+/* The side menu scrolls on its own when the screen is too short for every section (small laptops, zoomed in). */
+@media (min-width: 900px) {
+  .side { height: calc(100vh - 62px); height: calc(100dvh - 62px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+  .side > * { flex-shrink: 0; }
+  .side::-webkit-scrollbar { width: 6px; } .side::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 3px; }
+}
+/* Phones: the "More" panel scrolls if it is taller than the screen. */
+@media (max-width: 899px) { .side.more-open { max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain; } }
 
 /* page head */
 .page-head { margin-bottom: 20px; align-items: center; }
