@@ -197,6 +197,8 @@ service cloud.firestore {
       // Reading record, one document per chapter: last page, highest page, pages seen, minutes, times opened.
       // The student keeps their own; the admin can read it.
       match /reading/{ch} {
+        // The admin copies it when a student's chapters move to a new login (forgot password, old promo account).
+        allow write: if isAdmin();
         allow read: if isAdmin() || (signedIn() && request.auth.uid == uid) || isTeacherOf(uid);
         allow write: if signedIn() && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['last', 'max', 'seen', 'minutes', 'opens', 'total', 'updatedAt'])
@@ -209,6 +211,8 @@ service cloud.firestore {
       // Quiz score, one document per chapter ({chapter}-qb for question bank practice): best, last, number
       // of questions, tries, and hist (the scores of the last few tries). The admin can read it.
       match /quiz/{ch} {
+        // The admin copies it when a student's chapters move to a new login (forgot password, old promo account).
+        allow write: if isAdmin();
         allow read: if isAdmin() || (signedIn() && request.auth.uid == uid) || isTeacherOf(uid);
         allow write: if signedIn() && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['best', 'last', 'total', 'tries', 'at', 'hist'])
@@ -222,6 +226,8 @@ service cloud.firestore {
 
       // Bookmarked pages, one document per chapter. The student keeps their own; the admin can read them.
       match /marks/{ch} {
+        // The admin copies it when a student's chapters move to a new login (forgot password, old promo account).
+        allow write: if isAdmin();
         allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
         allow write: if signedIn() && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['pages', 'at'])
@@ -244,6 +250,17 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['password', 'at'])
         && request.resource.data.password is string;
+    }
+
+    // "Forgot password?" from the login page: the student's name, WhatsApp number and login ID (if they remember
+    // it). Anyone may send one (they are not logged in); only the admin reads it, answers on WhatsApp and removes it.
+    match /helpAsks/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'id', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+        && okPhone(request.resource.data.phone)
+        && request.resource.data.id is string && request.resource.data.id.size() <= 30
+        && request.resource.data.at == request.time;
     }
 
     // Promo codes made by the admin. Anyone may look up one code by its exact name (not list them), so the

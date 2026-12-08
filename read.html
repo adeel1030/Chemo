@@ -528,6 +528,7 @@
         <div class="msg bad" id="login-err" role="alert" hidden></div>
         <button class="btn btn-sun" type="submit" id="login-btn">Log in</button>
         <p class="hint">Log in with your ID, or the WhatsApp number you signed up with, and your password. One ID works on one phone only.</p>
+        <p class="hint" style="margin: 0"><button class="linkish" type="button" data-go-tab="forgot-form">Forgot password?</button> · <button class="linkish" type="button" data-go-tab="forgot-form">Read with only a promo code before?</button></p>
         <div class="new-here"><b>New here?</b><span>Make your free ID in one minute. Got a promo code? Enter it while signing up.</span><button class="btn btn-line" type="button" data-go-tab="signup-form">Sign up free →</button></div>
       </form>
 
@@ -550,6 +551,19 @@
         <button class="btn btn-sun" type="submit" id="su-btn">Sign up free</button>
         <p class="hint">Your ID works on this phone only, like a bought ID. Chapters you buy later open on the same ID. After you log in, we ask your country, city and school once.</p>
         <p class="hint">Already have an ID? <button class="linkish" type="button" data-go-tab="login-form">Log in</button></p>
+      </form>
+
+      <!-- Forgot password: the request goes to Adeel Sir's admin (helpAsks); he checks the number and sends the ID and password on WhatsApp. -->
+      <form id="forgot-form" class="login-card" novalidate hidden>
+        <p class="hint" style="margin: 0">Fill this in. Adeel Sir checks your WhatsApp number and sends your login ID and password on WhatsApp.</p>
+        <div class="field"><label for="fg-name">Your name</label><input id="fg-name" autocomplete="name" maxlength="60" placeholder="e.g. Rahul Sharma"></div>
+        <div class="field"><label for="fg-phone">WhatsApp number you signed up with</label><div class="ph-row"><select id="fg-cc" aria-label="Country code"></select><input id="fg-phone" inputmode="tel" autocomplete="tel-national" placeholder="WhatsApp number"></div></div>
+        <div class="field"><label for="fg-id">Login ID (if you remember it)</label><input id="fg-id" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="30" placeholder="e.g. rahul4321"></div>
+        <div class="msg bad" id="fg-err" role="alert" hidden></div>
+        <div class="msg good" id="fg-ok" role="status" hidden></div>
+        <button class="btn btn-sun" type="submit" id="fg-btn">Send to Adeel Sir</button>
+        <div class="new-here"><b>Read with only a promo code before?</b><span>That old login (no ID, no password) can't come back. Sign up free with the <b>same WhatsApp number</b>. Adeel Sir checks it and moves your promo chapters to your new ID, open till the same date.</span><button class="btn btn-line" type="button" data-go-tab="signup-form">Sign up free →</button></div>
+        <p class="hint"><button class="linkish" type="button" data-go-tab="login-form">← Back to log in</button></p>
       </form>
 
       <p class="hint auth-foot">Don't have the book yet? <a href="index.html#pack">Order here</a> or <a href="index.html#free-sample">read the free sample</a>.<br><a href="policies.html">Terms, refund and privacy policies</a></p>
@@ -793,19 +807,50 @@ $("#pw-eye").addEventListener("click", () => {
   $("#pw-eye").setAttribute("aria-label", show ? "Hide password" : "Show password");
 });
 $("#blocked-back").addEventListener("click", () => show("v-login"));
-document.querySelector(".tabs").addEventListener("click", e => {
-  const b = e.target.closest("[data-tab]");
-  if (!b) return;
-  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
-  ["login-form", "signup-form"].forEach(id => { $("#" + id).hidden = id !== b.dataset.tab; });
-  const [t, sub] = { "login-form": ["Welcome back", "Log in to read your chapters."], "signup-form": ["Join Chemophile", "Free account, free sample, in one minute."] }[b.dataset.tab];
+// Log in, Sign up, or "Forgot password?" (which has no tab button of its own).
+function goTab(tab) {
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", String(x.dataset.tab === tab)));
+  ["login-form", "signup-form", "forgot-form"].forEach(id => { $("#" + id).hidden = id !== tab; });
+  const [t, sub] = { "login-form": ["Welcome back", "Log in to read your chapters."], "signup-form": ["Join Chemophile", "Free account, free sample, in one minute."],
+    "forgot-form": ["Forgot password?", "Adeel Sir sends it to you on WhatsApp."] }[tab];
   $("#auth-title").textContent = t; $("#auth-sub").textContent = sub;
+  if (tab === "forgot-form") {
+    // Fill in what the student already typed on the other forms.
+    if (!$("#fg-name").value) $("#fg-name").value = $("#su-name").value;
+    const typed = $("#login-id").value.trim(), digits = typed.replace(/[\s()+-]/g, "");
+    if (!$("#fg-phone").value) {
+      if ($("#su-phone").value) { ccOptions($("#fg-cc"), $("#su-cc").value); $("#fg-phone").value = $("#su-phone").value; }
+      else if (/^\d{8,15}$/.test(digits)) $("#fg-phone").value = typed;
+    }
+    if (!$("#fg-id").value && typed && !/^\d{8,15}$/.test(digits)) $("#fg-id").value = typed.toLowerCase();
+  }
+}
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) goTab(b.dataset.tab); });
+$("#login-form").addEventListener("click", e => { const b = e.target.closest("[data-go-tab]"); if (b) goTab(b.dataset.goTab); });
+$("#forgot-form").addEventListener("click", e => { const b = e.target.closest("[data-go-tab]"); if (b) goTab(b.dataset.goTab); });
+$("#forgot-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#fg-err"), ok = $("#fg-ok"), fail = t => { err.textContent = t; err.hidden = false; };
+  err.hidden = true; ok.hidden = true;
+  const name = $("#fg-name").value.trim(), phone = phoneFrom($("#fg-cc").value, $("#fg-phone").value), id = $("#fg-id").value.trim().toLowerCase().slice(0, 30);
+  if (name.length < 2) return fail("Enter your name.");
+  if (!phone) return fail($("#fg-cc").value === "91" ? "Enter your 10-digit WhatsApp number." : "Enter your WhatsApp number, and check the country code before it.");
+  $("#fg-btn").disabled = true;
+  const text = `Hello Adeel Sir, I forgot my Chemophile password. Name: ${name}, WhatsApp: ${phoneText(phone)}${id ? `, login ID: ${id}` : ""}.`;
+  try {
+    await addDoc(collection(db, "helpAsks"), { name, phone, id, at: serverTimestamp() });
+    ok.className = "msg good";
+    ok.innerHTML = `✓ Sent. Adeel Sir will check your number and send your login ID and password on WhatsApp. <a href="${wa(text)}" target="_blank" rel="noopener">Also tell him on WhatsApp</a>`;
+  } catch (ex) {
+    ok.className = "msg warn";
+    ok.innerHTML = `Could not send it from here. <a href="${wa(text)}" target="_blank" rel="noopener">Send it to Adeel Sir on WhatsApp</a>`;
+  }
+  ok.hidden = false; $("#fg-btn").disabled = false;
 });
-$("#login-form").addEventListener("click", e => { const b = e.target.closest("[data-go-tab]"); if (b) document.querySelector(`.tabs [data-tab="${b.dataset.goTab}"]`).click(); });
 // "Log in with 98…": from the sign-up form, when the number already has an ID.
 $("#signup-form").addEventListener("click", e => {
   const g = e.target.closest("[data-go-tab]");
-  if (g) { document.querySelector(`.tabs [data-tab="${g.dataset.goTab}"]`).click(); return; }
+  if (g) { goTab(g.dataset.goTab); return; }
   const b = e.target.closest("[data-login-phone]");
   if (!b) return;
   document.querySelector('.tabs [data-tab="login-form"]').click();
@@ -949,7 +994,7 @@ function renderClassPicks() {
 // Known school names while typing (after the catalog loads; again a moment later in case it was slow).
 setTimeout(() => schoolOptions("su-school"), 1500); setTimeout(() => schoolOptions("su-school"), 6000);
 $("#su-cls").addEventListener("change", e => { suTouched = true; if (suRole() !== "teacher" && e.target.value) applyClassTheme(e.target.value === "drop" ? 12 : e.target.value); });
-ccOptions($("#su-cc")); ccOptions($("#cv-cc"));
+ccOptions($("#su-cc")); ccOptions($("#cv-cc")); ccOptions($("#fg-cc"));
 renderClassPicks();
 if (configured) loadCatalog().then(() => { catalogTried = true; renderClassPicks(); });
 $("#signup-form").addEventListener("submit", async e => {
@@ -979,7 +1024,7 @@ $("#signup-form").addEventListener("submit", async e => {
   if (owner) {
     busy = false; $("#su-btn").disabled = false;
     fail("This WhatsApp number already has a Chemophile ID. Log in with this number and your password, or sign up with your own number.");
-    err.insertAdjacentHTML("beforeend", ` <button class="linkish" type="button" data-login-phone="${phone}">Log in with ${esc(phoneText(phone))}</button>`);
+    err.insertAdjacentHTML("beforeend", ` <button class="linkish" type="button" data-login-phone="${phone}">Log in with ${esc(phoneText(phone))}</button> · <button class="linkish" type="button" data-go-tab="forgot-form">Forgot password?</button>`);
     return;
   }
   // A promo code is checked before the account is made: a wrong or full code stops the sign-up here.
@@ -1128,6 +1173,12 @@ async function start(user) {
     return kick("Account not ready", "No chapters are linked to this login ID. Please contact Adeel Sir.", `Hello Adeel Sir, my Chemophile login ID "${loginId}" is not working.`);
   }
   me = snap.data();
+  // Adeel Sir moved this account's chapters to a new login (forgot password, or an old promo account).
+  if (me.movedTo) {
+    if (unwatch) { unwatch(); unwatch = null; }
+    return kick("Your chapters are on a new ID", `Adeel Sir moved your chapters and reading to the login ID "${me.movedId || "new"}". Log in with that ID (or your WhatsApp number) and the password he sent you.`,
+      `Hello Adeel Sir, my Chemophile chapters moved to the ID ${me.movedId || ""}. Please send me its password again.`);
+  }
   pwBase = me.pwAt ? me.pwAt.seconds : 0; pwChangedHere = false;
   if (me.promo) {
     if (unwatch) { unwatch(); unwatch = null; }

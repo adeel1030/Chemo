@@ -1333,7 +1333,18 @@ function renderDash() {
   const go = (btn, to, extra = "") => `<button class="btn btn-line btn-sm" type="button" data-go="${to}"${extra}>${btn}</button>`;
   const wa = (btn, phone, msg, extra = "") => `<a class="btn btn-wa btn-sm" href="${waLink(phone, msg)}" target="_blank" rel="noopener"${extra}>${btn}</a>`;
   const newRev = reviewsIn.filter(x => x.status === "new").length, open = doubts.filter(d => d.status === "open").length, treq = teacherReqs.filter(r => r.status === "pending").length;
+  const helpBtn = a => `<button class="btn btn-line btn-sm" type="button" data-help-done="${esc(a.key)}">✓ Done</button>`;
+  const helpWho = a => `<b>${esc(a.name)}</b> (${esc(phoneText(a.phone))}${a.id ? `, ID ${esc(a.id)}` : ""})`;
   const todo = [
+    ...helpAsks.flatMap(a => {
+      const who = whoAsked(a), ids = who.filter(x => !x.promo), pro = who.filter(x => x.promo);
+      if (!who.length) return [N(`help:${a.key}`, "warn", `🔑 ${helpWho(a)} forgot the password, but no ID has this number${a.id ? " or login ID" : ""}.`, "Ask them on WhatsApp which number or ID they signed up with. If they never made an ID, they tap Sign up free. Then tap Done.", wa("Ask", a.phone, `Hello ${(a.name || "").split(" ")[0]}, this is Adeel Sir (Chemophile). You asked for your password. Which WhatsApp number or login ID did you sign up with?`) + helpBtn(a))];
+      if (!ids.length) return [N(`help:${a.key}`, "warn", `🔑 ${helpWho(a)} asks for a password, but read only with promo code ${esc(pro[0].promo)} (no ID).`, "Tell them to tap Sign up free on the login page with this same number. A Move notice then comes here; tap it and their promo chapters open on the new ID.", wa("Tell them", a.phone, `Hello ${(a.name || "").split(" ")[0]}! Your old Chemophile promo login had no ID or password, so it can't come back. Open ${readerLink()}#signup and tap Sign up free with this same WhatsApp number. I will then move your promo chapters to your new ID.\n- Adeel Sir`) + helpBtn(a))];
+      return ids.map(s => s.password
+        ? N(`help:${a.key}:${s.uid}`, "warn", `🔑 ${helpWho(a)} forgot the password. Their ID is <b>${esc(s.loginId)}</b> (${esc(s.name)}); the password is saved.`, "Check the name and number match, then tap Send: WhatsApp opens with their ID and password. Then tap Done.", wa("Send ID & password", s.phone || a.phone, studentMessage(s, s.password)) + helpBtn(a))
+        : N(`help:${a.key}:${s.uid}`, "bad", `🔑 ${helpWho(a)} forgot the password of ID <b>${esc(s.loginId)}</b> (${esc(s.name)}). No copy of this password is saved (the ID is older than saved passwords).`, "Tap New login: a new ID and password are made and all their chapters, free access and reading move to it. The old ID closes. Then send the new login on WhatsApp.", `<button class="btn btn-sun btn-sm" type="button" data-newlogin="${s.uid}">🔑 New login</button>` + helpBtn(a)));
+    }),
+    ...promoTwins().map(({ old: o, neu: n }) => N(`twin:${o.uid}:${n.uid}`, "warn", `🎟️ <b>${esc(n.name)}</b> made a new ID <b>${esc(n.loginId)}</b> with the same WhatsApp number as an old promo account (${esc(o.name)}, code ${esc(o.promo)}${o.expiresAt && o.expiresAt.toDate && o.expiresAt.toDate() > now ? `, chapters open till ${fmtDate(o.expiresAt)}` : ", promo period over"}).`, "If it is the same student, tap Move: the promo chapters open on the new ID till the same date, their reading moves too, and the old promo account closes.", `<button class="btn btn-sun btn-sm" type="button" data-move="${o.uid}" data-to="${n.uid}">🔁 Move</button>`)),
     ...(newRev ? [N("reviews", "", `${newRev} new student review${newRev > 1 ? "s" : ""}.`, "Open Books & prices → Reviews and tap Show on the ones you want on the website. The others stay hidden.", go("See", "t-catalog"))] : []),
     ...copyAlerts().map(({ r, s }) => N(`copy:${s.uid}:${r.ch}`, "bad", `⚠️ <b>${esc(s.name)}</b> opened ${(r.seen || []).length} pages of ${esc(chName(r.ch))} in ${fmtMins(r.minutes || 0)}. That is too fast to read.`, "Ask them on WhatsApp what happened. If someone else is using the ID or copying pages, tap Block on their card; you can unblock later.", go("Check", "t-students", ` data-filter="all" data-q="${esc(s.loginId || s.name)}"`))),
     ...(open ? [N("doubts", "warn", `${open} doubt${open === 1 ? " is" : "s are"} waiting for your answer.`, "Open Doubts: the student's page opens next to the question. Type the answer and send; the student sees it in the app.", go("Answer", "t-doubts"))] : []),
@@ -2011,7 +2022,8 @@ function studentMessage(s, pw = s.password) {
 let students = [];
 async function loadStudents() {
   const snap = await getDocs(collection(db, "users"));
-  students = snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+  // Accounts whose chapters moved to a new login stay closed and are left out of every list.
+  students = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(s => !s.movedTo)
     .sort((a, b) => ((b.createdAt && b.createdAt.toMillis()) || 0) - ((a.createdAt && a.createdAt.toMillis()) || 0));
   await Promise.all(students.map(async s => {
     try { s.attempts = (await getCountFromServer(collection(db, "users", s.uid, "attempts"))).data().count; }
@@ -2034,6 +2046,9 @@ async function loadStudents() {
   // Saved passwords (needs the latest Firestore rules; without them the messages just leave the password out).
   try { (await getDocs(collection(db, "secrets"))).forEach(d => { const s = students.find(x => x.uid === d.id); if (s) s.password = d.data().password; }); }
   catch (e) {}
+  // "Forgot password?" requests from the login page.
+  try { helpAsks = (await getDocs(collection(db, "helpAsks"))).docs.map(d => ({ ...d.data(), key: d.id })).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0)); }
+  catch (e) { helpAsks = []; }
   studentsLoaded = true;
   publishReach().catch(e => console.warn("reach", e));
   if (!students.length) $("#new-box").open = true;
@@ -2081,6 +2096,119 @@ function numberTaken(phone, uid) {
   return v && v.uid !== uid ? { name: "another student", loginId: v.id } : null;
 }
 const sameNumber = s => !!numberTaken(s.phone, s.uid);
+
+// ---------- forgot password, and old promo accounts ----------
+let helpAsks = [];
+// The same WhatsApp number however it was typed (+91 98…, 98…): its last 10 digits.
+const ph10 = p => String(p || "").replace(/\D/g, "").slice(-10);
+const samePhone = (a, b) => ph10(a).length === 10 && ph10(a) === ph10(b);
+// Who a "forgot password" request is about: the IDs with its number, or with the login ID they typed.
+const whoAsked = a => students.filter(s => samePhone(s.phone, a.phone) || (a.id && s.loginId === a.id));
+// An old promo-code account (no ID, no password) whose reader has since signed up with the same number.
+const promoTwinOf = o => o.promo ? students.find(x => !x.promo && x.uid !== o.uid && samePhone(x.phone, o.phone)) : null;
+const promoTwins = () => students.filter(s => s.promo).map(o => ({ old: o, neu: promoTwinOf(o) })).filter(x => x.neu);
+// Copy the reading record, quiz scores and bookmarks of one account to another (where the new one has none).
+async function copyProgress(fromUid, toUid) {
+  const writes = [];
+  for (const sub of ["reading", "quiz", "marks"]) {
+    const [a, b] = await Promise.all([getDocs(collection(db, "users", fromUid, sub)), getDocs(collection(db, "users", toUid, sub))]);
+    const has = new Set(b.docs.map(d => d.id));
+    a.docs.filter(d => !has.has(d.id)).forEach(d => writes.push([doc(db, "users", toUid, sub, d.id), d.data()]));
+  }
+  for (let i = 0; i < writes.length; i += 400) {
+    const batch = writeBatch(db);
+    writes.slice(i, i + 400).forEach(([r, v]) => batch.set(r, v));
+    await batch.commit();
+  }
+  return writes.length;
+}
+// Move everything from the old account o to the new one n: free access (and a promo code's chapters, open
+// till the code's date), reading, reading days, the WhatsApp number and its login link, and a teacher's
+// students. The old account is closed: logging in to it says which ID the chapters are on now.
+async function moveAccount(o, n) {
+  const now = Date.now(), batch = writeBatch(db), upd = {};
+  const grantTill = new Map(grantsOf(n).map(g => [g.ch, tsMs(g.till)]));
+  const give = (ch, till, code) => { if (tsMs(till) > now && tsMs(till) > (grantTill.get(ch) || 0)) { grantTill.set(ch, tsMs(till)); batch.set(doc(db, "users", n.uid, "grants", ch), { till, code: code || "moved", at: serverTimestamp() }); } };
+  if (o.promo) (o.chapters || []).forEach(ch => give(ch, o.expiresAt, o.promo));
+  grantsOf(o).forEach(g => give(g.ch, g.till, g.code));
+  const days = [...new Set([...(n.readDays || []), ...(o.readDays || [])])].sort().slice(-800);
+  if (days.length) upd.readDays = days;
+  if (!n.phone && o.phone) upd.phone = o.phone;
+  upd.lastSeenAt = serverTimestamp(); upd.grantsAt = serverTimestamp(); upd.movedFrom = arrayUnion(o.uid);
+  batch.update(doc(db, "users", n.uid), upd);
+  batch.update(doc(db, "users", o.uid), { active: false, movedTo: n.uid, movedId: n.loginId, movedAt: serverTimestamp(), phone: null, oldPhone: o.phone || null });
+  students.filter(x => x.teacherUid === o.uid).forEach(x => batch.update(doc(db, "users", x.uid), { teacherUid: n.uid }));
+  const phone = upd.phone || n.phone;
+  const link = p => phones.get(p);
+  if (o.phone && link(o.phone) && link(o.phone).uid === o.uid && o.phone !== phone) batch.delete(doc(db, "phones", o.phone));
+  // The number logs in to the new ID, unless it belongs to yet another student.
+  if (PHONE_RE.test(phone || "") && (!link(phone) || [o.uid, n.uid].includes(link(phone).uid))) batch.set(doc(db, "phones", phone), { id: n.loginId, uid: n.uid });
+  await batch.commit();
+  const copied = await copyProgress(o.uid, n.uid).catch(ex => { console.warn("progress", ex); return -1; });
+  return copied;
+}
+// Forgot password, and no saved copy of it: a new login ID and password with everything of the old ID on it.
+async function newLogin(o, id, pw) {
+  const raw = (await getDoc(doc(db, "users", o.uid))).data() || {};
+  const sec = initializeApp(firebaseConfig, "create-" + Date.now());
+  try {
+    const secAuth = initializeAuth(sec, { persistence: inMemoryPersistence });
+    const cred = await createUserWithEmailAndPassword(secAuth, idToEmail(id), pw);
+    const data = { ...raw };
+    ["deviceId", "deviceInfo", "boundAt", "pwAt", "wakeAsk", "phone", "readDays", "movedFrom"].forEach(k => delete data[k]);
+    Object.assign(data, { loginId: id, active: true, deviceId: null, deviceInfo: null, boundAt: null, createdAt: raw.createdAt || serverTimestamp() });
+    await setDoc(doc(db, "users", cred.user.uid), data);
+    await setDoc(doc(db, "secrets", cred.user.uid), { password: pw, at: serverTimestamp() }).catch(() => {});
+    await signOut(secAuth);
+    const n = { ...data, uid: cred.user.uid, grants: [] };
+    const copied = await moveAccount({ ...o, readDays: raw.readDays || [] }, n);
+    return { n: { ...n, phone: o.phone }, copied };
+  } finally { deleteApp(sec).catch(() => {}); }
+}
+// The dialog for a new login: ID and password filled in, the admin may change them.
+function newLoginDialog(o) {
+  const base = String(o.loginId || o.name || "student").toLowerCase().replace(/[^a-z]/g, "").slice(0, 14) || "student";
+  openDialog(`New login for ${o.name}`, `<p class="hint" style="margin-top: 0">For a student who forgot the password when no copy of it is saved. A new login ID and password are made. Their chapters, end date, monthly plan, free access, reading, quiz scores and WhatsApp number all move to it, and the old ID <b>${esc(o.loginId)}</b> closes (logging in to it shows the new ID). They log in once on their phone.</p>
+    <div class="field"><label for="nl-id">New login ID</label><input id="nl-id" value="${esc(base + Math.floor(100 + Math.random() * 900))}" autocapitalize="none" spellcheck="false"></div>
+    <div class="field"><label for="nl-pw">New password</label><input id="nl-pw" value="${esc(genPassword())}" autocomplete="off"></div>`, async () => {
+    const id = val("nl-id").toLowerCase(), pw = val("nl-pw");
+    if (!ID_PATTERN.test(id)) throw new Error("Login ID: lowercase letters, numbers and . _ - only, 3 to 24 characters.");
+    if (pw.length < 6) throw new Error("Use at least 6 characters for the password.");
+    let r;
+    try { r = await newLogin(o, id, pw); }
+    catch (ex) { if (ex.code === "auth/email-already-in-use") throw new Error(`The login ID "${id}" is taken. Try another one.`); throw ex; }
+    // Their "forgot password" requests are answered by this.
+    const asked = helpAsks.filter(a => samePhone(a.phone, o.phone) || (a.id && a.id === o.loginId));
+    await deleteAll(asked.map(a => doc(db, "helpAsks", a.key))).catch(ex => console.warn("help asks", ex));
+    const text = studentMessage(r.n, pw);
+    setTimeout(() => openDialog("New login made", `<p style="margin-top: 0">✓ <b>${esc(o.name)}</b> now logs in with <b>${esc(id)}</b>. Everything moved${r.copied > 0 ? ` (${r.copied} reading and score records)` : ""}; the old ID ${esc(o.loginId)} is closed.${r.copied < 0 ? " Their reading history could not be copied (publish the latest Firestore rules); it stays on the old ID. Chapters and free access moved." : ""}</p>
+      <div class="creds"><pre>${esc(text)}</pre></div>
+      <a class="btn btn-wa" href="${waLink(r.n.phone, text)}" target="_blank" rel="noopener">Send on WhatsApp</a>`, null), 0);
+    await loadStudents(); renderDash();
+  }, null, { saveLabel: "Make new login" });
+}
+// Old promo account → the new ID made with the same number.
+function moveDialog(o, n) {
+  const till = o.expiresAt && o.expiresAt.toDate ? o.expiresAt.toDate() : null, open = till && till > new Date();
+  openDialog(`Move ${o.name}'s promo chapters`, `<p style="margin-top: 0">Old promo account: <b>${esc(o.name)}</b>, code <b>${esc(o.promo)}</b>, ${esc(phoneText(o.phone))}, ${(o.chapters || []).length} chapter${(o.chapters || []).length === 1 ? "" : "s"}${open ? `, open till ${fmtDate(till)}` : ", promo period over"}.</p>
+    <p>New ID: <b>${esc(n.name)}</b> · <b>${esc(n.loginId)}</b> · ${esc(phoneText(n.phone))}</p>
+    <p class="hint">Check on WhatsApp that it is the same student. ${open ? `The promo chapters open on the new ID as free access till ${fmtDate(till)}.` : "The promo period is over, so no chapter opens; only their reading moves."} Their reading and quiz scores move too, and the old promo account closes.</p>`, async () => {
+    const copied = await moveAccount(o, n);
+    const text = `Hello ${(n.name || "").split(" ")[0]}! Your old Chemophile promo chapters${open ? ` are now open on your ID ${n.loginId} till ${fmtDate(till)}` : ` and reading are now on your ID ${n.loginId}`}. Log in at ${readerLink()} with your ID (or WhatsApp number) and your password. Happy reading!\n- Adeel Sir`;
+    setTimeout(() => openDialog("Moved", `<p style="margin-top: 0">✓ Moved to <b>${esc(n.loginId)}</b>${copied > 0 ? ` with ${copied} reading and score records` : ""}. The old promo account is closed.</p><a class="btn btn-wa" href="${waLink(n.phone, text)}" target="_blank" rel="noopener">Tell ${esc((n.name || "").split(" ")[0])} on WhatsApp</a>`, null), 0);
+    await loadStudents(); renderDash();
+  }, null, { saveLabel: "Move" });
+}
+document.addEventListener("click", async e => {
+  const m = e.target.closest("[data-move]"), nl = e.target.closest("[data-newlogin]"), done = e.target.closest("[data-help-done]");
+  if (m) { const o = students.find(x => x.uid === m.dataset.move), n = students.find(x => x.uid === m.dataset.to); if (o && n) moveDialog(o, n); }
+  if (nl) { const o = students.find(x => x.uid === nl.dataset.newlogin); if (o) newLoginDialog(o); }
+  if (done) {
+    done.disabled = true;
+    try { await deleteAll([doc(db, "helpAsks", done.dataset.helpDone)]); helpAsks = helpAsks.filter(a => a.key !== done.dataset.helpDone); renderDash(); }
+    catch (ex) { done.disabled = false; done.textContent = "Could not remove"; }
+  }
+});
 // Students with the same name in the same class: maybe one student with two IDs. (Teachers left out.)
 const nameKey = n => String(n || "").toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, " ").trim();
 function sameNameGroups() {
@@ -2409,6 +2537,7 @@ function renderStudents() {
         <button class="btn btn-line btn-sm" type="button" data-act="details">Edit details</button>
         ${s.role === "teacher" ? `<button class="btn btn-line btn-sm" type="button" data-teach="${s.uid}">👩‍🏫 Their students</button>` : `<button class="btn btn-line btn-sm" type="button" data-act="teacher">👩‍🏫 ${teacherOf(s) ? "Change teacher" : "Put under a teacher"}</button>`}
         <button class="btn btn-line btn-sm" type="button" data-act="give">Free access</button>
+        ${s.promo ? (promoTwinOf(s) ? `<button class="btn btn-line btn-sm" type="button" data-move="${s.uid}" data-to="${promoTwinOf(s).uid}">🔁 Move to ${esc(promoTwinOf(s).loginId)}</button>` : "") : `<button class="btn btn-line btn-sm" type="button" data-newlogin="${s.uid}" title="Forgot password and no copy saved">🔑 New login</button>`}
         ${s.deviceId && !s.promo ? `<button class="btn btn-line btn-sm" type="button" data-act="reset">Device reset</button>` : ""}
         <button class="btn btn-danger btn-sm" type="button" data-act="del">Delete</button>
         </div></details>
