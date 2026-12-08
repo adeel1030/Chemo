@@ -11,7 +11,7 @@ import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = "https://chemophile.maproductsindia.com";
+const SITE = "https://chemophile.in";
 const PROJECT = "chemophile-ec269";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/catalog/`;
 const today = new Date().toISOString().slice(0, 10);

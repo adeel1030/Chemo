@@ -6,4 +6,4 @@ Disallow: /chapter-info-prompt.txt
 Disallow: /question-bank-prompt.txt
 Disallow: /tools/
 
-Sitemap: https://chemophile.maproductsindia.com/sitemap.xml
+Sitemap: https://chemophile.in/sitemap.xml

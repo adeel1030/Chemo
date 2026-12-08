@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Chemophile</title>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #14124a; color: #fff; font: 16px system-ui, sans-serif; }</style>
+<script>
+// Someone who opened the old address (chemophile.maproductsindia.com) arrives here with what that browser had saved
+// for Chemophile: above all the device ID their login is locked to, so they are not locked out on the new address.
+// The saved data comes in the part after "#" (it is never sent to any server). Then they go on to the page they opened.
+(function () {
+  var h = new URLSearchParams(location.hash.slice(1)), to = h.get("to") || "/";
+  if (!/^\/(?!\/)/.test(to)) to = "/";
+  try {
+    var data = JSON.parse(decodeURIComponent(escape(atob(h.get("d") || ""))));
+    Object.keys(data).forEach(function (k) {
+      if (k.indexOf("chemophile") !== 0 || typeof data[k] !== "string") return;
+      // The device ID always comes across (the login is locked to it); other settings only if not set here yet.
+      if (k === "chemophile-device" || localStorage.getItem(k) === null) localStorage.setItem(k, data[k]);
+    });
+  } catch (e) {}
+  location.replace(to);
+})();
+</script>
+</head><body><p>Opening Chemophile…</p></body></html>

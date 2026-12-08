@@ -7,7 +7,7 @@
 //   has     a function telling whether a file already exists in the site (for covers saved before)
 // Returns { files: [{ path, text } | { path, b64 }], pages: [paths of the pages] }.
 export function buildStudy(A, cat, covers, has = () => false, today = new Date().toISOString().slice(0, 10)) {
-  const SITE = "https://chemophile.maproductsindia.com";
+  const SITE = "https://chemophile.in";
   const files = [];
   const coverPath = c => {
     const k = `${c.cls}-${c.n}`, d = covers[k];
