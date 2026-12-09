@@ -166,12 +166,14 @@ function typeOf(c) {
 // Skill Series books name their booklets C1, P2, M3, B1 (Chemistry, Physics, Maths, Biology).
 const SKILL_LETTER = { chem: "C", phy: "P", maths: "M", bio: "B" };
 const skillNo = c => isSkill(c.cls) && SKILL_LETTER[kindOf(c)] ? `${SKILL_LETTER[kindOf(c)]}${numIn(c)}` : "";
-const kindLabel = (c, short) => kindOf(c) === "special" ? TYPES[typeOf(c)].label : KINDS[kindOf(c)][short ? "short" : "label"];
+// An extra booklet: the 101–199 ones, or one in a subject's numbers whose type is not a chapter (a question bank at 11-10).
+const extraLike = c => !isPart(c) && (kindOf(c) === "special" || typeOf(c) !== "chapter");
+const kindLabel = (c, short) => extraLike(c) ? TYPES[typeOf(c)].label : KINDS[kindOf(c)][short ? "short" : "label"];
 // The number shown after the label. Chemistry Plus keeps its own number (11-S3 is Chemistry Plus 3); the other
 // extra booklets count within their type (Mock Test Paper 1, 2 …), and one of a kind has no number.
 function noIn(c) {
-  if (kindOf(c) !== "special" || isPart(c) || typeOf(c) === "plus") return String(numIn(c));
-  const ty = typeOf(c), same = [...CHAPTERS, ...SOON_CHAPTERS].filter(x => +x.cls === +c.cls && kindOf(x) === "special" && !isPart(x) && typeOf(x) === ty).map(x => +x.n).sort((a, b) => a - b);
+  if (!extraLike(c) || typeOf(c) === "plus") return String(numIn(c));
+  const ty = typeOf(c), same = [...CHAPTERS, ...SOON_CHAPTERS].filter(x => +x.cls === +c.cls && extraLike(x) && typeOf(x) === ty).map(x => +x.n).sort((a, b) => a - b);
   const i = same.indexOf(+c.n);
   return i < 0 ? String(numIn(c)) : same.length > 1 ? String(i + 1) : "";
 }

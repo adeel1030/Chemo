@@ -235,6 +235,8 @@ dialog.wide-dlg { width: min(900px, 96vw); max-width: 96vw; }
 .next-step:not(.bad):not(.warn) { background: var(--paper); color: var(--fg); }
 /* Upload many PDFs: one row per file, with the chapter it goes to. */
 .bulk-list { display: grid; gap: 8px; }
+.imp-map { max-height: 46vh; overflow: auto; border: 1px solid var(--line, #e3e1ea); border-radius: 10px; padding: 4px 10px; }
+.imp-map p { margin: 6px 0; }
 .bulk-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .bulk-row .fn { font-size: .88rem; overflow-wrap: anywhere; }
 .bulk-row .fn small { color: var(--muted); }
@@ -1083,7 +1085,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="chap-cls">Class or book</label><select id="chap-cls"></select></div>
           <div class="field" data-kind-f><label for="chap-kind">Subject</label><select id="chap-kind" data-kind-sel></select></div>
           <div class="cat-bookname"><span class="cat-sub" id="chap-book-name"></span></div>
-          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button></div>
+          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="import-all">📦 Import all (list + info + questions + PDFs)</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button></div>
         </div>
         <div class="meter" aria-hidden="true"><i id="chap-meter" style="width: 0"></i></div>
         <div class="chips" id="chap-filters" role="group" aria-label="Show"></div>
@@ -1100,7 +1102,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209a"></script>
+<script src="js/chapters.js?v=20261209b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -3543,7 +3545,7 @@ const INFO_KEYS = { title: "title", "chapter name": "title", short: "short", "sh
   pages: "pages", "total pages": "pages", figures: "fig", diagrams: "fig", "figures and diagrams": "fig",
   "solved examples": "solved", solved: "solved", "practice questions": "practice", practice: "practice",
   qr: "qr", "qr codes": "qr", "qr simulations": "qr", highlight: "hl", highlights: "hl", topic: "topic", note: "note", notes: "note", quiz: "quiz",
-  card: "card", flashcard: "card", formula: "card" };
+  card: "card", flashcard: "card", formula: "card", class: "skip", subject: "skip", type: "skip" };
 // H_2O → H<sub>2</sub>O and Cu^{2+} → Cu<sup>2+</sup>; everything else stays plain text.
 const chemHtml = s => esc(String(s).trim()).replace(/_\{([^}]*)\}/g, "<sub>$1</sub>").replace(/_(\d+)/g, "<sub>$1</sub>")
   .replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>").replace(/\^(\d*[+\-−]|\d+)/g, "<sup>$1</sup>");
@@ -3573,6 +3575,7 @@ function parseInfo(text) {
     }
     seen = true;
     const v = m[2].trim();
+    if (k === "skip") continue;
     if (k === "quiz") { quiz = v ? [v] : []; continue; }
     if (k === "note") { if (v) warns.push("Note: " + v); continue; }
     if (k === "hl") { if (v && hl.length < 8) hl.push(chemHtml(v).slice(0, 200)); continue; }
@@ -3971,7 +3974,9 @@ async function commit(change, done) {
     const n = clone(base);
     const problem = change(n);
     if (problem) throw new Error(problem);
-    tx.set(ref, { data: JSON.stringify(n), updatedAt: serverTimestamp() });
+    const data = JSON.stringify(n);
+    if (data.length > 1000000) throw new Error(`The book list is too big to save (${Math.round(data.length / 1000)} KB; Firebase takes about 1000 KB). Shorten some chapter info (fewer flashcards or topics) and try again.`);
+    tx.set(ref, { data, updatedAt: serverTimestamp() });
     return n;
   });
   applyCatalog(clone(next));
@@ -4989,7 +4994,230 @@ function bulkUploadDialog() {
     if (e.target.matches("[data-k], [data-cls]")) { check(g); draw(); }
   });
 }
-$("#t-chapters").addEventListener("click", e => { if (e.target.closest('[data-chap="bulk-up"]')) bulkUploadDialog(); if (e.target.closest('[data-chap="subjects"]')) subjectsDialog(); if (e.target.closest('[data-chap="en-pairs"]')) englishPairsDialog(); });
+// ---------- import everything at once ----------
+// The booklet team's files in one go: the list (booklet-list.csv: Key, Class, Subject, Type, Title, Pages), the info +
+// quiz text and the question banks (### <key> sections), the English pairing list, and any PDFs named by their key
+// (9-S2.pdf, 9-S2 EN.pdf, 9-S2 Sample.pdf). Each key in the list finds its place on the website by itself: the booklet
+// already there (by the key saved at an earlier import, by its name, or for a question bank / revision / mock test by
+// its kind and subject), else a new number in its subject. Run it again with more PDFs: the same keys land in the same places.
+const LIST_TYPE = { chapter: "chapter", "chapter booklet": "chapter", "question bank": "qbank", "one shot revision": "oneshot", "chemistry plus": "plus", plus: "plus",
+  "complete volume": "volume", "mock test paper": "mock", "mock test papers": "mock", "mock test": "mock", "quick revision sheet": "quick", "quick revision sheets": "quick", bonus: "bonus" };
+const SKILL_KIND = { C: "chem", P: "phy", M: "maths", B: "bio" };
+const normTitle = s => String(s || "").toLowerCase().replace(/<[^>]+>/g, "").replace(/\(?\bbonus\b\)?:?/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+const codeOf = s => String(s || "").trim().replace(/^[#*\s]+|[*\s]+$/g, "").replace(/\s+/g, "").toLowerCase();
+function csvRows(text) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === "," || ch === "\t") { row.push(cur.trim()); cur = ""; }
+    else if (ch === "\n") { row.push(cur.trim()); rows.push(row); row = []; cur = ""; }
+    else if (ch !== "\r") cur += ch;
+  }
+  if (cur.trim() || row.length) { row.push(cur.trim()); rows.push(row); }
+  return rows.filter(r => r.some(x => x));
+}
+// The list → [{ code, cls (a number, or "skill"), subject, type, title, pages }] and errors.
+function listBooklets(text) {
+  const rows = csvRows(String(text || "").replace(/^﻿/, "")), errs = [], out = [];
+  if (!rows.length) return { list: out, errs: ["The booklet list is empty."] };
+  const head = rows[0].map(h => h.toLowerCase()), col = n => head.findIndex(h => h === n || h.startsWith(n));
+  const at = { code: col("key"), cls: col("class"), subject: col("subject"), type: col("type"), title: col("title"), pages: col("pages") };
+  if (at.code < 0 || at.title < 0) return { list: out, errs: ["The booklet list needs its first line: Key,Class,Subject,Type,Title,Pages,Status"] };
+  const seen = new Set();
+  rows.slice(1).forEach((r, i) => {
+    const code = (r[at.code] || "").trim(), cl = (r[at.cls] || "").trim(), ty = (r[at.type] || "chapter").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+    if (!code) return;
+    const where = `List line ${i + 2} (${code})`;
+    if (seen.has(codeOf(code))) { errs.push(`${where}: this key is in the list twice.`); return; }
+    seen.add(codeOf(code));
+    const skill = /^skill/i.test(code) || /^skill/i.test(cl), type = LIST_TYPE[ty];
+    if (!type) { errs.push(`${where}: type "${r[at.type]}" is not one of: Chapter, Question Bank, One-shot Revision, Chemistry Plus, Complete Volume, Mock Test Paper, Quick Revision Sheet, Bonus.`); return; }
+    const cls = skill ? "skill" : parseInt(cl || code, 10);
+    if (!skill && !(cls > 0)) { errs.push(`${where}: no class.`); return; }
+    out.push({ code, cls, subject: (r[at.subject] || "").trim(), type, title: (r[at.title] || "").trim().slice(0, 140), pages: parseInt(r[at.pages], 10) || null });
+  });
+  return { list: out, errs };
+}
+// Where each booklet of the list goes on the website.
+function planImport(list) {
+  const chs = cat.chapters, errs = [];
+  let skillCls = +Object.keys(SKILL)[0] || null, newBook = null;
+  if (list.some(r => r.cls === "skill") && !skillCls) {
+    skillCls = Math.max(100, ...cat.books.map(b => +b.cls)) + 1;
+    const fr = [...new Set(list.map(r => r.cls).filter(c => c !== "skill"))].sort((a, b) => a - b);
+    newBook = { cls: skillCls, name: "Skill Series", label: "Skill Series", for: fr.length ? fr : [9, 10, 11, 12] };
+  }
+  const clsOf = r => r.cls === "skill" ? skillCls : r.cls;
+  const wantKey = r => {
+    if (r.cls !== "skill") { const k = parseKey(r.code); return k && +k.split("-")[0] === +r.cls ? k : null; }
+    const m = r.code.match(/skill\s*-?\s*([cpmb])\s*(\d+)$/i);
+    return m ? `${skillCls}-${KINDS[SKILL_KIND[m[1].toUpperCase()]].from + +m[2]}` : null;
+  };
+  const taken = new Set(chs.map(ckey)), claimed = new Set(), plan = list.map(r => ({ r, k: "", isNew: false, was: "" }));
+  const free = c => !claimed.has(ckey(c)) && !isPart(c);
+  const claim = (o, c) => { o.k = ckey(c); o.was = c.title; claimed.add(o.k); };
+  plan.forEach(o => { const c = chs.find(c => free(c) && codeOf(c.code) === codeOf(o.r.code)); if (c) claim(o, c); });
+  plan.forEach(o => {
+    if (o.k) return;
+    const want = wantKey(o.r), t = normTitle(o.r.title);
+    const hit = chs.filter(c => +c.cls === +clsOf(o.r) && free(c) && normTitle(c.title) === t).sort((a, b) => (ckey(b) === want) - (ckey(a) === want))[0];
+    if (hit) claim(o, hit);
+  });
+  plan.forEach(o => {
+    if (o.k || o.r.type === "chapter" || o.r.type === "plus") return;
+    const hit = chs.find(c => +c.cls === +clsOf(o.r) && free(c) && typeOf(c) === o.r.type && subjectOf(c).toLowerCase() === o.r.subject.toLowerCase());
+    if (hit) claim(o, hit);
+  });
+  plan.forEach(o => {
+    if (o.k) return;
+    const cl = clsOf(o.r), want = wantKey(o.r);
+    if (!want) { errs.push(`${o.r.code}: can't read this key (write it like 9-5, 9-S2, 10-H1, 12-A3 or Skill-C1).`); return; }
+    if (!newBook && !cat.books.some(b => +b.cls === +cl)) { errs.push(`${o.r.code}: ${clsName(cl)} is not added yet. Add the class first (+ Add class).`); return; }
+    const n0 = +want.split("-")[1], kind = kindOf({ n: n0 }), K = KINDS[kind], used = k => taken.has(k) || claimed.has(k);
+    let k = `${cl}-${n0}`;
+    if (used(k)) { let n = K.from + 1; while (used(`${cl}-${n}`) && n < K.from + kindMax(kind)) n++; k = `${cl}-${n}`; }
+    if (used(k)) { errs.push(`${o.r.code}: no free number left in ${KINDS[kind].head}.`); return; }
+    o.k = k; o.isNew = true; claimed.add(k);
+  });
+  const left = chs.filter(c => !claimed.has(ckey(c)) && !isPart(c) && plan.some(o => +clsOf(o.r) === +c.cls));
+  return { plan, errs, newBook, skillCls, left };
+}
+// The .txt files → info + quiz and question banks by list key, the English pairing list, and errors.
+async function importTexts(files, list) {
+  const codes = new Map(list.map(r => [codeOf(r.code), r.code])), info = new Map(), qb = new Map(), pairs = [], errs = [];
+  for (const f of files) {
+    const t = (await f.text()).replace(/^﻿/, "").replace(/\r/g, "");
+    if (!/^\s*###/m.test(t)) {
+      t.split("\n").map(l => l.trim()).filter(l => /\.pdf\b/i.test(l)).forEach(l => { const [hi, en] = l.split(/\s*(?:=>|\t|\||,)\s*/); if (hi && en) pairs.push([hi.trim(), en.trim()]); });
+      if (!pairs.length) errs.push(`${f.name}: no "### key" lines and no PDF pairs: nothing to read.`);
+      continue;
+    }
+    const isInfo = /^\s*title\s*[:：]/im.test(t), to = isInfo ? info : qb;
+    t.split(/^\s*###[ \t]*/m).slice(1).forEach(p => {
+      const nl = p.indexOf("\n"), head = (nl < 0 ? p : p.slice(0, nl)).trim(), body = nl < 0 ? "" : p.slice(nl + 1);
+      const code = codes.get(codeOf(head.split(/\s+/)[0])) || codes.get(codeOf(head));
+      if (!code) { errs.push(`${f.name}: "### ${head.slice(0, 40)}" is not in the booklet list.`); return; }
+      to.set(code, (to.get(code) || []).concat(body));
+    });
+  }
+  const out = new Map(), get = code => out.get(code) || out.set(code, {}).get(code);
+  for (const [code, bodies] of info) {
+    const p = parseInfo(bodies.join("\n")), x = get(code);
+    (p.errs || []).forEach(e => errs.push(`${code}: ${e}`));
+    if (!p.info) { errs.push(`${code}: no Title: line in its info.`); continue; }
+    x.info = p.info;
+    if (p.quiz != null) { const r = parseQuiz(p.quiz); r.errs.slice(0, 3).forEach(e => errs.push(`${code} quiz: ${e}`)); if (!r.errs.length && r.qs.length) x.qs = r.qs; }
+  }
+  for (const [code, bodies] of qb) {
+    const r = parseQB(bodies.join("\n\n")), x = get(code);
+    r.errs.slice(0, 3).forEach(e => errs.push(`${code} question bank: ${e}`));
+    if (!r.errs.length && r.qs.length) { if (JSON.stringify(r.qs).length > 900000) errs.push(`${code} question bank: too much text for one bank.`); else x.qb = r.qs; }
+  }
+  return { data: out, pairs, errs };
+}
+// PDFs → { code: { hi, en, sample } } by the file name (9-S2.pdf, "9-S2 EN.pdf", "9-S2 Sample.pdf") or the pairing list.
+function importPdfs(files, list, pairs) {
+  const codes = new Map(list.map(r => [codeOf(r.code), r.code])), out = new Map(), errs = [], byName = new Map(files.map(f => [f.name.toLowerCase(), f]));
+  const put = (code, mode, f) => { const x = out.get(code) || out.set(code, {}).get(code); if (x[mode]) errs.push(`${code}: two ${mode === "hi" ? "Hinglish" : mode === "en" ? "English" : "sample"} PDFs (${x[mode].name}, ${f.name}).`); else x[mode] = f; };
+  const enByPair = new Map();
+  pairs.forEach(([hi, en]) => { const code = codes.get(codeOf(hi.replace(/\.pdf$/i, ""))); if (code) enByPair.set(en.toLowerCase().replace(/\.pdf$/i, "") + ".pdf", code); });
+  for (const f of files) {
+    const nm = f.name.toLowerCase();
+    if (enByPair.has(nm)) { put(enByPair.get(nm), "en", f); continue; }
+    const m = f.name.replace(/\.pdf$/i, "").match(/^(.+?)(?:[\s_-]*\(?\b(en|eng|english|sample|free\s*sample)\)?)?$/i);
+    const code = m && codes.get(codeOf(m[1]));
+    if (!code) { errs.push(`${f.name}: no key from the list in its name (name it like 9-S2.pdf, 9-S2 EN.pdf or 9-S2 Sample.pdf).`); continue; }
+    put(code, !m[2] ? "hi" : /^e/i.test(m[2]) ? "en" : "sample", f);
+  }
+  if (byName.size !== files.length) errs.push("Two PDFs have the same name.");
+  return { pdfs: out, errs };
+}
+function importAllDialog() {
+  let st = null;
+  openDialog("📦 Import all booklets", `
+    <p class="cat-sub">Choose the booklet team's files. <b>1)</b> the list (booklet-list.csv). <b>2)</b> all the .txt files: info + quiz, the question banks and english-pairs.txt. <b>3)</b> PDFs, if you have them now (9-S2.pdf, 9-S2 EN.pdf, 9-S2 Sample.pdf): as many as you like, one zip's worth at a time. Each booklet goes to its own class and subject by itself: check the list below, then tap <b>Import</b>.</p>
+    <div class="field"><label for="d-imp-list">1) Booklet list (.csv)</label><input id="d-imp-list" type="file" accept=".csv,.txt,text/csv,text/plain"></div>
+    <div class="field"><label for="d-imp-txt">2) Info, quiz, question bank and pairing files (.txt)</label><input id="d-imp-txt" type="file" accept=".txt,.md,text/plain" multiple></div>
+    <div class="field"><label for="d-imp-pdf">3) PDFs (optional)</label><input id="d-imp-pdf" type="file" accept="application/pdf,.pdf" multiple></div>
+    <label class="cat-check"><input type="checkbox" id="d-imp-rep"> <span>Upload PDFs again even if that booklet already has one (otherwise they are skipped).</span></label>
+    <div id="d-imp-out" class="bulk-list" role="status"></div>`,
+    async () => {
+      if (!st) throw new Error("Choose the booklet list first.");
+      if (st.errs.length) throw new Error(`Fix these first: ${st.errs.slice(0, 3).join(" · ")}`);
+      const { plan, newBook, data, pdfs } = st, rep = dlg.querySelector("#d-imp-rep").checked, out = dlg.querySelector("#d-imp-out");
+      const say = t => { out.innerHTML = `<p class="cat-sub"><b>${esc(t)}</b></p>`; };
+      dlg.querySelectorAll("#d-imp-list, #d-imp-txt, #d-imp-pdf, #d-imp-rep, [data-dlg], .dlg-x").forEach(x => { x.disabled = true; });
+      let lock = null; try { lock = await navigator.wakeLock?.request("screen"); } catch (err) {}
+      try {
+        say("1/4 · Putting every booklet in its place…");
+        const fresh = plan.filter(o => o.isNew);
+        await commit(next => {
+          if (newBook && !next.books.some(b => +b.cls === newBook.cls)) next.books.push(newBook);
+          plan.forEach(o => {
+            let c = next.chapters.find(x => ckey(x) === o.k);
+            if (!c) { if (!o.isNew) return; const [cl, nn] = o.k.split("-").map(Number); c = { cls: cl, n: nn, title: o.r.title, short: "", tag: "", pages: o.r.pages, soon: true, price: {}, mrp: {}, topics: [] }; next.chapters.push(c); }
+            c.type = o.r.type; c.code = o.r.code;
+          });
+        }, `${plan.length} booklets placed${fresh.length ? ` (${fresh.length} new, Coming soon)` : ""}.`);
+        const infos = plan.filter(o => data.get(o.r.code) && (data.get(o.r.code).info || data.get(o.r.code).qs)).map(o => ({ k: o.k, info: data.get(o.r.code).info || null, qs: data.get(o.r.code).qs || null, warns: [], isNew: false }));
+        if (infos.length) { say(`2/4 · Saving the info and quizzes of ${infos.length} booklets…`); await saveInfo(infos); }
+        const qbs = plan.filter(o => data.get(o.r.code) && data.get(o.r.code).qb).map(o => ({ k: o.k, qs: data.get(o.r.code).qb }));
+        for (let i = 0; i < qbs.length; i += 40) { say(`3/4 · Saving question banks ${i + 1}–${Math.min(i + 40, qbs.length)} of ${qbs.length}…`); await saveQB(qbs.slice(i, i + 40)); }
+        const jobs = [];
+        plan.forEach(o => { const p = pdfs.get(o.r.code); if (!p) return; const c = cat.chapters.find(x => ckey(x) === o.k) || {};
+          if (p.hi) jobs.push({ o, mode: "hi", f: p.hi, skip: !rep && uploaded.get(o.k) });
+          if (p.en) jobs.push({ o, mode: "en", f: p.en, skip: !rep && +c.enPages > 0 });
+          if (p.sample) jobs.push({ o, mode: "sample", f: p.sample, skip: !rep && +c.samplePages > 0 }); });
+        const todo = jobs.filter(j => !j.skip), done = [], bad = [];
+        let covers = {};
+        for (const [i, j] of todo.entries()) {
+          const name = `${j.o.r.code}${j.mode === "en" ? " English" : j.mode === "sample" ? " sample" : ""}`, line = t => say(`4/4 · PDF ${i + 1} of ${todo.length} · ${name}: ${t}`);
+          try {
+            if (j.mode === "hi") { const r = await uploadChapter(j.o.k, j.f, line, { collectCover: true }); if (!r.ok) throw new Error(r.msg); if (r.cover) covers[j.o.k] = r.cover; }
+            else await uploadExtraPdf(j.o.k, j.f, j.mode, line);
+            done.push(name);
+          } catch (ex) { bad.push(`${name} (${ex.message || ex.code})`); }
+          if (Object.keys(covers).length >= 10 || (i === todo.length - 1 && Object.keys(covers).length)) { await saveCovers(covers).catch(ex => bad.push(`covers: ${saveError(ex)}`)); covers = {}; }
+        }
+        renderChapRows(); renderDash();
+        const skipped = jobs.length - todo.length;
+        catSay(`Import done: ${plan.length} booklets (${fresh.length} new), ${infos.length} with info, ${qbs.length} question banks${jobs.length ? `, ${done.length} PDFs uploaded${skipped ? `, ${skipped} skipped (already uploaded)` : ""}` : ""}.${fresh.length ? " New booklets are Coming soon: set the price, then make them Live." : ""}${bad.length ? ` Not uploaded: ${bad.join(", ")}. Choose those PDFs again.` : ""}`, bad.length ? "bad" : "good");
+      } finally {
+        if (lock) lock.release().catch(() => {});
+        dlg.querySelectorAll("#d-imp-list, #d-imp-txt, #d-imp-pdf, #d-imp-rep, [data-dlg], .dlg-x").forEach(x => { x.disabled = false; });
+      }
+    }, null, { saveLabel: "Import" });
+  const out = dlg.querySelector("#d-imp-out");
+  async function check() {
+    const lf = dlg.querySelector("#d-imp-list").files[0];
+    if (!lf) { st = null; out.innerHTML = ""; return; }
+    out.innerHTML = `<p class="cat-sub">Reading the files…</p>`;
+    const L = listBooklets(await lf.text());
+    const P = planImport(L.list), T = await importTexts([...dlg.querySelector("#d-imp-txt").files], L.list);
+    const F = importPdfs([...dlg.querySelector("#d-imp-pdf").files], L.list, T.pairs);
+    st = { plan: P.plan.filter(o => o.k), newBook: P.newBook, data: T.data, pdfs: F.pdfs, errs: [...L.errs, ...P.errs, ...T.errs, ...F.errs] };
+    const has = code => { const x = T.data.get(code) || {}, p = F.pdfs.get(code) || {};
+      return [x.info && "info", x.qs && `quiz ${x.qs.length}`, x.qb && `bank ${x.qb.length}`, p.hi && "PDF", p.en && "EN", p.sample && "Sample"].filter(Boolean).join(" · ") || "—"; };
+    const nInfo = st.plan.filter(o => (T.data.get(o.r.code) || {}).info).length, nQb = st.plan.filter(o => (T.data.get(o.r.code) || {}).qb).length;
+    const nPdf = [...F.pdfs.values()].reduce((a, p) => a + !!p.hi + !!p.en + !!p.sample, 0), fresh = st.plan.filter(o => o.isNew);
+    const name = o => {
+      if (o.r.cls === "skill") return `${esc(P.newBook && +o.k.split("-")[0] === P.newBook.cls ? P.newBook.label : clsName(o.k.split("-")[0]))} · Skill ${esc(o.r.code.replace(/^skill\s*-?\s*/i, "").toUpperCase())}`;
+      const [cl, n] = o.k.split("-").map(Number), c = Object.assign({}, findChapter(o.k) || { cls: cl, n, title: o.r.title }, { type: o.r.type });
+      return `${esc(clsName(cl))} · ${esc(o.isNew && extraLike(c) && o.r.type !== "plus" ? TYPES[o.r.type].label : chNo(c))}`;
+    };
+    out.innerHTML = `
+      ${st.errs.length ? `<div class="msg bad" style="margin: 0 0 8px">${st.errs.length} problem${st.errs.length > 1 ? "s" : ""}:<br>${st.errs.slice(0, 12).map(esc).join("<br>")}${st.errs.length > 12 ? `<br>… and ${st.errs.length - 12} more` : ""}</div>` : ""}
+      <p class="msg good" style="margin: 0 0 8px">${st.plan.length} booklets: ${st.plan.length - fresh.length} already on the website, ${fresh.length} new${P.newBook ? ` (and a new book: ${esc(P.newBook.name)} for Class ${P.newBook.for.join(", ")})` : ""} · ${nInfo} with info + quiz · ${nQb} question banks · ${nPdf} PDFs</p>
+      ${P.left.length ? `<p class="cat-sub">On the website but not in this list (nothing changes for them): ${P.left.map(c => `${esc(clsName(c.cls))} · ${esc(c.title)}`).join("; ")}.</p>` : ""}
+      <details${fresh.length ? " open" : ""}><summary><b>Where each booklet goes</b> (${st.plan.length})</summary>
+        <div class="imp-map">${st.plan.map(o => `<p class="cat-sub"><b>${esc(o.r.code)}</b> → ${name(o)}${o.isNew ? ` <span class="pill">🆕 new</span>` : ""}: ${esc(o.r.title)}${!o.isNew && normTitle(o.was) !== normTitle(o.r.title) ? ` <small>(was: ${esc(o.was)})</small>` : ""} <small>· ${has(o.r.code)}</small></p>`).join("")}</div>
+      </details>`;
+  }
+  ["#d-imp-list", "#d-imp-txt", "#d-imp-pdf"].forEach(id => dlg.querySelector(id).addEventListener("change", () => check().catch(ex => { out.innerHTML = `<p class="msg bad">${esc(ex.message || String(ex))}</p>`; })));
+}
+$("#t-chapters").addEventListener("click", e => { if (e.target.closest('[data-chap="bulk-up"]')) bulkUploadDialog(); if (e.target.closest('[data-chap="import-all"]')) importAllDialog(); if (e.target.closest('[data-chap="subjects"]')) subjectsDialog(); if (e.target.closest('[data-chap="en-pairs"]')) englishPairsDialog(); });
 // ---------- subjects ----------
 // Chemistry (the book), JEE/NEET special, Physics, Biology and Maths are built in. Up to five more subjects can be
 // added (English, Computer …): each gets its own 40 chapter numbers (881–919 …, SUBJECT_FROMS in js/chapters.js) and prompt letters (9-E1).
@@ -5214,7 +5442,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209a" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209b" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
