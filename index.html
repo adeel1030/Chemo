@@ -1572,7 +1572,8 @@ body {
   </div>
 </div>
 
-<script src="js/chapters.js?v=20261209d"></script>
+<script>var HIDE_PUBLIC = true;</script>
+<script src="js/chapters.js?v=20261209e"></script>
 <script>
 // The Pakistan syllabus list in the FAQ (js/pk-syllabus.js), loaded the first time it is opened.
 document.addEventListener("toggle", e => {
@@ -1589,7 +1590,7 @@ document.addEventListener("toggle", e => {
 }, true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209d"></script>
+<script src="js/flipbook.js?v=20261209e"></script>
 <script>
 // The admin panel's catalog (chapters, prices, combos, offer) decides what this page sells.
 // It is read from Firestore before the page is drawn; without it (offline, or not set up yet)
@@ -1687,7 +1688,7 @@ const store = {
 // subjects, examples, chapters, plans, pack, reviews, FAQ) is about that class. A link with ?class=10 (an ad, a
 // WhatsApp message) or a chapter link (#ch10-2) chooses the class itself. "all" = a teacher or parent who wants
 // every class. The choice stays on this phone and is changed from the 🎓 button in the header.
-const CLASSES = classList();
+const CLASSES = classList().filter(k => !isHiddenCls(k));
 const linkCls = +(new URLSearchParams(location.search).get("class") || (location.hash.match(/^#class-(\d+)$/) || [])[1] || 0);
 const ME_KEY = "chemophile-me", LIST_KEY = "chemophile-classes", WHO_KEY = "chemophile-who";
 // A teacher can choose several classes: then "me" is 0 and myList holds them (one class works like a student's).
@@ -2359,7 +2360,7 @@ const SOON_SUBJECTS = [
   { cls: 10, kind: "sstEco", line: "CBSE 2026-27: Social Science, Economics." },
   ...[11, 12].flatMap(k => ["acc", "bst", "eco"].map(kind => ({ cls: k, kind, line: COMMERCE_LINE, ready: k === 12 && kind === "acc" ? [1, 2] : null })))
 ];
-const soonSubjects = k => SOON_SUBJECTS.filter(s => s.cls === k && ![...CHAPTERS, ...UPCOMING].some(x => x.cls === k && kindOf(x) === s.kind));
+const soonSubjects = k => SOON_SUBJECTS.filter(s => s.cls === k && !HIDE.has(hideKey(k, KINDS[s.kind].group === "sst" ? "Social Science" : KINDS[s.kind].subject)) && ![...CHAPTERS, ...UPCOMING].some(x => x.cls === k && kindOf(x) === s.kind));
 function soonSubjectCard(s) {
   const K = KINDS[s.kind], name = `${K.group === "sst" ? "Social Science: " : ""}${K.subject}`;
   const ready = s.ready ? s.ready.map(n => `Ch ${n}`).join(" and ") : "";

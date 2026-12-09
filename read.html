@@ -722,9 +722,9 @@
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
-<script src="js/chapters.js?v=20261209d"></script>
+<script src="js/chapters.js?v=20261209e"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209d"></script>
+<script src="js/flipbook.js?v=20261209e"></script>
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, query, where, setDoc, Timestamp, updateDoc, addDoc, collection, onSnapshot, serverTimestamp, writeBatch, increment, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -990,7 +990,7 @@ function renderClassPicks() {
   } catch (e) {} }
   if (!teacher) picked = picked.slice(0, 1);
   if (!suTouched && !teacher && store.get("chemophile-dropper")) picked = ["drop"];
-  $("#su-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="${teacher ? "checkbox" : "radio"}" name="su-cls-pick" value="${c}"${picked.includes(String(c)) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("")
+  $("#su-cls").innerHTML = classList().filter(c => !isSkill(c) && !isHiddenCls(c)).map(c => `<label><input type="${teacher ? "checkbox" : "radio"}" name="su-cls-pick" value="${c}"${picked.includes(String(c)) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("")
     + (!teacher && hasDrop() ? `<label class="drop-pick"><input type="radio" name="su-cls-pick" value="drop"${picked.includes("drop") ? " checked" : ""}>🎯 JEE/NEET Dropper <small>Class 11 + 12</small></label>` : "");
   suStreamUI();
 }
@@ -1391,7 +1391,7 @@ const liveGrant = () => [...grants.keys()].some(k => grantTill(k) > new Date());
 const isFreeCh = k => { const c = findChapter(k); return !!(c && c.free); };
 // The student's classes, with the skill books made for those classes.
 // A Class 11 / 12 student sees the chapters of their stream's subjects only.
-const streamOkMe = c => !me || me.admin || me.role === "teacher" || inStream(c, me.stream);
+const streamOkMe = c => !me || me.admin || (!isHidden(c) && (me.role === "teacher" || inStream(c, me.stream)));
 const myClasses = () => withSkills(((me.classes || []).length ? me.classes : classList().filter(c => !isSkill(c))).map(Number));
 const freeKeys = () => freeDaysLeft() > 0 ? CHAPTERS.filter(c => c.free && (me.admin || (myClasses().includes(c.cls) && streamOkMe(c)))).map(chapterKey) : [];
 // Can this chapter open now? Bought (and the ID not past its end date), on a paid monthly plan, or free access.
@@ -1843,7 +1843,7 @@ const GOALS = [["boards", "📘 Board exams"], ["jee", "⚙️ JEE"], ["neet", "
 const BOARDS = ["CBSE", "ICSE / ISC", "State board", "NIOS", "IB / Cambridge", "Punjab Board (Pakistan)", "Federal Board FBISE (Pakistan)", "Other Pakistan board", "Bangladesh board", "Nepal NEB", "Other"];
 const SOURCES = ["YouTube", "Instagram", "WhatsApp", "Facebook", "Google search", "A friend", "My teacher or school", "Other"];
 function aboutPicks(selected) {
-  $("#ab-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="checkbox" value="${c}"${selected.includes(c) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
+  $("#ab-cls").innerHTML = classList().filter(c => !isSkill(c) && (!isHiddenCls(c) || selected.includes(c))).map(c => `<label><input type="checkbox" value="${c}"${selected.includes(c) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("");
 }
 function abRoleUI() {
   const r = document.querySelector('input[name="ab-role"]:checked'), t = r && r.value === "teacher";

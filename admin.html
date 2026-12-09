@@ -237,6 +237,8 @@ dialog.wide-dlg { width: min(900px, 96vw); max-width: 96vw; }
 .bulk-list { display: grid; gap: 8px; }
 .imp-map { max-height: 46vh; overflow: auto; border: 1px solid var(--line, #e3e1ea); border-radius: 10px; padding: 4px 10px; }
 .imp-map p { margin: 6px 0; }
+.hide-box { border: 1px solid var(--line, #e3e1ea); border-radius: 10px; padding: 8px 12px; margin: 0 0 8px; }
+.hide-subs { display: flex; flex-wrap: wrap; gap: 2px 16px; padding-left: 14px; }
 .bulk-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .bulk-row .fn { font-size: .88rem; overflow-wrap: anywhere; }
 .bulk-row .fn small { color: var(--muted); }
@@ -1085,7 +1087,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="chap-cls">Class or book</label><select id="chap-cls"></select></div>
           <div class="field" data-kind-f><label for="chap-kind">Subject</label><select id="chap-kind" data-kind-sel></select></div>
           <div class="cat-bookname"><span class="cat-sub" id="chap-book-name"></span></div>
-          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="import-all">📦 Import all (list + info + questions + PDFs)</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button></div>
+          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="import-all">📦 Import all (list + info + questions + PDFs)</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="hide">🙈 Hide classes / subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button></div>
         </div>
         <div class="meter" aria-hidden="true"><i id="chap-meter" style="width: 0"></i></div>
         <div class="chips" id="chap-filters" role="group" aria-label="Show"></div>
@@ -1102,7 +1104,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209d"></script>
+<script src="js/chapters.js?v=20261209e"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1720,7 +1722,7 @@ async function updateStudyPages() {
     const have = new Map(tree.tree.filter(x => x.type === "blob").map(x => [x.path, x.sha]));
     say("Making the pages from the catalog…");
     const { buildStudy } = await import("./js/study-build.js?v=" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1]);
-    const A = { CHAPTERS: () => CHAPTERS, studyPaths, classSlug, clsName, kindOf, isPart, isUni, isJeeCls, KINDS, numIn, chNo, orderN, classList, SAMPLE_BOOKS: () => SAMPLE_BOOKS, BUSINESS, subjectOf, brandLine, typeOf, TYPES, noJeeNeet, BRAND, COPYRIGHT_LINE, SPONSOR_LINE, FUNDED_LINE, AUTHOR_LINE, EDITIONS, editionNote };
+    const A = { CHAPTERS: () => CHAPTERS.filter(c => !isHidden(c)), studyPaths, classSlug, clsName, kindOf, isPart, isUni, isJeeCls, KINDS, numIn, chNo, orderN, classList, SAMPLE_BOOKS: () => SAMPLE_BOOKS, BUSINESS, subjectOf, brandLine, typeOf, TYPES, noJeeNeet, BRAND, COPYRIGHT_LINE, SPONSOR_LINE, FUNDED_LINE, AUTHOR_LINE, EDITIONS, editionNote };
     const res = buildStudy(A, cat, COVERS, p => have.has(p));
     let oldPages = [];
     if (have.has("tools/study-pages.json")) { try { const b = await api(`git/blobs/${have.get("tools/study-pages.json")}`); oldPages = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.content.replace(/\n/g, "")), c => c.charCodeAt(0)))); } catch (e) {} }
@@ -4565,7 +4567,7 @@ const chapPills = (c, k, u) => {
   const i = chInfo.get(k) || {}, soon = isSoon(c);
   return [u ? ["good", `✓ PDF · ${u.pageCount} pages`] : [soon ? "warn" : "bad", soon ? "PDF not uploaded" : "⚠ Live, but no PDF"],
     chapSummary(c) ? ["good", "✓ Info"] : ["", "No info"], i.quiz ? ["good", `✓ Quiz · ${i.quiz}`] : ["", "No quiz"], i.qbank ? ["good", `✓ QB · ${i.qbank}`] : null,
-    c.free ? ["good", "Free"] : null, +c.enPages ? ["good", "✓ English"] : null, +c.samplePages ? ["good", "✓ Sample"] : null, soon ? ["warn", "Coming soon"] : ["good", "Live"]].filter(Boolean).map(([cls, t]) => `<span class="pill ${cls}">${t}</span>`).join("");
+    c.free ? ["good", "Free"] : null, +c.enPages ? ["good", "✓ English"] : null, +c.samplePages ? ["good", "✓ Sample"] : null, isHidden(c) ? ["warn", "🙈 Hidden from website"] : null, soon ? ["warn", "Coming soon"] : ["good", "Live"]].filter(Boolean).map(([cls, t]) => `<span class="pill ${cls}">${t}</span>`).join("");
 };
 function chapRow(c, k, u) {
   const open = openK === k || upState.has(k), st = upState.get(k), x = cat && cat.chapters.find(y => ckey(y) === k), i = chInfo.get(k) || {};
@@ -5232,7 +5234,30 @@ function importAllDialog() {
   }
   ["#d-imp-list", "#d-imp-txt", "#d-imp-pdf"].forEach(id => dlg.querySelector(id).addEventListener("change", () => check().catch(ex => { out.innerHTML = `<p class="msg bad">${esc(ex.message || String(ex))}</p>`; })));
 }
-$("#t-chapters").addEventListener("click", e => { if (e.target.closest('[data-chap="bulk-up"]')) bulkUploadDialog(); if (e.target.closest('[data-chap="import-all"]')) importAllDialog(); if (e.target.closest('[data-chap="subjects"]')) subjectsDialog(); if (e.target.closest('[data-chap="en-pairs"]')) englishPairsDialog(); });
+// Hide a whole class, or one subject of a class, from the website (catalog.hide). Nothing is deleted: tick it
+// off again and it is back. Students who already bought a hidden booklet still read it in their library.
+function hideDialog() {
+  const SUBJ_ORDER = ["Chemistry", "Physics", "Biology", "Maths", "Science", "Social Science", "Accountancy", "Business Studies", "Economics"];
+  const subjectsIn = cls => {
+    const have = new Set(cat.chapters.filter(c => +c.cls === +cls && !isPart(c)).map(c => subjectOf(Object.assign({ type: c.type }, c))));
+    if (hasStream(cls)) ["Accountancy", "Business Studies", "Economics"].forEach(s => have.add(s));
+    if (+cls === 9 || +cls === 10) have.add("Social Science");
+    return [...have].sort((a, b) => (SUBJ_ORDER.indexOf(a) + 1 || 99) - (SUBJ_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
+  };
+  const now = new Set(cat.hide || []), cb = (v, t) => `<label class="cat-check"><input type="checkbox" value="${esc(v)}"${now.has(v) ? " checked" : ""}> <span>${t}</span></label>`;
+  openDialog("🙈 Hide classes and subjects", `
+    <p class="cat-sub">Tick what should <b>not</b> show on the website for now. Nothing is deleted: untick it any time and it is back. Hidden booklets are not shown, sold or offered in the app, and no one can choose a hidden class when signing up. Students who already bought a hidden booklet still read it.</p>
+    <div id="d-hide">${classList().map(cls => `<div class="hide-box"><b>${esc(clsName(cls))}</b>
+      ${cb(hideKey(cls), `Hide the whole ${esc(clsName(cls))}`)}
+      <div class="hide-subs">${subjectsIn(cls).map(s => cb(hideKey(cls, s), `Hide ${esc(s)}`)).join("")}</div></div>`).join("")}</div>`,
+    async () => {
+      const list = [...dlg.querySelectorAll("#d-hide input:checked")].map(i => i.value);
+      await commit(next => { if (list.length) next.hide = list; else delete next.hide; },
+        list.length ? `Hidden from the website: ${list.map(x => x.includes(":") ? `${clsName(x.split(":")[0])} ${x.split(":")[1]}` : clsName(x)).join(", ")}.` : "Nothing is hidden now: every class and subject shows on the website.");
+      renderChapRows();
+    });
+}
+$("#t-chapters").addEventListener("click", e => { if (e.target.closest('[data-chap="bulk-up"]')) bulkUploadDialog(); if (e.target.closest('[data-chap="import-all"]')) importAllDialog(); if (e.target.closest('[data-chap="subjects"]')) subjectsDialog(); if (e.target.closest('[data-chap="hide"]')) hideDialog(); if (e.target.closest('[data-chap="en-pairs"]')) englishPairsDialog(); });
 // ---------- subjects ----------
 // Chemistry (the book), JEE/NEET special, Physics, Biology and Maths are built in. Up to five more subjects can be
 // added (English, Computer …): each gets its own 40 chapter numbers (881–919 …, SUBJECT_FROMS in js/chapters.js) and prompt letters (9-E1).
@@ -5457,7 +5482,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209d" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209e" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {

@@ -201,6 +201,12 @@ const STREAMS = {
   "com-m": { label: "Commerce with Maths", short: "Commerce + Maths", note: "Accountancy, Business Studies, Economics, Maths", subjects: ["Accountancy", "Business Studies", "Economics", "Maths"] },
   com: { label: "Commerce without Maths", short: "Commerce", note: "Accountancy, Business Studies, Economics", subjects: ["Accountancy", "Business Studies", "Economics"] }
 };
+// Classes and subjects the admin hid from the website (catalog.hide: "11" hides Class 11, "12:Physics" hides
+// Class 12 Physics). Hidden booklets are not shown or sold; a student who already bought one still reads it.
+const HIDE = new Set();
+const hideKey = (cls, subject) => subject ? `${+cls}:${subject}` : String(+cls);
+const isHiddenCls = cls => HIDE.has(hideKey(cls));
+const isHidden = c => !!c && (isHiddenCls(c.cls) || HIDE.has(hideKey(c.cls, subjectOf(c))));
 const hasStream = cls => +cls === 11 || +cls === 12;
 const inStream = (c, s) => !STREAMS[s] || !c || !(hasStream(c.cls) || isSkill(c.cls)) || STREAMS[s].subjects.includes(subjectOf(c));
 const noJeeNeet = c => ["Maths", "Social Science", "Accountancy", "Business Studies", "Economics", "History", "Geography", "Political Science"].includes(subjectOf(c));
@@ -511,6 +517,7 @@ function defaultCatalog() {
 function applyCatalog(cat) {
   if (!cat || !Array.isArray(cat.chapters)) return false;
   setSubjects(cat.subjects);
+  HIDE.clear(); (Array.isArray(cat.hide) ? cat.hide : []).forEach(x => HIDE.add(String(x)));
   const base = new Map(STATIC_CHAPTERS.map(c => [keyOf(c), c]));
   Object.keys(PART).forEach(k => delete PART[k]);
   Object.keys(CLASS_LABEL).forEach(k => delete CLASS_LABEL[k]);
@@ -551,6 +558,8 @@ function applyCatalog(cat) {
     (x.soon ? soon : live).push(c);
   });
   const order = (a, b) => a.cls - b.cls || orderN(a) - orderN(b);
+  // The website (index.html sets HIDE_PUBLIC) leaves out what the admin hid.
+  if (typeof HIDE_PUBLIC !== "undefined" && HIDE_PUBLIC) [live, soon].forEach(l => { for (let i = l.length - 1; i >= 0; i--) if (isHidden(l[i])) l.splice(i, 1); });
   CHAPTERS.length = 0; live.sort(order).forEach(c => CHAPTERS.push(c));
   SOON_CHAPTERS.length = 0; soon.sort(order).forEach(c => SOON_CHAPTERS.push(c));
   UPCOMING.length = 0; SOON_CHAPTERS.forEach(c => UPCOMING.push({ cls: c.cls, n: c.n, title: c.title, tag: c.tag || "Coming soon", f: "" }));
