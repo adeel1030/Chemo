@@ -1102,7 +1102,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209c"></script>
+<script src="js/chapters.js?v=20261209d"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1704,7 +1704,7 @@ async function updateStudyPages() {
   if (!g.token) { ghKeyDialog(); return; }
   btn.disabled = true;
   const api = async (path, opts = {}) => {
-    const r = await fetch(`https://api.github.com/repos/${g.owner}/${g.repo}/${path}`, Object.assign({}, opts, { headers: { Authorization: `Bearer ${g.token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }));
+    const r = await fetch(`https://api.github.com/repos/${g.owner}/${g.repo}/${path}`, Object.assign({ cache: "no-store" }, opts, { headers: { Authorization: `Bearer ${g.token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }));
     if (r.status === 401) throw new Error("GitHub did not accept the key (it may have expired). Tap 🔑 GitHub key and paste a new one.");
     if (r.status === 403 || r.status === 404) throw new Error("The GitHub key cannot write to the repository. Its permission must be 'Contents: Read and write' for " + g.owner + "/" + g.repo + ".");
     if (!r.ok) throw new Error("GitHub answered " + r.status + " (" + path.split("/")[1] + ").");
@@ -1738,9 +1738,23 @@ async function updateStudyPages() {
     if (!entries.length) { say(`Already up to date: ${res.pages.length} pages match the catalog.`, "good"); }
     else {
       say(`Saving ${entries.length} changed file${entries.length === 1 ? "" : "s"} to the website…`);
-      const t = await api("git/trees", { method: "POST", body: JSON.stringify({ base_tree: commit.tree.sha, tree: entries }) });
-      const c = await api("git/commits", { method: "POST", body: JSON.stringify({ message: `Study pages: update from the catalog (${res.pages.length} pages)`, tree: t.sha, parents: [head] }) });
-      await api(`git/refs/heads/${encodeURIComponent(g.branch)}`, { method: "PATCH", body: JSON.stringify({ sha: c.sha }) });
+      // The website may have changed meanwhile (a new version of it): then the pages go on top of the newest one.
+      let base = head, baseTree = commit.tree.sha;
+      for (let tries = 0; ; tries++) {
+        try {
+          const t = await api("git/trees", { method: "POST", body: JSON.stringify({ base_tree: baseTree, tree: entries }) });
+          const c = await api("git/commits", { method: "POST", body: JSON.stringify({ message: `Study pages: update from the catalog (${res.pages.length} pages)`, tree: t.sha, parents: [base] }) });
+          await api(`git/refs/heads/${encodeURIComponent(g.branch)}`, { method: "PATCH", body: JSON.stringify({ sha: c.sha }) });
+          break;
+        } catch (ex) {
+          if (tries >= 2 || !/ 422 /.test(ex.message || "")) throw ex;
+          say("The website changed meanwhile: saving on top of the newest version…");
+          base = (await api(`git/ref/heads/${encodeURIComponent(g.branch)}`)).object.sha;
+          const now = await api(`git/trees/${(await api(`git/commits/${base}`)).tree.sha}?recursive=1`), there = new Set(now.tree.map(x => x.path));
+          baseTree = now.sha;
+          for (let j = entries.length - 1; j >= 0; j--) if (entries[j].sha === null && !there.has(entries[j].path)) entries.splice(j, 1);
+        }
+      }
       say(`Done: ${entries.length} file${entries.length === 1 ? "" : "s"} updated (${res.counts.chapters} chapter pages, ${res.counts.classes} class pages, sitemap). They show on the website in 1 to 2 minutes.`, "good");
     }
     try { await commit_(res.pages.length); } catch (e) {}
@@ -5443,7 +5457,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209c" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209d" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
