@@ -4200,7 +4200,7 @@ document.addEventListener("change", e => {
   if (which === "cat") renderCatalog(); if (which === "chap") { openK = null; chapFilter = "all"; renderChapRows(); } if (which === "rd") renderShelf();
 });
 // The heading of a kind's section: "🧪 Chemistry", "📐 Maths", "🎁 Bonus booklets" (special chapters outside Class 11, 12) …
-const kindHead = (kind, cls) => kind === "special" ? (isJeeCls(cls) ? "🏆 Chemistry Plus and extra booklets" : "🎁 Extra booklets: question banks, one-shots, mock tests, revision sheets") : KINDS[kind].head;
+function kindHead(kind, cls) { return kind === "special" ? (isJeeCls(cls) ? "🏆 Chemistry Plus and extra booklets" : "🎁 Extra booklets: question banks, one-shots, mock tests, revision sheets") : KINDS[kind].head; }
 const kindNoLabel = (cls, kind) => (kind === "special" ? "Extra booklet" : KINDS[kind].label.replace(" Ch", "")) + " no.";
 const nextN = (cls, kind) => Math.max(KINDS[kind].from, ...cat.chapters.filter(x => +x.cls === +cls && !isPart(x) && kindOf(x) === kind).map(x => +x.n)) + 1;
 // One dialog for every chapter: a book chapter, a JEE/NEET special, a Physics or Biology chapter, or the
