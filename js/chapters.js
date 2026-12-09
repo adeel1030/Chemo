@@ -192,6 +192,17 @@ function subjectOf(c) {
 }
 const brandLine = c => subjectOf(c) === "Chemistry" ? BRAND : `${subjectOf(c)} (By Adeel Sir's Team)`;
 // Maths, Social Science and Commerce pages never mention JEE or NEET.
+// Class 11 and 12 streams. A student of Class 11 or 12 sees only the booklets of their stream's subjects
+// (and of the skill books); Class 9 and 10, teachers and parents see everything.
+const STREAMS = {
+  pcm: { label: "Science: PCM", short: "PCM", note: "Physics, Chemistry, Maths", sci: true, subjects: ["Chemistry", "Physics", "Maths", "Science"] },
+  pcb: { label: "Science: PCB", short: "PCB", note: "Physics, Chemistry, Biology", sci: true, subjects: ["Chemistry", "Physics", "Biology", "Science"] },
+  pcmb: { label: "Science: PCMB", short: "PCMB", note: "Physics, Chemistry, Maths, Biology", sci: true, subjects: ["Chemistry", "Physics", "Maths", "Biology", "Science"] },
+  "com-m": { label: "Commerce with Maths", short: "Commerce + Maths", note: "Accountancy, Business Studies, Economics, Maths", subjects: ["Accountancy", "Business Studies", "Economics", "Maths"] },
+  com: { label: "Commerce without Maths", short: "Commerce", note: "Accountancy, Business Studies, Economics", subjects: ["Accountancy", "Business Studies", "Economics"] }
+};
+const hasStream = cls => +cls === 11 || +cls === 12;
+const inStream = (c, s) => !STREAMS[s] || !c || !(hasStream(c.cls) || isSkill(c.cls)) || STREAMS[s].subjects.includes(subjectOf(c));
 const noJeeNeet = c => ["Maths", "Social Science", "Accountancy", "Business Studies", "Economics", "History", "Geography", "Political Science"].includes(subjectOf(c));
 // "Chemophile Part 1 (for 11th Class)": the book's name, with "Chemophile" in front exactly once.
 // A university book keeps its own name ("Organic Chemistry Inspired by Clayden").

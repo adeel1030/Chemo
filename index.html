@@ -611,6 +611,14 @@ section.block { padding-block: 64px; }
 .me-gate h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 5vw, 2.3rem); line-height: 1.15; margin-top: 4px; }
 .me-gate h2 span { color: var(--sun); }
 .me-sub { margin: 10px auto 0; max-width: 520px; color: rgba(255,255,255,.82); font-size: .98rem; }
+.me-grid.streams { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.me-card.stream b { font-size: 1.25rem; line-height: 1.2; }
+.me-card.stream .n { font-size: .78rem; opacity: .85; }
+.stream-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 12px auto 0; font-size: .9rem; }
+.stream-bar:empty { display: none; }
+.stream-bar span { opacity: .8; margin-right: 4px; }
+.stream-bar button { border: 1px dashed rgba(255,255,255,.35); background: transparent; color: inherit; border-radius: 999px; padding: 5px 12px; font: 600 .85rem var(--font-body, inherit); cursor: pointer; }
+.stream-bar button[aria-pressed="true"] { background: #fff; color: #22215f; border-style: solid; border-color: #fff; }
 .me-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
 .me-card { border: 2px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; border-radius: 20px; padding: 16px 10px 14px; cursor: pointer; display: grid; gap: 4px; justify-items: center; font: inherit; transition: transform .15s, border-color .15s, background .15s; }
 .me-card:hover, .me-card:focus-visible { transform: translateY(-3px); border-color: var(--sun); background: rgba(255, 210, 74, .1); outline: none; }
@@ -1379,6 +1387,7 @@ body {
       <div class="eyebrow">Every chapter of the CBSE 2026-27 syllabus</div>
       <h2 class="sec-title">Choose your <span class="hl">chapters</span></h2>
       <div class="tabs" role="tablist" aria-label="Class" id="cls-tabs"></div>
+      <div class="stream-bar" id="stream-bar" role="group" aria-label="Stream"></div>
       <div class="subj-tabs" id="subj-tabs" role="group" aria-label="Subject"></div>
       <p class="shelf-note" id="shelf-note"></p>
       <div class="skill-strip" id="skill-strip" hidden></div>
@@ -1563,7 +1572,7 @@ body {
   </div>
 </div>
 
-<script src="js/chapters.js?v=20261209b"></script>
+<script src="js/chapters.js?v=20261209c"></script>
 <script>
 // The Pakistan syllabus list in the FAQ (js/pk-syllabus.js), loaded the first time it is opened.
 document.addEventListener("toggle", e => {
@@ -1580,7 +1589,7 @@ document.addEventListener("toggle", e => {
 }, true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209b"></script>
+<script src="js/flipbook.js?v=20261209c"></script>
 <script>
 // The admin panel's catalog (chapters, prices, combos, offer) decides what this page sells.
 // It is read from Firestore before the page is drawn; without it (offline, or not set up yet)
@@ -1698,10 +1707,15 @@ const HAS_DROP = CLASSES.includes(11) && CLASSES.includes(12);
 let dropper = HAS_DROP && !!store.get("chemophile-dropper") && myList.join() === "11,12";
 // A link with ?class=dropper (an ad, a WhatsApp message) opens the dropper view.
 if (HAS_DROP && /^drop/i.test(new URLSearchParams(location.search).get("class") || "")) { me = 0; myList = [11, 12]; dropper = true; store.set(ME_KEY, "all"); store.set(LIST_KEY, myList); store.set("chemophile-dropper", true); }
+// The stream of a Class 11 / 12 student (PCM, PCB, PCMB, Commerce with or without Maths): only those subjects show.
+let stream = STREAMS[store.get("chemophile-stream")] ? store.get("chemophile-stream") : "";
+const streamOk = c => who === "teacher" || inStream(c, stream);
+const streamKindOk = (kind, k) => who === "teacher" || !STREAMS[stream] || !hasStream(k) || STREAMS[stream].subjects.includes(KINDS[kind].group === "sst" ? "Social Science" : KINDS[kind].subject);
+function setStream(s) { stream = STREAMS[s] ? s : ""; store.set("chemophile-stream", stream); }
 // The chosen class, with the skill books made for it.
 const inMe = c => me ? (+c.cls === me || skillsFor(me).includes(+c.cls)) : myList.length ? withSkills(myList).includes(+c.cls) : true;
 const firsts = () => me ? [me] : myList;
-const MINE = () => CHAPTERS.filter(inMe);
+const MINE = () => CHAPTERS.filter(c => inMe(c) && streamOk(c));
 const subjectsOf = k => [...new Set(CHAPTERS.filter(c => c.cls === k && !isPart(c)).map(kindOf))].filter(x => x !== "special").sort((a, b) => KINDS[a].from - KINDS[b].from);
 // Words for each school class, from its own syllabus. A pain point names a chapter ("need"); if that chapter is
 // no longer in the catalog the point is left out and a general one takes its place.
@@ -2045,7 +2059,8 @@ function meChip() {
   const b = $("#me-chip");
   b.hidden = me === null;
   b.firstChild.textContent = who === "teacher" ? "👩‍🏫 " : dropper ? "🎯 " : "🎓 ";
-  $("#me-chip-t").innerHTML = dropper && !me ? "Dropper <span class=\"lg\">11 + 12</span>" : me ? (!isUni(me) ? `<span class="lg">Class </span>${me}` : esc(clsName(me))) : myList.length ? esc(myList.map(k => isUni(k) ? clsName(k) : k).join(", ")) : "All classes";
+  $("#me-chip-t").innerHTML = (dropper && !me ? "Dropper <span class=\"lg\">11 + 12</span>" : me ? (!isUni(me) ? `<span class="lg">Class </span>${me}` : esc(clsName(me))) : myList.length ? esc(myList.map(k => isUni(k) ? clsName(k) : k).join(", ")) : "All classes")
+    + (who !== "teacher" && STREAMS[stream] && (dropper || hasStream(me)) ? ` · ${esc(STREAMS[stream].short)}` : "");
   applyClassTheme(me);
 }
 let gatePick = [];
@@ -2061,6 +2076,7 @@ function gateRole() {
   meGate.querySelectorAll(".me-card .tick").forEach(t => { t.textContent = gatePick.includes(+t.closest("[data-me]").dataset.me) ? "✓ Chosen" : "Tap to tick"; });
 }
 function openGate() {
+  streamFor = null; $("#me-grid").classList.remove("streams");
   const school = CLASSES.filter(k => !isUni(k)), uni = CLASSES.filter(k => isUni(k) && !isSkill(k));
   gatePick = me ? [me] : [...myList];
   $("#me-grid").innerHTML = school.map(k => {
@@ -2094,10 +2110,32 @@ meGate.addEventListener("click", e => {
   if (!b) { if (e.target === meGate && me !== null) meGate.close(); return; }
   const v = b.dataset.me;
   if (v === "all") return choose([]);
-  if (v === "drop") return choose([11, 12], true);
+  if (v === "drop") return askStream([11, 12], true);
   if (who === "teacher") { const k = +v; gatePick = gatePick.includes(k) ? gatePick.filter(x => x !== k) : [...gatePick, k]; gateRole(); return; }
+  if (hasStream(+v)) return askStream([+v], false);
   choose([+v]);
 });
+// Class 11, 12 and droppers choose their stream next: the website then shows only those subjects.
+let streamFor = null;
+function askStream(list, drop) {
+  streamFor = { list, drop };
+  $("#me-gate-h").innerHTML = `Which <span>stream</span> are you in?`;
+  $("#me-sub").textContent = `${drop ? "JEE / NEET Dropper" : "Class " + list[0]}: you will see the books of your subjects only. You can change it any time.`;
+  const ids = Object.keys(STREAMS).filter(id => !drop || STREAMS[id].sci);
+  $("#me-grid").classList.add("streams");
+  $("#me-grid").innerHTML = ids.map(id => `<button class="me-card stream" type="button" data-stream="${id}" aria-pressed="${stream === id}"><small>${STREAMS[id].sci ? "Science" : "Commerce"}</small><b>${esc(STREAMS[id].sci ? STREAMS[id].short : STREAMS[id].label.replace(/^Commerce /, ""))}</b><span class="n">${esc(STREAMS[id].note)}</span></button>`).join("");
+  $("#me-more").innerHTML = `<button type="button" data-stream="back">← Change class</button><button type="button" data-stream="">Show all subjects</button>`;
+  $("#me-done").hidden = true;
+}
+meGate.addEventListener("click", e => {
+  const b = e.target.closest("[data-stream]");
+  if (!b || !streamFor) return;
+  e.stopImmediatePropagation();
+  if (b.dataset.stream === "back") { streamFor = null; $("#me-grid").classList.remove("streams"); openGate(); return; }
+  setStream(b.dataset.stream);
+  const { list, drop } = streamFor; streamFor = null; $("#me-grid").classList.remove("streams");
+  choose(list, drop);
+}, true);
 // Esc on the first visit: show every class for now and ask again next time.
 meGate.addEventListener("cancel", () => { if (me === null) { me = 0; personalize(); } });
 $("#me-chip").addEventListener("click", openGate);
@@ -2346,9 +2384,9 @@ const SUBJ_COPY = {
 function renderSubjects() {
   const box = $("#subj-grid");
   if (!box) return;
-  const all = [...CHAPTERS.filter(c => !(isPart(c) && c.included !== false)), ...UPCOMING].filter(inMe);
+  const all = [...CHAPTERS.filter(c => !(isPart(c) && c.included !== false)), ...UPCOMING].filter(c => inMe(c) && streamOk(c));
   const subjOf = k => k === "special" ? "chem" : KINDS[k].group === "sst" ? "sst" : k;
-  const later = SOON_SUBJECTS.filter(s => soonSubjects(s.cls).includes(s) && (!firsts().length || firsts().includes(s.cls)));
+  const later = SOON_SUBJECTS.filter(s => soonSubjects(s.cls).includes(s) && (!firsts().length || firsts().includes(s.cls)) && streamKindOk(s.kind, s.cls));
   const ids = ["chem", "phy", "bio", "maths", "sci", "sst", "acc", "bst", "eco", ...Object.keys(KINDS).filter(k => KINDS[k].custom)].filter(id => (!firsts().length && ["chem", "phy", "bio", "maths"].includes(id)) || id === "chem" || all.some(x => subjOf(kindOf(x)) === id) || later.some(s => subjOf(s.kind) === id));
   box.innerHTML = ids.map(id => {
     const K = id === "sst" ? { icon: "🌏", subject: "Social Science" } : KINDS[id], mine = all.filter(x => subjOf(kindOf(x)) === id), ready = mine.filter(x => CHAPTERS.includes(x)).length, soon = mine.length - ready;
@@ -2371,9 +2409,12 @@ document.addEventListener("click", e => {
   document.querySelector("#chapters").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 function renderShelf() {
-  const ready = CHAPTERS.filter(c => c.cls === cls && !(isPart(c) && c.included !== false));
-  const soon = UPCOMING.filter(u => u.cls === cls);
-  const later = soonSubjects(cls).map(s => ({ s }));
+  const ready = CHAPTERS.filter(c => c.cls === cls && !(isPart(c) && c.included !== false) && streamOk(c));
+  const soon = UPCOMING.filter(u => u.cls === cls && streamOk(u));
+  const later = soonSubjects(cls).filter(s => streamKindOk(s.kind, cls)).map(s => ({ s }));
+  // Class 11 and 12 (and their skill books): the stream buttons, to see the books of one stream.
+  const sb = who !== "teacher" && (hasStream(cls) || isSkill(cls));
+  $("#stream-bar").innerHTML = sb ? `<span>Stream:</span>` + [...Object.keys(STREAMS).filter(id => !dropper || STREAMS[id].sci), ""].map(id => `<button type="button" data-stream-pick="${id}" aria-pressed="${stream === id}">${id ? esc(STREAMS[id].short) : "All subjects"}</button>`).join("") : "";
   const every = [...ready.map(c => ({ c })), ...soon.map(u => ({ u })), ...later].map(x => Object.assign(x, { sec: x.s ? x.s.kind : secOf(x.c || x.u), tab: x.s ? (KINDS[x.s.kind].group === "sst" ? "sst" : x.s.kind) : tabOf(x.c || x.u) }))
     .sort((a, b) => secRank(a.sec) - secRank(b.sec) || (a.s ? 1 : 0) - (b.s ? 1 : 0) || (a.s || b.s ? 0 : orderN(a.c || a.u) - orderN(b.c || b.u)));
   const tabs = [...new Set(every.map(x => x.tab))];
@@ -2429,6 +2470,7 @@ function renderShelf() {
   $("#skill-strip").hidden = !$("#skill-strip").innerHTML;
   document.querySelectorAll("#cls-tabs button").forEach(b => b.setAttribute("aria-selected", String(+b.dataset.cls === cls)));
 }
+$("#stream-bar").addEventListener("click", e => { const b = e.target.closest("[data-stream-pick]"); if (!b) return; setStream(b.dataset.streamPick); subj = "all"; numbers(); renderSubjects(); renderShelf(); meChip(); });
 $("#skill-strip").addEventListener("click", e => { const b = e.target.closest("button[data-cls]"); if (b) setClass(+b.dataset.cls); });
 renderSubjects();
 $("#subj-tabs").addEventListener("click", e => { const b = e.target.closest("[data-subj]"); if (b) { subj = b.dataset.subj; saveSiteUI({ subj: { cls, k: subj } }); renderShelf(); } });

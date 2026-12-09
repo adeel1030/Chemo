@@ -87,7 +87,8 @@ service cloud.firestore {
         && d.city.size() >= 2
         && (!('board' in d) || (d.board is string && d.board.size() <= 40))
         && (!('goal' in d) || (d.goal is string && d.goal.size() <= 30))
-        && (!('source' in d) || (d.source is string && d.source.size() <= 40));
+        && (!('source' in d) || (d.source is string && d.source.size() <= 40))
+        && (!('stream' in d) || (d.stream is string && d.stream.size() <= 10));
     }
 
     // A promo code may be used while it is switched on, before its last date, and under its limit.
@@ -102,13 +103,14 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider == 'password'
         && request.auth.token.email.split('@')[0] == d.loginId
-        && d.keys().hasOnly(['name', 'phone', 'loginId', 'classes', 'chapters', 'active', 'signup', 'deviceId', 'deviceInfo', 'boundAt', 'createdAt', 'role', 'school', 'city', 'profileAt', 'country', 'goal'])
+        && d.keys().hasOnly(['name', 'phone', 'loginId', 'classes', 'chapters', 'active', 'signup', 'deviceId', 'deviceInfo', 'boundAt', 'createdAt', 'role', 'school', 'city', 'profileAt', 'country', 'goal', 'stream'])
         && d.signup == true && d.active == true && d.chapters == []
         && d.createdAt == request.time
         && (!('profileAt' in d) || (validProfile(d) && d.profileAt == request.time))
         && (!('role' in d) || d.role in ['student', 'teacher'])
         && (!('country' in d) || (d.country is string && d.country.size() <= 60))
         && (!('goal' in d) || (d.goal is string && d.goal.size() <= 30))
+        && (!('stream' in d) || (d.stream is string && d.stream.size() <= 10))
         && d.classes is list && d.classes.size() >= 1 && d.classes.size() <= 12
         && d.name is string && d.name.size() <= 60
         && okPhone(d.phone)
@@ -147,7 +149,7 @@ service cloud.firestore {
         && request.resource.data.wakeAsk == request.time
       ) || (
         signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'school', 'city', 'country', 'board', 'goal', 'source', 'classes', 'profileAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'school', 'city', 'country', 'board', 'goal', 'source', 'classes', 'stream', 'profileAt'])
         && fullProfile(request.resource.data)
         && request.resource.data.profileAt == request.time
       ) || (

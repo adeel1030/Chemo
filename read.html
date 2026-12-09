@@ -542,6 +542,7 @@
           <label><input type="radio" name="su-role" value="student" checked>Student<small>Read and study</small></label>
           <label><input type="radio" name="su-role" value="teacher">Teacher<small>30 days free, with school ID</small></label></div></div>
         <div class="field"><label id="su-cls-lbl">Your class (tick one or more)</label><div class="cls-picks" id="su-cls"></div></div>
+        <div class="field" id="su-stream-row" hidden><label>Your stream</label><div class="cls-picks" id="su-stream"></div></div>
         <div class="field"><label for="su-pw">Choose a password</label><div class="pw-wrap"><input id="su-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters"><button class="pw-eye" type="button" id="su-pw-eye" aria-label="Show password" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
         <div class="field" id="su-code-row"><label for="su-code">Promo code (optional)</label><input id="su-code" autocapitalize="characters" spellcheck="false" autocomplete="off" maxlength="20" placeholder="e.g. DPS2026"><span class="hint">From your teacher or school. Leave it empty if you don't have one.</span></div>
         <details class="su-more"><summary>Optional: choose your own login ID</summary>
@@ -681,6 +682,7 @@
     <div class="field"><label for="ab-school">School, college or coaching <span class="req">*</span></label><input id="ab-school" maxlength="100" autocomplete="organization" placeholder="e.g. Kendriya Vidyalaya, Delhi"></div>
     <div class="field"><label id="ab-cls-lbl">Your class <span class="req">*</span></label><div class="cls-picks" id="ab-cls"></div></div>
     <div class="field" id="ab-goal-row"><label>Preparing for <span class="req">*</span></label><div class="cls-picks" id="ab-goal"></div></div>
+    <div class="field" id="ab-stream-row" hidden><label>Your stream <span class="req">*</span></label><div class="cls-picks" id="ab-stream"></div></div>
     <div class="ab-grid">
       <div class="field"><label for="ab-board">Board</label><input id="ab-board" maxlength="40" list="ab-board-list" placeholder="e.g. CBSE"><datalist id="ab-board-list"></datalist></div>
       <div class="field"><label for="ab-source">How did you find Chemophile?</label><select id="ab-source"></select></div>
@@ -720,9 +722,9 @@
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
-<script src="js/chapters.js?v=20261209b"></script>
+<script src="js/chapters.js?v=20261209c"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209b"></script>
+<script src="js/flipbook.js?v=20261209c"></script>
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, query, where, setDoc, Timestamp, updateDoc, addDoc, collection, onSnapshot, serverTimestamp, writeBatch, increment, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -990,10 +992,24 @@ function renderClassPicks() {
   if (!suTouched && !teacher && store.get("chemophile-dropper")) picked = ["drop"];
   $("#su-cls").innerHTML = classList().filter(c => !isSkill(c)).map(c => `<label><input type="${teacher ? "checkbox" : "radio"}" name="su-cls-pick" value="${c}"${picked.includes(String(c)) ? " checked" : ""}>${esc(clsName(c))}</label>`).join("")
     + (!teacher && hasDrop() ? `<label class="drop-pick"><input type="radio" name="su-cls-pick" value="drop"${picked.includes("drop") ? " checked" : ""}>🎯 JEE/NEET Dropper <small>Class 11 + 12</small></label>` : "");
+  suStreamUI();
+}
+// Class 11, 12 and droppers choose their stream (PCM, PCB, PCMB, Commerce with or without Maths): they see those subjects only.
+function streamPicks(box, name, cur, sciOnly) {
+  const ids = Object.keys(STREAMS).filter(id => !sciOnly || STREAMS[id].sci);
+  if (!ids.includes(cur)) cur = "";
+  $(box).innerHTML = ids.map(id => `<label><input type="radio" name="${name}" value="${id}"${cur === id ? " checked" : ""}>${esc(STREAMS[id].label)} <small>${esc(STREAMS[id].note)}</small></label>`).join("");
+}
+function suStreamUI() {
+  const picks = [...document.querySelectorAll("#su-cls input:checked")].map(i => i.value), drop = picks.includes("drop");
+  const show = suRole() !== "teacher" && (drop || picks.some(v => hasStream(v)));
+  const row = $("#su-stream-row"), was = (document.querySelector('input[name="su-stream"]:checked') || {}).value || store.get("chemophile-stream") || "";
+  if (show && (row.hidden || row.dataset.drop !== String(drop))) streamPicks("#su-stream", "su-stream", was, drop);
+  row.hidden = !show; row.dataset.drop = String(drop);
 }
 // Known school names while typing (after the catalog loads; again a moment later in case it was slow).
 setTimeout(() => schoolOptions("su-school"), 1500); setTimeout(() => schoolOptions("su-school"), 6000);
-$("#su-cls").addEventListener("change", e => { suTouched = true; if (suRole() !== "teacher" && e.target.value) applyClassTheme(e.target.value === "drop" ? 12 : e.target.value); });
+$("#su-cls").addEventListener("change", e => { suTouched = true; suStreamUI(); if (suRole() !== "teacher" && e.target.value) applyClassTheme(e.target.value === "drop" ? 12 : e.target.value); });
 ccOptions($("#su-cc")); ccOptions($("#cv-cc")); ccOptions($("#fg-cc"));
 renderClassPicks();
 if (configured) loadCatalog().then(() => { catalogTried = true; renderClassPicks(); });
@@ -1013,6 +1029,9 @@ $("#signup-form").addEventListener("submit", async e => {
   if (name.length < 2) return fail("Enter your name.");
   if (!phone) return fail($("#su-cc").value === "91" ? "Enter your 10-digit WhatsApp number." : "Enter your WhatsApp number, and check the country code before it.");
   if (!classes.length) return fail("Tick your class.");
+  const stream = $("#su-stream-row").hidden ? "" : ((document.querySelector('input[name="su-stream"]:checked') || {}).value || "");
+  if (!$("#su-stream-row").hidden && !stream) return fail("Choose your stream: PCM, PCB, PCMB or Commerce.");
+  if (stream) store.set("chemophile-stream", stream);
   if (ownId && !ID_PATTERN.test(ownId)) { $(".su-more").open = true; return fail("Login ID: small letters and numbers (and . _ -), 3 to 24 characters. Or leave it empty."); }
   if (pw.length < 6) return fail("Use at least 6 characters for the password.");
   if (code && !PROMO_PATTERN.test(code)) return fail("Promo code: check the spelling, or leave the box empty.");
@@ -1050,7 +1069,7 @@ $("#signup-form").addEventListener("submit", async e => {
     const batch = writeBatch(db);
     batch.set(doc(db, "users", user.uid), {
       name, phone, loginId: id, classes, chapters: [], active: true, signup: true,
-      role, country: countryOfPhone(phone) || "", ...(dropper ? { goal: "dropper" } : {}),
+      role, country: countryOfPhone(phone) || "", ...(dropper ? { goal: "dropper" } : {}), ...(stream ? { stream } : {}),
       deviceId: mine, deviceInfo: deviceInfo(), boundAt: serverTimestamp(), createdAt: serverTimestamp()
     });
     batch.set(doc(db, "phones", phone), { id, uid: user.uid });
@@ -1173,6 +1192,7 @@ async function start(user) {
     return kick("Account not ready", "No chapters are linked to this login ID. Please contact Adeel Sir.", `Hello Adeel Sir, my Chemophile login ID "${loginId}" is not working.`);
   }
   me = snap.data();
+  if (STREAMS[me.stream]) store.set("chemophile-stream", me.stream);
   // Adeel Sir moved this account's chapters to a new login (forgot password, or an old promo account).
   if (me.movedTo) {
     if (unwatch) { unwatch(); unwatch = null; }
@@ -1278,10 +1298,10 @@ function freeDaysLeft() {
   return Math.max(0, Math.ceil((end - Date.now()) / DAY));
 }
 function renderFreeClock() {
-  const box = $("#free-clock"), left = freeDaysLeft(), any = !!me && CHAPTERS.some(c => c.free && myClasses().includes(c.cls));
+  const box = $("#free-clock"), left = freeDaysLeft(), any = !!me && CHAPTERS.some(c => c.free && myClasses().includes(c.cls) && streamOkMe(c));
   box.hidden = !any || left === Infinity || me.role === "teacher";
   if (box.hidden) return;
-  const n = CHAPTERS.filter(c => c.free && myClasses().includes(c.cls)).length, till = new Date(Date.now() + left * DAY);
+  const n = CHAPTERS.filter(c => c.free && myClasses().includes(c.cls) && streamOkMe(c)).length, till = new Date(Date.now() + left * DAY);
   box.className = "msg free-clock " + (left > 0 ? (left <= 3 ? "warn" : "good") : "bad");
   box.innerHTML = left > 0
     ? `<span>🎁 Your <b>${n} free chapter${n > 1 ? "s</b> stay" : "</b> stays"} open for <b>${left} more day${left > 1 ? "s" : ""}</b> (till ${esc(fmtDate(till))}). Buy any one chapter and ${n > 1 ? "they stay" : "it stays"} open for good.</span><a class="btn btn-sun btn-sm" href="index.html#pack">See prices</a>`
@@ -1370,8 +1390,10 @@ const liveGrant = () => [...grants.keys()].some(k => grantTill(k) > new Date());
 // Chapters the admin made free: every signed-up student of that class can read them.
 const isFreeCh = k => { const c = findChapter(k); return !!(c && c.free); };
 // The student's classes, with the skill books made for those classes.
+// A Class 11 / 12 student sees the chapters of their stream's subjects only.
+const streamOkMe = c => !me || me.admin || me.role === "teacher" || inStream(c, me.stream);
 const myClasses = () => withSkills(((me.classes || []).length ? me.classes : classList().filter(c => !isSkill(c))).map(Number));
-const freeKeys = () => freeDaysLeft() > 0 ? CHAPTERS.filter(c => c.free && (me.admin || myClasses().includes(c.cls))).map(chapterKey) : [];
+const freeKeys = () => freeDaysLeft() > 0 ? CHAPTERS.filter(c => c.free && (me.admin || (myClasses().includes(c.cls) && streamOkMe(c)))).map(chapterKey) : [];
 // Can this chapter open now? Bought (and the ID not past its end date), on a paid monthly plan, or free access.
 function access(k) {
   const now = new Date(), exp = me.expiresAt && me.expiresAt.toDate ? me.expiresAt.toDate() : null;
@@ -1402,7 +1424,7 @@ function renderBoardsCard() {
   const box = $("#bcard"), cls = me && me.role !== "teacher" && !me.admin ? myClasses().find(hasBoards) : null, days = cls ? daysToBoards(cls) : null;
   box.hidden = days === null;
   if (days === null) return;
-  const main = CHAPTERS.filter(c => +c.cls === cls && !isPart(c) && kindOf(c) !== "special"), left = main.filter(c => !progress(chapterKey(c)).done);
+  const main = CHAPTERS.filter(c => +c.cls === cls && !isPart(c) && kindOf(c) !== "special" && typeOf(c) === "chapter" && streamOkMe(c)), left = main.filter(c => !progress(chapterKey(c)).done);
   const by = {}; left.forEach(c => (by[kindOf(c)] = by[kindOf(c)] || []).push(c));
   Object.values(by).forEach(l => l.sort((a, b) => orderN(a) - orderN(b)));
   const subs = Object.keys(by).sort((a, b) => KINDS[a].from - KINDS[b].from), pick = [];
@@ -1666,8 +1688,8 @@ const rupee = v => "₹" + Number(v).toLocaleString("en-IN");
 // "Unlock the full chapters": for a student who has bought nothing yet.
 function unlockCard() {
   const classes = myClasses(), what = classes.map(clsName).join(" + ");
-  const prices = CHAPTERS.filter(c => classes.includes(c.cls) && !c.free).map(c => priceOf(c, "online")).filter(Boolean), from = prices.length ? Math.min(...prices) : null;
-  if (!CHAPTERS.some(c => classes.includes(c.cls) && !c.free)) return "";
+  const prices = CHAPTERS.filter(c => classes.includes(c.cls) && !c.free && streamOkMe(c)).map(c => priceOf(c, "online")).filter(Boolean), from = prices.length ? Math.min(...prices) : null;
+  if (!CHAPTERS.some(c => classes.includes(c.cls) && !c.free && streamOkMe(c))) return "";
   return `<div class="card unlock"><h3>Unlock the <span>full chapters</span></h3>
     <p>Every page, every diagram, every solved example${FORMATS.online.on ? `, valid for ${onlineDays() === 365 ? "1 full year" : onlineDays() + " days"}` : ""}. Bought chapters open right here, on this same ID.</p>
     <ul><li>Pay by UPI on the website, then send the screenshot on WhatsApp</li><li>Tell Adeel Sir your login ID: <b>${esc(me.loginId)}</b></li>${FORMATS.monthly.on ? "<li>Or start small with a monthly plan, and stop any time</li>" : ""}</ul>
@@ -1678,7 +1700,7 @@ function renderFree() {
   renderTeacher(); renderRedeem(); askAbout(); renderFreeClock();
   const classes = myClasses();
   const samples = classes.filter(c => SAMPLE_BOOKS[c]);
-  const chs = CHAPTERS.filter(c => classes.includes(c.cls));
+  const chs = CHAPTERS.filter(c => classes.includes(c.cls) && streamOkMe(c));
   const prices = chs.map(c => priceOf(c, "online")).filter(Boolean), from = prices.length ? Math.min(...prices) : null;
   $("#hero-sub").textContent = "Welcome to Chemophile! Your free sample is ready. Like it? Unlock the full chapters any time.";
   $("#hero-stats").innerHTML = [[samples.reduce((a, c) => a + SAMPLE_BOOKS[c].pages, 0), "free sample pages"], [chs.length, "chapters to unlock"]]
@@ -1695,7 +1717,7 @@ function renderFree() {
   $(".lib-tools h2").textContent = "Chapters you can unlock";
   $("#lib-chips").innerHTML = ""; $("#lib-subj").innerHTML = "";
   $("#lib").innerHTML = classes.map(cls => {
-    const list = CHAPTERS.filter(c => c.cls === cls);
+    const list = CHAPTERS.filter(c => c.cls === cls && streamOkMe(c));
     return list.length ? `${classes.length > 1 ? `<div class="lib-group">${esc(clsName(cls))}</div>` : ""}<div class="lib">${list.map(c => `<div class="card book locked">
       <div class="cv">${coverOf(c) ? `<img src="${coverOf(c)}" alt="" width="360" height="509" loading="lazy">` : `${chNo(c)}`}</div>
       <div style="min-width:0"><div class="ch">${esc(clsName(cls))} · ${chNo(c)}</div><h3>${esc(c.title)}</h3>
@@ -1706,7 +1728,7 @@ function renderFree() {
   renderMistakes(); renderFsc(); renderLive(); renderDayTarget();
   searchKeys = chs.map(chapterKey); renderStreak(); renderDoubts(); showTour(); renderRate([]); restoreReadUI([]);
   const rows = [["Name", me.name || "-"], ["Login ID", me.loginId], ["WhatsApp", phoneText(me.phone) || "-"], ...(me.role ? [["I am a", me.role === "teacher" ? "Teacher" : "Student"]] : []),
-    ...(me.school ? [["School", me.school + (me.city ? ", " + me.city : "")]] : []), ["Class", what], ["This device", me.deviceInfo || "This phone"], ["Plan", "Free sample (nothing bought yet)"]];
+    ...(me.school ? [["School", me.school + (me.city ? ", " + me.city : "")]] : []), ["Class", what], ...(STREAMS[me.stream] ? [["Stream", STREAMS[me.stream].label]] : []), ["This device", me.deviceInfo || "This phone"], ["Plan", "Free sample (nothing bought yet)"]];
   $("#acct").innerHTML = rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join("");
   $("#acct-tip").textContent = "Your ID works on this device only. Chapters you buy open here, on the same ID.";
   $("#help-wa").href = wa(`Hello Adeel Sir, I need help with my Chemophile account (ID ${me.loginId}).`);
@@ -1717,7 +1739,7 @@ function renderFree() {
 const canPreview = c => !!me && !me.promo && BUSINESS.trialPages > 0 && !c.soon && !isPart(c);
 function previewStrip(own) {
   if (me.admin) return "";
-  const list = CHAPTERS.filter(c => myClasses().includes(c.cls) && canPreview(c) && !own.includes(chapterKey(c)) && !access(chapterKey(c)).open)
+  const list = CHAPTERS.filter(c => myClasses().includes(c.cls) && canPreview(c) && streamOkMe(c) && !own.includes(chapterKey(c)) && !access(chapterKey(c)).open)
     .sort((a, b) => a.cls - b.cls || orderN(a) - orderN(b));
   if (!list.length) return "";
   const btn = c => `<button class="chip" type="button" data-preview="${chapterKey(c)}">${myClasses().length > 1 ? esc(clsName(c.cls)) + " · " : ""}${esc(chNo(c))}: ${esc(c.short || c.title)}</button>`;
@@ -1827,10 +1849,20 @@ function abRoleUI() {
   const r = document.querySelector('input[name="ab-role"]:checked'), t = r && r.value === "teacher";
   $("#ab-cls-lbl").innerHTML = (t ? "Classes you teach" : "Your class") + ' <span class="req">*</span>';
   $("#ab-goal-row").hidden = t;
+  abStreamUI();
 }
+function abStreamUI() {
+  const r = document.querySelector('input[name="ab-role"]:checked'), t = r && r.value === "teacher";
+  const g = document.querySelector('input[name="ab-goal"]:checked'), drop = !!g && g.value === "dropper";
+  const show = !t && (drop || [...document.querySelectorAll("#ab-cls input:checked")].some(i => hasStream(i.value)));
+  const row = $("#ab-stream-row"), was = (document.querySelector('input[name="ab-stream"]:checked') || {}).value || (me && me.stream) || "";
+  if (show && (row.hidden || row.dataset.drop !== String(drop))) streamPicks("#ab-stream", "ab-stream", was, drop);
+  row.hidden = !show; row.dataset.drop = String(drop);
+}
+$("#ab-cls").addEventListener("change", abStreamUI);
 document.querySelectorAll('input[name="ab-role"]').forEach(r => r.addEventListener("change", abRoleUI));
 // A dropper reads Class 11 and 12: choosing that goal ticks both.
-$("#ab-goal").addEventListener("change", e => { if (e.target.value === "dropper") document.querySelectorAll("#ab-cls input").forEach(i => { i.checked = ["11", "12"].includes(i.value); }); });
+$("#ab-goal").addEventListener("change", e => { setTimeout(abStreamUI, 0); if (e.target.value === "dropper") document.querySelectorAll("#ab-cls input").forEach(i => { i.checked = ["11", "12"].includes(i.value); }); });
 function openAbout(canCancel) {
   document.querySelectorAll('input[name="ab-role"]').forEach(r => { r.checked = r.value === (me.role || "student"); });
   $("#ab-school").value = me.school || ""; $("#ab-city").value = me.city || ""; schoolOptions("ab-school");
@@ -1840,12 +1872,14 @@ function openAbout(canCancel) {
   $("#ab-source").innerHTML = `<option value="">Choose…</option>` + SOURCES.map(x => `<option${x === me.source ? " selected" : ""}>${esc(x)}</option>`).join("");
   $("#ab-goal").innerHTML = GOALS.filter(([k]) => k !== "dropper" || hasDrop()).map(([k, l]) => `<label><input type="radio" name="ab-goal" value="${k}"${me.goal === k ? " checked" : ""}>${l}</label>`).join("");
   aboutPicks((me.classes || []).map(Number).length ? (me.classes || []).map(Number) : [...new Set([...(me.chapters || []), ...Object.keys(me.subs || {})].map(k => +k.split("-")[0]))]);
+  $("#ab-stream-row").hidden = true;
   abRoleUI();
   $("#ab-later").hidden = !canCancel; $("#ab-err").hidden = true;
   $("#about").hidden = false;
 }
 // Asked of every reader with an ID until the profile has a country and a city (older IDs fill it once more).
-const needAbout = () => !me.admin && !me.promo && (!me.role || !me.profileAt || !me.country || !me.city || !me.school);
+const needAbout = () => !me.admin && !me.promo && (!me.role || !me.profileAt || !me.country || !me.city || !me.school
+  || (me.role === "student" && (me.classes || []).some(hasStream) && !STREAMS[me.stream]));
 function askAbout() { if (needAbout() && $("#about").hidden) openAbout(false); }
 $("#edit-about").addEventListener("click", () => openAbout(true));
 $("#ab-later").addEventListener("click", () => { $("#about").hidden = true; setTimeout(maybeActiveNote, 300); });
@@ -1864,9 +1898,12 @@ $("#about-form").addEventListener("submit", async e => {
   if (school.length < 2) return fail("Write your school, college or coaching name.");
   if (!classes.length) return fail(teacher ? "Tick the classes you teach." : "Tick your class.");
   if (!teacher && !goal) return fail("Choose what you are preparing for.");
+  const stream = $("#ab-stream-row").hidden ? "" : ((document.querySelector('input[name="ab-stream"]:checked') || {}).value || "");
+  if (!$("#ab-stream-row").hidden && !stream) return fail("Choose your stream: PCM, PCB, PCMB or Commerce.");
   $("#ab-btn").disabled = true;
   try {
-    const data = { role: r.value, school, city, country, classes, ...(goal ? { goal } : {}), ...(board ? { board } : {}), ...(source ? { source } : {}) };
+    const data = { role: r.value, school, city, country, classes, ...(goal ? { goal } : {}), ...(board ? { board } : {}), ...(source ? { source } : {}), ...(stream ? { stream } : {}) };
+    if (stream) store.set("chemophile-stream", stream);
     await updateDoc(doc(db, "users", auth.currentUser.uid), { ...data, profileAt: serverTimestamp() });
     Object.assign(me, data, { profileAt: { toMillis: () => Date.now() } });
     $("#about").hidden = true;

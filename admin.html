@@ -1102,7 +1102,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209b"></script>
+<script src="js/chapters.js?v=20261209c"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -2524,7 +2524,7 @@ function renderStudents() {
           ${teacherOf(s) ? `<span class="pill">👩‍🏫 ${esc(teacherOf(s).name)}</span>` : ""}
         </div>
       </div>
-      ${s.school || s.city || countryOf(s) || (s.classes || []).length ? `<div class="sub prof">${s.school ? `🏫 ${esc(s.school)}` : ""}${s.city || countryOf(s) ? ` · 📍 ${esc([s.city, countryOf(s)].filter(Boolean).join(", "))} ${flagOf(countryOf(s))}` : ""}${(s.classes || []).length ? ` · 📚 ${esc(classesText(s))}` : ""}${s.goal ? ` · ${esc(GOAL_TEXT[s.goal] || s.goal)}` : ""}${s.board ? ` · ${esc(s.board)}` : ""}${s.source ? ` · found us via ${esc(s.source)}` : ""}${!s.promo && (!s.country || !s.city) ? ` · <span style="color: var(--warn, #b26a00)">profile not filled yet</span>` : ""}</div>` : ""}
+      ${s.school || s.city || countryOf(s) || (s.classes || []).length ? `<div class="sub prof">${s.school ? `🏫 ${esc(s.school)}` : ""}${s.city || countryOf(s) ? ` · 📍 ${esc([s.city, countryOf(s)].filter(Boolean).join(", "))} ${flagOf(countryOf(s))}` : ""}${(s.classes || []).length ? ` · 📚 ${esc(classesText(s))}` : ""}${s.goal ? ` · ${esc(GOAL_TEXT[s.goal] || s.goal)}` : ""}${STREAMS[s.stream] ? ` · ${esc(STREAMS[s.stream].label)}` : ""}${s.board ? ` · ${esc(s.board)}` : ""}${s.source ? ` · found us via ${esc(s.source)}` : ""}${!s.promo && (!s.country || !s.city) ? ` · <span style="color: var(--warn, #b26a00)">profile not filled yet</span>` : ""}</div>` : ""}
       ${s.adminNote ? `<div class="sub prof">📝 <i>${esc(s.adminNote)}</i></div>` : ""}
       ${grantsOf(s).length ? `<div class="subline"><span class="pill ${liveGrants(s).length ? "good" : "bad"}">Free access · ${liveGrants(s).length ? "till " + fmtDate(liveGrants(s).map(g => g.till).sort((a, b) => b.toMillis() - a.toMillis())[0]) : "ended"}</span>
         <span>${grantsOf(s).map(g => esc(chName(g.ch))).join(", ")} <span class="hint">(${esc([...new Set(grantsOf(s).map(g => g.code === "TEACHER" ? "teacher access" : g.code === "ADMIN" ? "given by you" : "code " + g.code))].join(", "))})</span></span>
@@ -2649,7 +2649,7 @@ const shownStudents = () => {
 const dmy = ts => { const d = ts && ts.toDate ? ts.toDate() : ts instanceof Date ? ts : null; return d ? `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}` : ""; };
 function studentsCsv(list) {
   const head = ["Name", "WhatsApp", "Login ID", "Promo code", "Class", "Plan", "Chapters bought", "Access until", "Monthly plan chapters", "Monthly paid till",
-    "Status", "Logged in", "Device", "Last read", "Joined", "Device resets (12 months)", "Other-device tries", "Referral code", "Referred by", "Friends referred", "Renewal reminder sent", "I am", "School", "City", "Free access", "Reading streak (days)", "Days read", "Teacher", "Last opened", "Country", "Goal", "Board", "Found us via", "Group"];
+    "Status", "Logged in", "Device", "Last read", "Joined", "Device resets (12 months)", "Other-device tries", "Referral code", "Referred by", "Friends referred", "Renewal reminder sent", "I am", "School", "City", "Free access", "Reading streak (days)", "Days read", "Teacher", "Last opened", "Country", "Goal", "Stream", "Board", "Found us via", "Group"];
   const rows = list.map(s => {
     const plan = s.promo ? "Promo" : isSignup(s) ? "Signed up (not bought)" : [(s.chapters || []).length && "Bought", subKeys(s).length && "Monthly"].filter(Boolean).join(" + ") || "-";
     const status = s.active === false ? "Blocked" : isOver(s) ? "Expired" : subOver(s) && !subLive(s).length && !(s.chapters || []).length ? "Monthly unpaid" : "Active";
@@ -2658,7 +2658,7 @@ function studentsCsv(list) {
       subKeys(s).map(chName).join("; "), subKeys(s).length ? dmy(subEnd(s)) : "", status, s.deviceId ? "Yes" : "No", s.deviceInfo || "", dmy(lastRead(s)), dmy(s.createdAt),
       resetsThisYear(s) || "", s.attempts || "", s.promo ? "" : refCodeOf(s.uid), by ? `${by.name} (${by.loginId})` : "", s.referrals || "", dmy(s.remindedAt), s.role || "", s.school || "", s.city || "",
       grantsOf(s).map(g => `${chName(g.ch)} till ${dmy(g.till)}`).join("; "), streakOf(s) || "", (s.readDays || []).length || "", s.role === "teacher" ? `${studentsOf(s).length} students` : (teacherOf(s) || {}).name || "", dmy(lastOpen(s)),
-      countryOf(s), (GOAL_TEXT[s.goal] || s.goal || "").replace(/^\S+\s/, ""), s.board || "", s.source || "", labelOf(statusOf(s)).replace(/^\S+\s/, "")];
+      countryOf(s), (GOAL_TEXT[s.goal] || s.goal || "").replace(/^\S+\s/, ""), STREAMS[s.stream] ? STREAMS[s.stream].label : "", s.board || "", s.source || "", labelOf(statusOf(s)).replace(/^\S+\s/, "")];
   });
   // Quote every cell; a cell starting with = + - @ is kept as text so a spreadsheet never runs it as a formula.
   const cell = v => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
@@ -3388,6 +3388,7 @@ function detailsDialog(s) {
     </div>
     <div class="cat-row">
       <div class="field"><label for="d-sgoal">Preparing for</label><select id="d-sgoal"><option value="">Not told</option>${Object.entries(GOAL_TEXT).map(([k, t]) => `<option value="${k}"${s.goal === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+      <div class="field"><label for="d-sstream">Stream (Class 11 / 12)</label><select id="d-sstream"><option value="">Not told / all subjects</option>${Object.entries(STREAMS).map(([k, x]) => `<option value="${k}"${s.stream === k ? " selected" : ""}>${esc(x.label)}</option>`).join("")}</select></div>
       <div class="field"><label for="d-ssource">Found Chemophile via</label><input id="d-ssource" value="${esc(s.source || "")}" maxlength="40" list="d-ssource-list" placeholder="e.g. Instagram"><datalist id="d-ssource-list">${["Instagram", "YouTube", "WhatsApp", "Friend", "Teacher", "School", "Coaching", "Google", "Facebook", "Other"].map(x => `<option value="${x}">`).join("")}</datalist></div>
     </div>
     <div class="field"><label for="d-snote">Your note (only you see it)</label><textarea id="d-snote" rows="2" maxlength="300" placeholder="e.g. Paid by father, wants Physics too">${esc(s.adminNote || "")}</textarea></div>
@@ -3403,7 +3404,7 @@ function detailsDialog(s) {
       const rl = val("d-sreset");
       if (rl !== "" && !(Number.isInteger(+rl) && +rl >= 0 && +rl <= 50)) throw new Error("Device resets: a number from 0 to 50, or leave it empty.");
       const update = { name, phone, role: dlg.querySelector("#d-srole").value || null, school: val("d-sschool"), city: val("d-scity"), classes: pickedIn("#d-scls").map(Number), resetLimit: rl === "" ? null : +rl,
-        country: val("d-scountry") || null, board: val("d-sboard") || null, goal: dlg.querySelector("#d-sgoal").value || null, source: val("d-ssource") || null, adminNote: val("d-snote") || null };
+        country: val("d-scountry") || null, board: val("d-sboard") || null, goal: dlg.querySelector("#d-sgoal").value || null, stream: dlg.querySelector("#d-sstream").value || null, source: val("d-ssource") || null, adminNote: val("d-snote") || null };
       if (update.goal === "dropper") update.classes = [...new Set([...update.classes, 11, 12])].sort((a, b) => a - b);
       await updateDoc(doc(db, "users", s.uid), update);
       const oldPhone = s.phone;
@@ -5442,7 +5443,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209b" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209c" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
