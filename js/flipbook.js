@@ -410,8 +410,10 @@
 
     // Keep only the pages near the open one in memory.
     fill() {
-      const from = Math.max(1, this.cur - 2), to = Math.min(this.n, this.cur + 4);
-      for (let i = from; i <= to; i++) this.load(i);
+      const from = Math.max(1, this.cur - 2), to = Math.min(this.n, this.cur + 4), cur = this.cur;
+      // The page being read first; the pages around it after it (next pages before earlier ones).
+      const rest = () => { if (!this.el) return; for (let i = cur + 1; i <= to; i++) this.load(i); for (let i = cur - 1; i >= from; i--) this.load(i); };
+      if (this.loaded.has(cur)) rest(); else Promise.resolve(this.load(cur)).then(rest, rest);
       for (const [i, node] of this.loaded) {
         if (i < this.cur - 5 || i > this.cur + 7) {
           this.loaded.delete(i);

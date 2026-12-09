@@ -50,9 +50,16 @@ export const findChapter = k => [...(typeof CHAPTERS !== "undefined" ? CHAPTERS 
 export async function loadCatalog() {
   if (!db || typeof applyCatalog === "undefined") return null;
   try {
-    const s = await getDoc(doc(db, "catalog", "main"));
-    if (!s.exists()) return null;
-    const cat = JSON.parse(s.data().data);
+    // The catalog is big: this device keeps a copy and fetches it again only when its stamp (catalog/stamp) changes.
+    let cat = null, kept = null;
+    try { kept = JSON.parse(localStorage.getItem("chemophile-catalog")); } catch (e) {}
+    try { const st = await getDoc(doc(db, "catalog", "stamp")); if (kept && kept.stamp && st.exists() && st.data().at === kept.stamp) cat = kept; } catch (e) {}
+    if (!cat) {
+      const s = await getDoc(doc(db, "catalog", "main"));
+      if (!s.exists()) return null;
+      cat = JSON.parse(s.data().data);
+      try { localStorage.setItem("chemophile-catalog", s.data().data); } catch (e) {}
+    }
     if (!applyCatalog(cat)) return null;
     await loadCovers(async id => { const c = await getDoc(doc(db, "catalog", id)); return c.exists() ? JSON.parse(c.data().data) : null; });
     return cat;

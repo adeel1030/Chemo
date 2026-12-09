@@ -1573,7 +1573,7 @@ body {
 </div>
 
 <script>var HIDE_PUBLIC = true;</script>
-<script src="js/chapters.js?v=20261209e"></script>
+<script src="js/chapters.js?v=20261209f"></script>
 <script>
 // The Pakistan syllabus list in the FAQ (js/pk-syllabus.js), loaded the first time it is opened.
 document.addEventListener("toggle", e => {
@@ -1590,7 +1590,7 @@ document.addEventListener("toggle", e => {
 }, true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209e"></script>
+<script src="js/flipbook.js?v=20261209f"></script>
 <script>
 // The admin panel's catalog (chapters, prices, combos, offer) decides what this page sells.
 // It is read from Firestore before the page is drawn; without it (offline, or not set up yet)
@@ -1601,7 +1601,24 @@ async function loadSiteCatalog() {
   try {
     const { firebaseConfig } = await import("./js/firebase-config.js");
     if (!firebaseConfig.projectId) throw new Error("not set up");
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+    // A copy of the catalog is kept on this device: it is fetched again only when its stamp (catalog/stamp) changes.
+    const base = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/catalog/`;
+    if (cached && cached.stamp) {
+      try {
+        const c0 = new AbortController(), t0 = setTimeout(() => c0.abort(), 3000);
+        const sj = await (await fetch(`${base}stamp?key=${firebaseConfig.apiKey}`, { signal: c0.signal, cache: "no-store" })).json();
+        clearTimeout(t0);
+        if (sj.fields && sj.fields.at && sj.fields.at.stringValue === cached.stamp && applyCatalog(cached)) {
+          await loadCovers(async id => {
+            const c = await fetch(`${base}${id}?key=${firebaseConfig.apiKey}`);
+            const cj = await c.json();
+            return cj.fields && cj.fields.data ? JSON.parse(cj.fields.data.stringValue) : null;
+          });
+          return;
+        }
+      } catch (e) {}
+    }
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/catalog/main?key=${firebaseConfig.apiKey}`, { signal: ctl.signal });
     clearTimeout(t);
     if (r.status === 404) { try { localStorage.removeItem("chemophile-catalog"); } catch (e) {} return; }

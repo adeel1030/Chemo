@@ -575,6 +575,7 @@ function applyCatalog(cat) {
   if (cat.site && typeof cat.site.topicCheck === "boolean") BUSINESS.topicCheck = cat.site.topicCheck;
   COVERS_AT = +cat.coversAt || 0;
   COVER_DOCS = Math.max(1, +cat.coverDocs || 1);
+  COVER_ATS = Array.isArray(cat.coverAts) && cat.coverAts.length === COVER_DOCS ? cat.coverAts.map(Number) : null;
   if (!COVERS_AT) Object.keys(COVERS).forEach(k => delete COVERS[k]);
   PAY = !cat.pay ? DEFAULT_PAY : cat.pay.upi || cat.pay.link ? cat.pay : null;
   return true;
@@ -605,6 +606,9 @@ const assetName = c => c.cls === 11 ? `ch${c.n}` : `c12-ch${c.n}`;
 // catalog/covers). Until a PDF is uploaded, the picture in assets/ is used; a chapter with neither has none (null).
 const COVERS = {};
 let COVERS_AT = 0, COVER_DOCS = 1;
+// Each record's own time (catalog.coverAts) and what each record holds: a phone fetches again only the records
+// that changed, and the admin panel adds a new cover to a record without moving the others.
+let COVER_ATS = null, COVER_PARTS = [];
 // One Firestore record holds at most about 1 MB, so the covers are spread over catalog/covers, catalog/covers-2,
 // catalog/covers-3 … (catalog.coverDocs says how many).
 const coverDocId = i => i ? `covers-${i + 1}` : "covers";
@@ -613,19 +617,35 @@ const coverOf = c => COVERS[`${c.cls}-${c.n}`] || (c.custom ? null : `assets/thu
 const coverStore = {
   db: null,
   open() { return this.db || (this.db = new Promise((ok, no) => { const r = indexedDB.open("chemophile-covers", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
-  async get() { try { const d = await this.open(); return await new Promise(ok => { const q = d.transaction("kv").objectStore("kv").get("covers"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } },
-  async set(v) { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, "covers"); } catch (e) {} }
+  async get(key = "covers") { try { const d = await this.open(); return await new Promise(ok => { const q = d.transaction("kv").objectStore("kv").get(key); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } },
+  async set(v, key = "covers") { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, key); } catch (e) {} }
 };
 // Brings the covers in: from this device's copy if it is the latest (catalog.coversAt says), else via
 // get(record id) for each record of covers.
 async function loadCovers(get) {
   if (!COVERS_AT) return;
+  if (COVER_ATS) {
+    // Record by record: only the records whose time changed are fetched again.
+    const saved = await coverStore.get("covers2"), parts = [], ats = [];
+    await Promise.all(COVER_ATS.map(async (at, i) => {
+      const old = saved && saved.ats && saved.ats[i] === at && saved.parts && saved.parts[i];
+      if (old) { parts[i] = old; ats[i] = at; return; }
+      let p = null; try { p = await get(coverDocId(i)); } catch (e) {}
+      parts[i] = p || (saved && saved.parts && saved.parts[i]) || {}; ats[i] = p ? at : 0;
+    }));
+    Object.keys(COVERS).forEach(k => delete COVERS[k]);
+    parts.forEach(p => Object.assign(COVERS, p));
+    COVER_PARTS = parts;
+    await coverStore.set({ ats, parts }, "covers2");
+    return;
+  }
   let saved = await coverStore.get();
   if (!saved) { try { saved = JSON.parse(localStorage.getItem("chemophile-covers")); } catch (e) {} }
   if (saved && saved.at === COVERS_AT && saved.map) { Object.assign(COVERS, saved.map); return; }
   try {
     const parts = await Promise.all(Array.from({ length: COVER_DOCS }, (x, i) => get(coverDocId(i))));
     if (!parts[0]) return;
+    if (parts.every(Boolean)) COVER_PARTS = parts;
     const map = Object.assign({}, ...parts.map(p => p || {}));
     Object.keys(COVERS).forEach(k => delete COVERS[k]);
     Object.assign(COVERS, map);

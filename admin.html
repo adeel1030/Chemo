@@ -1104,14 +1104,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209e"></script>
+<script src="js/chapters.js?v=20261209f"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261203a";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209f";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -2051,30 +2051,31 @@ async function loadStudents() {
   // Accounts whose chapters moved to a new login stay closed and are left out of every list.
   students = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(s => !s.movedTo)
     .sort((a, b) => ((b.createdAt && b.createdAt.toMillis()) || 0) - ((a.createdAt && a.createdAt.toMillis()) || 0));
-  await Promise.all(students.map(async s => {
-    try { s.attempts = (await getCountFromServer(collection(db, "users", s.uid, "attempts"))).data().count; }
-    catch (e) { s.attempts = 0; }
-  }));
-  // Free access of every student at once, and teachers' requests.
-  try {
-    (await getDocs(collectionGroup(db, "grants"))).forEach(d => {
-      const s = students.find(x => x.uid === d.ref.parent.parent.id);
+  const byUid = new Map(students.map(s => [s.uid, s]));
+  // The rest comes in together (not one after another): free access, reading records, teachers' requests,
+  // saved passwords and "Forgot password?" requests.
+  await Promise.all([
+    // Free access of every student at once.
+    getDocs(collectionGroup(db, "grants")).then(q => q.forEach(d => {
+      const s = byUid.get(d.ref.parent.parent.id);
       if (s) (s.grants = s.grants || []).push({ ch: d.id, ...d.data() });
-    });
-  } catch (e) { console.warn("grants", e); }
-  // Every reading record at once: for the graphs and for copy alerts.
-  try {
-    readingAll = (await getDocs(collectionGroup(db, "reading"))).docs.map(d => ({ uid: d.ref.parent.parent.id, ch: d.id, ...d.data() }));
-  } catch (e) { readingAll = []; console.warn("reading", e); }
-  try { teacherReqs = (await getDocs(collection(db, "teacherRequests"))).docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0)); }
-  catch (e) { teacherReqs = []; console.warn("teacher requests", e); }
+    })).catch(e => console.warn("grants", e)),
+    // Every reading record at once: for the graphs and for copy alerts.
+    getDocs(collectionGroup(db, "reading")).then(q => { readingAll = q.docs.map(d => ({ uid: d.ref.parent.parent.id, ch: d.id, ...d.data() })); })
+      .catch(e => { readingAll = []; console.warn("reading", e); }),
+    getDocs(collection(db, "teacherRequests")).then(q => { teacherReqs = q.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0)); })
+      .catch(e => { teacherReqs = []; console.warn("teacher requests", e); }),
+    // Saved passwords (needs the latest Firestore rules; without them the messages just leave the password out).
+    getDocs(collection(db, "secrets")).then(q => q.forEach(d => { const s = byUid.get(d.id); if (s) s.password = d.data().password; })).catch(() => {}),
+    // "Forgot password?" requests from the login page.
+    getDocs(collection(db, "helpAsks")).then(q => { helpAsks = q.docs.map(d => ({ ...d.data(), key: d.id })).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0)); })
+      .catch(() => { helpAsks = []; })
+  ]);
   renderTeacherReqs();
-  // Saved passwords (needs the latest Firestore rules; without them the messages just leave the password out).
-  try { (await getDocs(collection(db, "secrets"))).forEach(d => { const s = students.find(x => x.uid === d.id); if (s) s.password = d.data().password; }); }
-  catch (e) {}
-  // "Forgot password?" requests from the login page.
-  try { helpAsks = (await getDocs(collection(db, "helpAsks"))).docs.map(d => ({ ...d.data(), key: d.id })).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0)); }
-  catch (e) { helpAsks = []; }
+  // Logins tried from another device: counted after the list shows (one small count per student).
+  students.forEach(s => { s.attempts = s.attempts || 0; });
+  Promise.all(students.map(s => getCountFromServer(collection(db, "users", s.uid, "attempts")).then(c => { s.attempts = c.data().count; }).catch(() => {})))
+    .then(() => { if (students.some(s => s.attempts)) renderStudents(); });
   studentsLoaded = true;
   publishReach().catch(e => console.warn("reach", e));
   if (!students.length) $("#new-box").open = true;
@@ -3991,9 +3992,12 @@ async function commit(change, done) {
     const n = clone(base);
     const problem = change(n);
     if (problem) throw new Error(problem);
+    // A new stamp each time: phones keep their copy of the catalog till the stamp (catalog/stamp) changes.
+    n.stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const data = JSON.stringify(n);
     if (data.length > 1000000) throw new Error(`The book list is too big to save (${Math.round(data.length / 1000)} KB; Firebase takes about 1000 KB). Shorten some chapter info (fewer flashcards or topics) and try again.`);
     tx.set(ref, { data, updatedAt: serverTimestamp() });
+    tx.set(doc(db, "catalog", "stamp"), { at: n.stamp });
     return n;
   });
   applyCatalog(clone(next));
@@ -4525,17 +4529,33 @@ async function saveCovers(add) {
   const map = Object.assign({}, COVERS, add);
   Object.keys(map).forEach(k => { if (!findChapter(k)) delete map[k]; });
   // A Firestore record holds about 1 MB: the covers go into as many records as they need (about 700 KB each).
-  const shards = [{}];
-  let size = 2;
+  // Each cover stays in its record; a new one goes where there is room. Only the records that changed are
+  // written, and get a new time (coverAts), so phones fetch only those again.
+  const known = COVER_ATS && COVER_PARTS.length === COVER_DOCS && COVER_PARTS.every(Boolean);
+  const shards = known ? COVER_PARTS.map(p => Object.assign({}, p)) : [], changed = new Set(known ? [] : [0]);
+  const len = (k, v) => k.length + v.length + 6, sizeOf = s => Object.entries(s).reduce((a, [k, v]) => a + len(k, v), 2);
+  shards.forEach((s, i) => Object.keys(s).forEach(k => { if (!(k in map)) { delete s[k]; changed.add(i); } }));
+  const where = {}; shards.forEach((s, i) => Object.keys(s).forEach(k => { where[k] = i; }));
+  const sizes = shards.map(sizeOf);
   Object.keys(map).sort().forEach(k => {
-    const len = k.length + map[k].length + 6;
-    if (size + len > 700000 && Object.keys(shards[shards.length - 1]).length) { shards.push({}); size = 2; }
-    shards[shards.length - 1][k] = map[k]; size += len;
+    const i0 = where[k];
+    if (i0 != null) {
+      if (shards[i0][k] === map[k]) return;
+      sizes[i0] += map[k].length - shards[i0][k].length; shards[i0][k] = map[k]; changed.add(i0);
+      if (sizes[i0] <= 700000) return;
+      delete shards[i0][k]; sizes[i0] -= len(k, map[k]);
+    }
+    let i = shards.findIndex((s, j) => sizes[j] + len(k, map[k]) <= 700000);
+    if (i < 0) { shards.push({}); sizes.push(2); i = shards.length - 1; }
+    shards[i][k] = map[k]; sizes[i] += len(k, map[k]); changed.add(i);
   });
-  const at = Date.now(), before = COVER_DOCS;
-  for (let i = 0; i < Math.max(shards.length, before); i++) await setDoc(doc(db, "catalog", coverDocId(i)), { data: JSON.stringify(shards[i] || {}), at });
+  if (!shards.length) shards.push({});
+  const at = Date.now(), before = COVER_DOCS, ats = shards.map((s, i) => !changed.has(i) && known ? COVER_ATS[i] : at);
+  for (let i = 0; i < Math.max(shards.length, before); i++) if (i >= shards.length || changed.has(i) || !known) await setDoc(doc(db, "catalog", coverDocId(i)), { data: JSON.stringify(shards[i] || {}), at });
   Object.assign(COVERS, add);
-  await commit(next => { next.coversAt = at; next.coverDocs = shards.length; next.coverPx = COVER_PX; }, "Book covers updated: the first page of each PDF.");
+  COVER_PARTS = shards;
+  await commit(next => { next.coversAt = at; next.coverDocs = shards.length; next.coverAts = ats; next.coverPx = COVER_PX; }, "Book covers updated: the first page of each PDF.");
+  await coverStore.set({ ats, parts: shards }, "covers2");
 }
 // Chapters uploaded before covers were made from the PDF get theirs from page 1 already in Firebase.
 // Covers made at an older, bigger size are made again (once) at the new size, from page 1 as well.
@@ -5482,7 +5502,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209e" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209f" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
