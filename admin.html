@@ -954,7 +954,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
       <div class="card stack" id="cat-vid" hidden>
         <p class="cat-sub">Short videos on the website ("Chemistry in 60 seconds"). Upload the video to YouTube (a Short works best), copy its link and add it here. The section stays hidden until there is a video.</p>
         <div class="ch-list" id="vid-list"></div>
-        <div><button class="btn btn-sun btn-sm" type="button" data-cat="new-vid">+ Add a video</button></div>
+        <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-cat="new-vids">+ Add many videos (paste links)</button><button class="btn btn-line btn-sm" type="button" data-cat="new-vid">+ Add one video</button></div>
       </div>
 
       <div class="card stack" id="cat-rev" hidden>
@@ -4132,6 +4132,44 @@ function videoDialog(i) {
     },
     isNew ? null : async () => { await commit(next => { next.site.videos.splice(at(next.site.videos, x), 1); }, "Video removed."); });
 }
+// A video's title from YouTube (its public oEmbed answer; noembed.com if YouTube does not answer), without #hashtags.
+async function ytTitle(url) {
+  const id = youtubeId(url); if (!id) return "";
+  const u = encodeURIComponent(`https://www.youtube.com/watch?v=${id}`);
+  for (const src of [`https://www.youtube.com/oembed?format=json&url=${u}`, `https://noembed.com/embed?url=${u}`]) {
+    try { const r = await fetch(src); if (!r.ok) continue; const j = await r.json(); if (j && j.title) return String(j.title).replace(/(^|\s)#\S+/g, " ").replace(/\s+/g, " ").trim().slice(0, 70); } catch (e) {}
+  }
+  return "";
+}
+// Many videos at once: paste the links (one per line, or all together); each title is fetched from YouTube and can be changed.
+function videosDialog() {
+  let rows = [];
+  openDialog("Add many videos", `
+    <div class="field"><label for="d-vlinks">YouTube links</label><textarea id="d-vlinks" rows="7" spellcheck="false" placeholder="https://youtube.com/shorts/…\nhttps://youtube.com/shorts/…"></textarea><span class="hint">Paste all the links together. Each title comes from YouTube by itself; change any title below before saving.</span></div>
+    <div class="bulk-list" id="d-vrows"></div>`,
+    async () => {
+      if (!rows.length) throw new Error("Paste the YouTube links first.");
+      dlg.querySelectorAll("[data-vt]").forEach(inp => { rows[+inp.dataset.vt].title = inp.value.trim().slice(0, 70); });
+      const add = rows.filter(r => !r.dup);
+      if (!add.length) throw new Error("All these videos are already on the website.");
+      await commit(next => { const have = new Set(next.site.videos.map(v => youtubeId(v.url))); add.forEach(r => { if (!have.has(r.id)) { next.site.videos.push({ url: r.url, title: r.title }); have.add(r.id); } }); },
+        `${add.length} video${add.length > 1 ? "s" : ""} added. They show on the website now.`);
+    }, null, { saveLabel: "Add videos" });
+  const box = dlg.querySelector("#d-vrows");
+  const draw = () => { box.innerHTML = rows.map((r, i) => `<div class="bulk-row"><span class="cat-sub" style="word-break: break-all">${esc(r.url)}${r.dup ? " · <b>already on the website (skipped)</b>" : ""}</span>
+      <input data-vt="${i}" maxlength="70" value="${esc(r.title)}" placeholder="${r.busy ? "Getting the title…" : "Write a title"}"${r.dup ? " disabled" : ""}></div>`).join("")
+      + (rows.length ? `<p class="cat-sub">${rows.filter(r => !r.dup).length} new video${rows.filter(r => !r.dup).length === 1 ? "" : "s"}${rows.some(r => r.dup) ? `, ${rows.filter(r => r.dup).length} already there` : ""}.</p>` : ""); };
+  let t = null;
+  dlg.querySelector("#d-vlinks").addEventListener("input", e => { clearTimeout(t); t = setTimeout(async () => {
+    const typed = new Map(rows.map(r => [r.id, r]));
+    dlg.querySelectorAll("[data-vt]").forEach(inp => { const r = rows[+inp.dataset.vt]; if (r) r.title = inp.value; });
+    const have = new Set(cat.site.videos.map(v => youtubeId(v.url))), seen = new Set();
+    rows = (e.target.value.match(/https?:\/\/\S+/g) || []).map(u => u.replace(/[),.;]+$/, "")).filter(u => { const id = youtubeId(u); if (!id || seen.has(id)) return false; seen.add(id); return true; })
+      .map(u => { const id = youtubeId(u); return typed.get(id) || { url: u, id, title: "", busy: !have.has(id), dup: have.has(id) }; });
+    draw();
+    await Promise.all(rows.filter(r => r.busy).map(async r => { r.title = r.title || await ytTitle(r.url); r.busy = false; const inp = box.querySelector(`[data-vt="${rows.indexOf(r)}"]`); if (inp && !inp.value) inp.value = r.title; if (inp) inp.placeholder = "Write a title"; }));
+  }, 400); });
+}
 function reviewDialog(i) {
   const isNew = i == null, x = isNew ? { name: "", school: "", city: "", cls: 0, stars: 5, text: "", at: inDays(0) } : cat.site.reviews[i];
   openDialog(isNew ? "Add a review" : "Review", `
@@ -4394,6 +4432,7 @@ $("#t-catalog").addEventListener("click", async e => {
   if (act === "to-chapters") return go("t-chapters");
   if (act === "new-combo") return comboDialog(null);
   if (act === "new-vid") return videoDialog(null);
+  if (act === "new-vids") return videosDialog();
   if (act === "new-rev") return reviewDialog(null);
   b.disabled = true;
   try {
