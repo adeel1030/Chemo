@@ -674,7 +674,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
 
   <div class="wrap center-screen" id="v-login" hidden>
     <form class="card login-card" id="login-form" novalidate>
-      <img class="app-logo" src="assets/logo/logo-640.webp" alt="Chemophile by Adeel Sir" width="72" height="72">
+      <img class="app-logo" src="assets/logo/logo-640.webp" alt="Chemophile By Adeel Sir" width="72" height="72">
       <div><h1>Admin login</h1><p class="hint">Only for Adeel Sir. Students log in on the reader page.</p></div>
       <div class="field"><label for="a-email">Admin email</label><input id="a-email" type="email" autocomplete="username"></div>
       <div class="field"><label for="a-pw">Password</label><input id="a-pw" type="password" autocomplete="current-password"></div>
@@ -1083,7 +1083,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="chap-cls">Class or book</label><select id="chap-cls"></select></div>
           <div class="field" data-kind-f><label for="chap-kind">Subject</label><select id="chap-kind" data-kind-sel></select></div>
           <div class="cat-bookname"><span class="cat-sub" id="chap-book-name"></span></div>
-          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button></div>
+          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button></div>
         </div>
         <div class="meter" aria-hidden="true"><i id="chap-meter" style="width: 0"></i></div>
         <div class="chips" id="chap-filters" role="group" aria-label="Show"></div>
@@ -1100,7 +1100,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261207f"></script>
+<script src="js/chapters.js?v=20261209a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1718,7 +1718,7 @@ async function updateStudyPages() {
     const have = new Map(tree.tree.filter(x => x.type === "blob").map(x => [x.path, x.sha]));
     say("Making the pages from the catalog…");
     const { buildStudy } = await import("./js/study-build.js?v=" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1]);
-    const A = { CHAPTERS: () => CHAPTERS, studyPaths, classSlug, clsName, kindOf, isPart, isUni, isJeeCls, KINDS, numIn, chNo, orderN, classList, SAMPLE_BOOKS: () => SAMPLE_BOOKS, BUSINESS };
+    const A = { CHAPTERS: () => CHAPTERS, studyPaths, classSlug, clsName, kindOf, isPart, isUni, isJeeCls, KINDS, numIn, chNo, orderN, classList, SAMPLE_BOOKS: () => SAMPLE_BOOKS, BUSINESS, subjectOf, brandLine, typeOf, TYPES, noJeeNeet, BRAND, COPYRIGHT_LINE, SPONSOR_LINE, FUNDED_LINE, AUTHOR_LINE, EDITIONS, editionNote };
     const res = buildStudy(A, cat, COVERS, p => have.has(p));
     let oldPages = [];
     if (have.has("tools/study-pages.json")) { try { const b = await api(`git/blobs/${have.get("tools/study-pages.json")}`); oldPages = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.content.replace(/\n/g, "")), c => c.charCodeAt(0)))); } catch (e) {} }
@@ -1836,7 +1836,7 @@ function pkSync(box) {
   if (!kinds.includes(subSel.value)) subSel.value = "";
   const subNow = subSel.value;
   subSel.innerHTML = `<option value="">All subjects</option>` + kinds.map(k => { const mine = mineCls.filter(l => l.dataset.kind === k), n = mine.filter(on).length;
-    return `<option value="${k}"${k === subNow ? " selected" : ""}>${esc(k === "special" && !isJeeCls(+cls) ? "🎁 Bonus booklets" : KINDS[k].head)} · ${n ? `${n} of ${mine.length} chosen` : mine.length}</option>`; }).join("");
+    return `<option value="${k}"${k === subNow ? " selected" : ""}>${esc(kindHead(k, +cls))} · ${n ? `${n} of ${mine.length} chosen` : mine.length}</option>`; }).join("");
   subSel.hidden = kinds.length < 2 || !!q;
   labels.forEach(l => { l.hidden = q ? !q.split(/\s+/).every(w => l.dataset.name.includes(w)) : l.dataset.cls !== cls || (!!subNow && l.dataset.kind !== subNow); });
   const shown = labels.filter(l => !l.hidden), all = shown.length && shown.every(on);
@@ -3956,7 +3956,7 @@ const onFormats = (c = cat) => FORMAT_IDS.filter(f => c.formats[f] && c.formats[
 const numVal = v => (v === "" || v == null ? "" : v);
 const ckey = c => `${c.cls}-${c.n}`;
 const classesOf = () => [...cat.books].map(b => +b.cls).sort((a, b) => a - b);
-const fmtShort = f => ({ online: "Online", monthly: "Monthly", colour: "Colour", bw: "B/W" })[f];
+const fmtShort = f => ({ online: "Online", monthly: "Monthly", colour: "Colour", bw: "B/W", single: "1-Colour" })[f];
 // A saved / not saved message, in Books & prices and in Chapters (whichever is open shows it).
 function catSay(t, cls = "good") { ["#cat-msg", "#chap-msg", "#site-msg"].forEach(id => { const m = $(id); m.className = "msg " + cls; m.textContent = t; m.hidden = false; }); }
 // Save a change to the catalog. The change is made on the latest saved catalog, read inside a transaction,
@@ -4026,7 +4026,7 @@ function renderCatalog() {
   const fc = $("#fill-cls").value || "all", fk = $("#fill-kind").value || "all";
   $("#fill-cls").innerHTML = `<option value="all">Every class</option>` + classes.map(c => `<option value="${c}">${esc(clsName(c))}</option>`).join("");
   $("#fill-cls").value = classes.includes(+fc) ? fc : "all";
-  $("#fill-kind").innerHTML = `<option value="all">Every subject</option>` + Object.keys(KINDS).map(k => `<option value="${k}">${esc(k === "special" ? "JEE / NEET special and Bonus" : KINDS[k].subject + (k === "chem" ? " (the book)" : ""))}</option>`).join("");
+  $("#fill-kind").innerHTML = `<option value="all">Every subject</option>` + Object.keys(KINDS).map(k => `<option value="${k}">${esc(k === "special" ? "Chemistry Plus and extra booklets" : KINDS[k].subject + (k === "chem" ? " (the book)" : ""))}</option>`).join("");
   $("#fill-kind").value = KINDS[fk] ? fk : "all";
   $("#of-on").checked = !!cat.offer.on; $("#of-text").value = cat.offer.text || ""; $("#of-until").value = cat.offer.until || "";
   $("#rf-on").checked = !!cat.referral.on; $("#rf-days").value = cat.referral.days || 30;
@@ -4183,7 +4183,7 @@ function readPrices(old = {}, oldMrp = {}) {
 const isBaseChapter = c => STATIC_CHAPTERS.some(x => x.cls === +c.cls && x.n === +c.n);
 // What a new chapter can be (its number range says it; see KINDS in js/chapters.js).
 // Class 11 and 12 have JEE / NEET special chapters; in every other class the same slot is a "Bonus" booklet.
-const kindOpts = cls => Object.entries(KINDS).map(([k, K]) => [k, k === "chem" ? "Chemistry chapter (the book)" : k === "special" ? (isJeeCls(cls) ? "JEE / NEET special chapter" : "Bonus booklet (bonus chapter, mock test, revision sheet)") : `${K.subject} chapter`]);
+const kindOpts = cls => Object.entries(KINDS).map(([k, K]) => [k, k === "chem" ? "Chemistry chapter (the book)" : k === "special" ? (isJeeCls(cls) ? "Chemistry Plus / extra booklet (question bank, one-shot, mock test …)" : "Bonus booklet (bonus chapter, mock test, revision sheet)") : `${K.group === "sst" ? "Social Science: " : ""}${K.subject} chapter`]);
 // The Subject drop-down beside a class drop-down: "All subjects" and each subject the class has (with how many
 // chapters). It hides itself when the class has one subject. Returns the chosen subject's chapters.
 const kindPick = { cat: "all", chap: "all", rd: "all" };
@@ -4200,8 +4200,8 @@ document.addEventListener("change", e => {
   if (which === "cat") renderCatalog(); if (which === "chap") { openK = null; chapFilter = "all"; renderChapRows(); } if (which === "rd") renderShelf();
 });
 // The heading of a kind's section: "🧪 Chemistry", "📐 Maths", "🎁 Bonus booklets" (special chapters outside Class 11, 12) …
-const kindHead = (kind, cls) => kind === "special" && !isJeeCls(cls) ? "🎁 Bonus booklets" : KINDS[kind].head;
-const kindNoLabel = (cls, kind) => (kind === "special" && !isJeeCls(cls) ? "Bonus" : KINDS[kind].label.replace(" Ch", "")) + " no.";
+const kindHead = (kind, cls) => kind === "special" ? (isJeeCls(cls) ? "🏆 Chemistry Plus and extra booklets" : "🎁 Extra booklets: question banks, one-shots, mock tests, revision sheets") : KINDS[kind].head;
+const kindNoLabel = (cls, kind) => (kind === "special" ? "Extra booklet" : KINDS[kind].label.replace(" Ch", "")) + " no.";
 const nextN = (cls, kind) => Math.max(KINDS[kind].from, ...cat.chapters.filter(x => +x.cls === +cls && !isPart(x) && kindOf(x) === kind).map(x => +x.n)) + 1;
 // One dialog for every chapter: a book chapter, a JEE/NEET special, a Physics or Biology chapter, or the
 // JEE/NEET extra topics of a chapter (its own PDF, "included" with the chapter or sold on its own).
@@ -4216,9 +4216,11 @@ function chapterDialog(i, kindNew, parent) {
   openDialog(partNew ? `JEE/NEET extra topics · ${clsName(c.cls)} ${chNo(parent)}` : isNew ? `New chapter in ${clsName(catCls)}` : `${clsName(c.cls)} · ${chNo(c)}`, `
     ${part ? `<p class="cat-sub">🎯 The JEE / NEET extra topics of <b>${esc(chNo({ cls: c.cls, n: baseN(c.n) }))}</b>, as their own PDF. Upload it like any chapter. Students find it right under the chapter.</p>` : ""}
     ${isNew && !part ? `<div class="field"><label for="d-kind">What is it?</label><select id="d-kind">${kindOpts(c.cls).map(([k, l]) => `<option value="${k}"${k === kindOf(c) ? " selected" : ""}>${l}</option>`).join("")}</select>
-      <span class="hint">${isJeeCls(c.cls) ? "JEE/NEET special chapters" : "Bonus booklets"}, and Physics and Biology chapters, show in their own section of the class on the website.</span></div>` : ""}
+      <span class="hint">Each subject, and each kind of extra booklet, shows in its own section of the class on the website.</span></div>` : ""}
+    ${!part ? `<div class="field"><label for="d-type">Booklet type</label><select id="d-type"><option value="">Auto (from the name): ${esc(TYPES[typeOf(Object.assign({}, c, { type: "" }))].label)}</option>${TYPE_ORDER.map(y => `<option value="${y}"${c.type === y ? " selected" : ""}>${esc(TYPES[y].label)}</option>`).join("")}</select>
+      <span class="hint">Groups the website's shelf: chapter booklets, Question Banks, One-shot Revision, Chemistry Plus, Complete Volume, Mock Test Papers, Quick Revision Sheets.</span></div>` : ""}
     <div class="cat-row">
-      ${isNew && !part ? `<div class="field sm"><label for="d-n" id="d-n-l">${kindNoLabel(c.cls, kindOf(c))}</label><input id="d-n" type="number" min="1" max="99" inputmode="numeric" value="${numIn(c)}"></div>` : ""}
+      ${isNew && !part ? `<div class="field sm"><label for="d-n" id="d-n-l">${kindNoLabel(c.cls, kindOf(c))}</label><input id="d-n" type="number" min="1" max="${kindMax(kindOf(c))}" inputmode="numeric" value="${numIn(c)}"></div>` : ""}
       <div class="field lg"><label for="d-title">Name</label><input id="d-title" value="${esc(c.title)}"></div>
     </div>
     <div class="cat-row">
@@ -4236,12 +4238,12 @@ function chapterDialog(i, kindNew, parent) {
     async () => {
       const kind = isNew && !part ? val("d-kind") : kindOf(c), from = KINDS[kind].from;
       const n = isNew && !part ? from + parseInt(val("d-n"), 10) : +c.n, title = val("d-title");
-      if (isNew && !part && !(n - from >= 1 && n - from <= 99)) throw new Error("Number: 1 to 99.");
+      if (isNew && !part && !(n - from >= 1 && n - from <= kindMax(kind))) throw new Error(`Number: 1 to ${kindMax(kind)}.`);
       if (!title) throw new Error("Write the name.");
       if (isNew && cat.chapters.some(x => +x.cls === +c.cls && +x.n === n)) throw new Error(`${clsName(c.cls)} already has ${chNo({ cls: c.cls, n })}.`);
       const soon = !!val("d-soon");
       if (!soon && !canSell(c)) throw new Error("It has no price yet. Keep it Coming soon, save, then set its price (₹ Price) or mark it Free.");
-      const mine = Object.assign({ n, title, short: val("d-short"), pages: num("d-pages"), soon }, custom ? { tag: val("d-tag") } : {});
+      const mine = Object.assign({ n, title, short: val("d-short"), pages: num("d-pages"), soon }, custom ? { tag: val("d-tag") } : {}, !part ? { type: val("d-type") } : {});
       // Topics left as they were keep their sections and sub-topics.
       if (custom && val("d-topics") !== topicsText.trim()) mine.topics = val("d-topics").split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [name, pg] = l.split("|").map(x => x.trim()); return [name, "", parseInt(pg, 10) || 1, ""]; });
       // The reader's security rules read chapters/{key}.included.
@@ -4252,7 +4254,7 @@ function chapterDialog(i, kindNew, parent) {
     },
     custom && !isNew ? async () => { await commit(next => { next.chapters.splice(at(next.chapters, c, ckey), 1); }, `${clsName(c.cls)} ${chNo(c)} removed.`); } : null);
   const kindSel = dlg.querySelector("#d-kind");
-  if (kindSel) kindSel.addEventListener("change", () => { const k = kindSel.value; dlg.querySelector("#d-n").value = nextN(catCls, k) - KINDS[k].from; dlg.querySelector("#d-n-l").textContent = kindNoLabel(catCls, k); });
+  if (kindSel) kindSel.addEventListener("change", () => { const k = kindSel.value; dlg.querySelector("#d-n").max = kindMax(k); dlg.querySelector("#d-n").value = nextN(catCls, k) - KINDS[k].from; dlg.querySelector("#d-n-l").textContent = kindNoLabel(catCls, k); });
   const pn = dlg.querySelector("[data-part-new]"), pe = dlg.querySelector("[data-part-edit]");
   if (pn) pn.addEventListener("click", () => chapterDialog(null, null, c));
   if (pe) pe.addEventListener("click", () => chapterDialog(cat.chapters.indexOf(myPart)));
@@ -4543,7 +4545,7 @@ const chapPills = (c, k, u) => {
   const i = chInfo.get(k) || {}, soon = isSoon(c);
   return [u ? ["good", `✓ PDF · ${u.pageCount} pages`] : [soon ? "warn" : "bad", soon ? "PDF not uploaded" : "⚠ Live, but no PDF"],
     chapSummary(c) ? ["good", "✓ Info"] : ["", "No info"], i.quiz ? ["good", `✓ Quiz · ${i.quiz}`] : ["", "No quiz"], i.qbank ? ["good", `✓ QB · ${i.qbank}`] : null,
-    c.free ? ["good", "Free"] : null, soon ? ["warn", "Coming soon"] : ["good", "Live"]].filter(Boolean).map(([cls, t]) => `<span class="pill ${cls}">${t}</span>`).join("");
+    c.free ? ["good", "Free"] : null, +c.enPages ? ["good", "✓ English"] : null, +c.samplePages ? ["good", "✓ Sample"] : null, soon ? ["warn", "Coming soon"] : ["good", "Live"]].filter(Boolean).map(([cls, t]) => `<span class="pill ${cls}">${t}</span>`).join("");
 };
 function chapRow(c, k, u) {
   const open = openK === k || upState.has(k), st = upState.get(k), x = cat && cat.chapters.find(y => ckey(y) === k), i = chInfo.get(k) || {};
@@ -4563,7 +4565,7 @@ function chapRow(c, k, u) {
         <div><dt>Chapter info</dt><dd>${chapSummary(c) || "Not added yet"}</dd></div>
         <div><dt>Key for prompts</dt><dd>${keyText(k)}</dd></div>
       </dl>
-      <div class="ctl">${u ? `<button class="btn btn-sun btn-sm" type="button" data-view>👁 View chapter</button>` : ""}<button class="btn btn-line btn-sm" type="button" data-edit>✏️ Edit details</button><button class="btn btn-line btn-sm" type="button" data-price>₹ Price</button><button class="btn btn-line btn-sm" type="button" data-info>📄 Info</button><button class="btn btn-line btn-sm" type="button" data-quiz>${i.quiz ? `Quiz · ${i.quiz} Qs` : "+ Quiz"}</button><button class="btn btn-line btn-sm" type="button" data-qb>${i.qbank ? `📝 QB · ${i.qbank}` : "📝 + QB"}</button>${i.quiz || i.qbank ? `<button class="btn btn-line btn-sm" type="button" data-scores>📊 Scores</button>` : ""}${part ? "" : `<button class="btn btn-line btn-sm" type="button" data-part>${myPart ? "🎯 Its JEE/NEET extra topics" : "🎯 + JEE/NEET extra topics"}</button>`}</div>
+      <div class="ctl">${u ? `<button class="btn btn-sun btn-sm" type="button" data-view>👁 View chapter</button>` : ""}<button class="btn btn-line btn-sm" type="button" data-edit>✏️ Edit details</button><button class="btn btn-line btn-sm" type="button" data-price>₹ Price</button><button class="btn btn-line btn-sm" type="button" data-info>📄 Info</button><button class="btn btn-line btn-sm" type="button" data-quiz>${i.quiz ? `Quiz · ${i.quiz} Qs` : "+ Quiz"}</button><button class="btn btn-line btn-sm" type="button" data-qb>${i.qbank ? `📝 QB · ${i.qbank}` : "📝 + QB"}</button>${i.quiz || i.qbank ? `<button class="btn btn-line btn-sm" type="button" data-scores>📊 Scores</button>` : ""}${part || noJeeNeet(c) ? "" : `<button class="btn btn-line btn-sm" type="button" data-part>${myPart ? "🎯 Its JEE/NEET extra topics" : "🎯 + JEE/NEET extra topics"}</button>`}<button class="btn btn-line btn-sm" type="button" data-en-pdf>${x && +x.enPages ? `🔤 English · ${x.enPages} pages` : "🔤 + English PDF"}</button><button class="btn btn-line btn-sm" type="button" data-sample-pdf>${x && +x.samplePages ? `🎁 Free sample · ${x.samplePages} pages` : "🎁 + Free sample PDF"}</button></div>
       <div class="pdf-box">
         <div class="sub status" role="status">${st ? esc(st.text) : u ? `PDF uploaded: ${u.pageCount} pages${u.updatedAt ? " · " + fmtDate(u.updatedAt) : ""}` : "PDF not uploaded yet. Choose the chapter's PDF, then tap Upload."}</div>
         <progress max="100" value="${st ? st.pct : 0}"${st ? "" : " hidden"}></progress>
@@ -4624,6 +4626,8 @@ $("#chap-rows").addEventListener("click", async e => {
   if (e.target.closest("[data-edit]")) return chapterDialog(idx);
   if (e.target.closest("[data-price]")) return priceDialog(idx);
   if (e.target.closest("[data-scores]")) return scoresDialog(k);
+  if (e.target.closest("[data-en-pdf]")) return extraPdfDialog(k, "en");
+  if (e.target.closest("[data-sample-pdf]")) return extraPdfDialog(k, "sample");
   if (e.target.closest("[data-part]")) { const me = cat.chapters[idx], j = cat.chapters.findIndex(y => +y.cls === +me.cls && +y.n === +me.n + PART_FROM); return j >= 0 ? chapterDialog(j) : chapterDialog(null, null, me); }
   const live = e.target.closest("[data-live]");
   if (live) {
@@ -4662,6 +4666,94 @@ $("#chap-rows").addEventListener("click", async e => {
   const st = $(`.chap-row[data-k="${k}"] .status`); if (st) st.textContent = r.msg; else catSay(`${chName(k)}: ${r.msg}`, r.ok ? "good" : "bad");
   renderDash();
 });
+// A booklet's two extra PDFs, each turned into page images like the chapter itself:
+//   "en"     its Easy English edition: pages/{ch}_en_{nnn}, read in the app with the [Hinglish | English] switch
+//            (same lock as the Hinglish pages: the security rules read the page's "ch").
+//   "sample" its free sample (8 to 12 pages): samplePages/{ch}_{nnn}, open to everyone, no login, and a free PDF download.
+// The page count goes into the catalog (enPages / samplePages), so the website knows it is there.
+const EXTRA_PDF = {
+  en: { name: "English PDF", coll: "pages", id: (k, n) => `${k}_en_${String(n).padStart(3, "0")}`, field: "enPages", max: 400, data: { lang: "en" } },
+  sample: { name: "free sample", coll: "samplePages", id: (k, n) => pageId(k, n), field: "samplePages", max: 12, data: {} }
+};
+async function uploadExtraPdf(k, file, mode, say) {
+  const M = EXTRA_PDF[mode], x = cat.chapters.find(y => ckey(y) === k), before = +(x && x[M.field]) || 0;
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const total = pdf.numPages;
+  if (total > M.max) { if (pdf.destroy) pdf.destroy(); throw new Error(`The ${M.name} has ${total} pages; at most ${M.max}.`); }
+  for (let n = 1; n <= total; n++) {
+    say(`Uploading page ${n} / ${total}… keep this page open.`);
+    const page = await pdf.getPage(n), scale = PAGE_PX / page.getViewport({ scale: 1 }).width, vp = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+    await setDoc(doc(db, M.coll, M.id(k, n)), Object.assign({ ch: k, n, img: pageImage(canvas) }, M.data));
+    page.cleanup();
+  }
+  if (pdf.destroy) pdf.destroy();
+  if (before > total) { const extra = []; for (let n = total + 1; n <= before; n++) extra.push(doc(db, M.coll, M.id(k, n))); await deleteAll(extra).catch(() => {}); }
+  await commit(next => { const y = next.chapters.find(z => ckey(z) === k); if (!y) return "This chapter was removed meanwhile."; y[M.field] = total; }, `${chName(k)}: ${M.name} uploaded (${total} pages).`);
+  return total;
+}
+async function removeExtraPdf(k, mode) {
+  const M = EXTRA_PDF[mode], x = cat.chapters.find(y => ckey(y) === k), before = +(x && x[M.field]) || 0, refs = [];
+  for (let n = 1; n <= before; n++) refs.push(doc(db, M.coll, M.id(k, n)));
+  await deleteAll(refs);
+  await commit(next => { const y = next.chapters.find(z => ckey(z) === k); if (y) delete y[M.field]; }, `${chName(k)}: ${M.name} removed.`);
+}
+function extraPdfDialog(k, mode) {
+  const M = EXTRA_PDF[mode], x = cat.chapters.find(y => ckey(y) === k), have = +(x && x[M.field]) || 0;
+  openDialog(`${chName(k)} · ${mode === "en" ? "English version" : "Free sample"}`, `
+    <p class="cat-sub">${mode === "en"
+      ? "The Easy English edition of this booklet, as its own PDF. Students who bought the booklet switch between <b>Hinglish</b> and <b>English</b> in the reader, at the same page. Until it is uploaded, the switch says <b>English version coming soon</b>."
+      : "8 to 10 pages of this booklet (cover, contents, one full topic, an exam box, a revision page, the first page of the question bank, the back cover with the QR). Anyone can read it and download it free, no login and no password: <b>don't upload the full booklet here</b>."}</p>
+    <p class="cat-sub">${have ? `Uploaded now: <b>${have} pages</b>. A new PDF replaces it.` : "Not uploaded yet."}</p>
+    <div class="field"><label for="d-xpdf">PDF</label><input id="d-xpdf" type="file" accept="application/pdf,.pdf"></div>
+    <p class="cat-sub" id="d-xsay" role="status"></p>`,
+    async () => {
+      const f = dlg.querySelector("#d-xpdf").files[0];
+      if (!f) throw new Error("Choose the PDF first.");
+      const say = s => { dlg.querySelector("#d-xsay").textContent = s; };
+      let lock = null; try { lock = await navigator.wakeLock?.request("screen"); } catch (err) {}
+      try { await uploadExtraPdf(k, f, mode, say); } finally { if (lock) lock.release().catch(() => {}); }
+      renderChapRows();
+    },
+    have ? async () => { await removeExtraPdf(k, mode); renderChapRows(); } : null, { saveLabel: "Upload" });
+}
+// The English PDFs of many booklets at once, paired by a list: one line per booklet, "Hinglish file, English file"
+// (a comma, a tab, "|" or "=>" between them). The Hinglish name finds the chapter (11-3.pdf, "Class 10 History Ch 1" …).
+function englishPairsDialog() {
+  openDialog("English PDFs: upload by the pairing list", `
+    <p class="cat-sub">Choose the <b>pairing list</b> (.txt or .csv: one line per booklet, <i>Hinglish file name, English file name</i>) and <b>all the English PDFs</b> together. Each English PDF is linked to the chapter of its Hinglish file.</p>
+    <div class="field"><label for="d-pairs">Pairing list</label><input id="d-pairs" type="file" accept=".txt,.csv,text/plain,text/csv"></div>
+    <div class="field"><label for="d-enfiles">English PDFs</label><input id="d-enfiles" type="file" accept="application/pdf,.pdf" multiple></div>
+    <div class="bulk-list" id="d-pairs-list"></div>`,
+    async () => {
+      const rows = await pairRows();
+      const bad = rows.filter(r => !r.k || !r.file);
+      if (!rows.length) throw new Error("Choose the pairing list and the English PDFs.");
+      if (bad.length) throw new Error(`${bad.length} line${bad.length > 1 ? "s" : ""} could not be matched (shown in red). Fix the list or the file names.`);
+      let lock = null; try { lock = await navigator.wakeLock?.request("screen"); } catch (err) {}
+      try {
+        for (const [i, r] of rows.entries()) await uploadExtraPdf(r.k, r.file, "en", s => { $("#d-pairs-list").innerHTML = `<p class="cat-sub">${i + 1} / ${rows.length} · ${esc(chName(r.k))}: ${esc(s)}</p>`; });
+      } finally { if (lock) lock.release().catch(() => {}); }
+      renderChapRows();
+    }, null, { saveLabel: "Upload all" });
+  const norm = s => String(s || "").trim().replace(/^["']|["']$/g, "").toLowerCase();
+  async function pairRows() {
+    const list = dlg.querySelector("#d-pairs").files[0], files = [...dlg.querySelector("#d-enfiles").files];
+    if (!list) return [];
+    const byName = new Map(files.map(f => [norm(f.name), f]));
+    return (await list.text()).split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^#/.test(l)).map(l => {
+      const [hi, en] = l.split(/\s*(?:=>|\t|\||,)\s*/);
+      if (!en || /^hinglish/i.test(hi)) return null;
+      const file = byName.get(norm(en)) || byName.get(norm(en) + ".pdf");
+      return { hi, en, k: matchChapter(hi.trim()) || guessChapter(hi.trim()), file };
+    }).filter(Boolean);
+  }
+  const show = async () => { const rows = await pairRows(); $("#d-pairs-list").innerHTML = rows.map(r => `<p class="cat-sub" style="color:${r.k && r.file ? "inherit" : "var(--bad, #c0392b)"}">${esc(r.hi)} → ${r.k ? esc(chName(r.k)) : "⚠ chapter not found"} · ${r.file ? "🔤 " + esc(r.en) : "⚠ English PDF not chosen: " + esc(r.en)}</p>`).join(""); };
+  dlg.querySelector("#d-pairs").addEventListener("change", show);
+  dlg.querySelector("#d-enfiles").addEventListener("change", show);
+}
 // One chapter's PDF → page images in Firebase, its page count, and (unless the caller collects them) its cover.
 // Returns { ok, msg, pages, cover }.
 async function uploadChapter(k, file, say, opts = {}) {
@@ -4726,20 +4818,28 @@ function guessChapter(name) {
     .sort((a, b) => (+b.cls === +cls) - (+a.cls === +cls) || norm(b.title).length - norm(a.title).length)[0];
   return hit ? chapterKey(hit) : "";
 }
-// The category of a new booklet, from its file name and title: Physics, Biology or Maths (Physiphile, Biophile,
-// Mathophile too); a Plus, bonus, revision, question bank, mock test or skill booklet goes with the class's
-// special booklets (shown as "Bonus" in Class 9 and 10); anything else is a Chemistry chapter.
+// The category of a new booklet, from its file name and title: Physics, Biology, Maths, Science, Social Science
+// (History, Geography, Political Science, Economics), Accountancy, Business Studies or Economics; a Plus, bonus,
+// revision, question bank, mock test or skill booklet goes with the class's extra booklets; anything else is Chemistry.
 const EXTRA_RX = /\bplus\b|\bextra\b|bonus|special|mock|revision|one[\s-]*shot|question[\s-]*bank|\bqb\b|quick|volume|sample|skill|numerical|diagram|trick|practice book|formula/;
 function guessKind(text, cls) {
   const t = String(text || "").toLowerCase();
   // Class 11 and 12 special booklets are Chemistry's JEE / NEET shelf: a Physics, Biology or Maths extra stays in its subject.
-  const subj = Object.entries(KINDS).find(([, K]) => K.custom && t.includes(K.subject.toLowerCase())) ? 1 : /physi|\bphy\b|\bbio|\bmath/.test(t);
+  const subj = Object.entries(KINDS).find(([, K]) => K.custom && t.includes(K.subject.toLowerCase())) ? 1 : /physi|\bphy\b|\bbio|\bmath|histor|geograph|politic|civics|econom|accountan|business|social/.test(t);
   if (!(subj && isJeeCls(cls)) && EXTRA_RX.test(t)) return "special";
   const custom = Object.entries(KINDS).find(([, K]) => K.custom && t.includes(K.subject.toLowerCase()));
   if (custom) return custom[0];
+  if (/accountan|\baccounts?\b/.test(t)) return "acc";
+  if (/business\s*stud|\bbst\b/.test(t)) return "bst";
+  if (/econom/.test(t)) return +cls >= 11 ? "eco" : "sstEco";
+  if (/histor/.test(t)) return "hist";
+  if (/geograph/.test(t)) return "geo";
+  if (/politic|civics/.test(t)) return "pol";
+  if (/social\s*science|\bsst\b|understanding society/.test(t)) return "sst";
   if (/physi|\bphy\b/.test(t)) return "phy";
   if (/\bbio/.test(t)) return "bio";
   if (/\bmath/.test(t)) return "maths";
+  if (/science/.test(t) && !/chem/.test(t)) return "sci";
   return "chem";
 }
 function guessCls(text) {
@@ -4754,7 +4854,7 @@ function guessCls(text) {
   return have.includes(catCls) ? catCls : have[0];
 }
 const cleanTitle = name => name.replace(/\.(pdf|txt|md)$/i, "").replace(/[_]+/g, " ").replace(/\b(quiz|info)\b/gi, " ")
-  .replace(/\b(chemophile|physiphile|biophile|mathophile)\b/gi, " ").replace(/\b(class|cls)\s*-?\s*\d{1,3}\b/gi, " ").replace(/\s*[-–|]\s*/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  .replace(/\b[a-z]+phile\b/gi, " ").replace(/\b(class|cls)\s*-?\s*\d{1,3}\b/gi, " ").replace(/\s*[-–|]\s*/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 const fileStem = name => name.toLowerCase().replace(/\.(pdf|txt|md)$/i, "").replace(/\b(qb|quiz|info|question\s*bank|questions|solutions?)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
 // A .txt file → its parts: [{ k (or ""), type: "info" | "qb", body }]. "### 11-3" lines split one file into chapters.
 async function readTxt(f) {
@@ -4776,7 +4876,7 @@ function matchChapter(name) {
 function bulkUploadDialog() {
   const all = [...CHAPTERS, ...SOON_CHAPTERS].sort((a, b) => a.cls - b.cls || orderN(a) - orderN(b));
   const options = sel => `<option value="">Choose the chapter…</option><option value="new"${sel === "new" ? " selected" : ""}>🆕 New booklet (not in the list yet)</option>` + [...new Set(all.map(c => c.cls))].map(cls => `<optgroup label="${esc(clsName(cls))}">${all.filter(c => c.cls === cls).map(c => { const k = chapterKey(c); return `<option value="${k}"${k === sel ? " selected" : ""}>${esc(chName(k))}${uploaded.get(k) ? " (uploaded)" : ""}</option>`; }).join("")}</optgroup>`).join("");
-  const kindName = (k, cls) => k === "special" ? (isJeeCls(cls) ? "🏆 Plus / JEE-NEET special / revision / question bank" : "🎁 Bonus: revision, question bank, mock test") : `${KINDS[k].icon || "📘"} ${KINDS[k].subject} chapter`;
+  const kindName = (k, cls) => k === "special" ? (isJeeCls(cls) ? "🏆 Chemistry Plus / one-shot / question bank / revision" : "🎁 Extra: question bank, one-shot, mock test, revision, volume") : `${KINDS[k].icon || "📘"} ${KINDS[k].group === "sst" ? "Social Science: " : ""}${KINDS[k].subject} chapter`;
   let groups = [];
   openDialog("Upload booklets", `
     <p class="cat-sub">Choose all the files of one or more booklets together: the <b>PDF</b>, its <b>info + quiz</b> (.txt, made with the chapter prompt) and its <b>question bank</b> (.txt, a name with "QB" or "question bank"). Files of the same booklet are put together by their name, e.g. <b>11-3.pdf</b>, <b>11-3.txt</b> and <b>11-3 QB.txt</b>. A booklet that is not in the list yet is added as new: its class and category are chosen for you from the name (you can change them).</p>
@@ -4799,7 +4899,7 @@ function bulkUploadDialog() {
       const fresh = groups.filter(g => g.k === "new");
       if (fresh.length) {
         const taken = new Set([...CHAPTERS, ...SOON_CHAPTERS].map(chapterKey));
-        fresh.forEach(g => { const K = KINDS[g.kind]; let n = K.from + 1; while (taken.has(`${g.cls}-${n}`)) n++; g.k = `${g.cls}-${n}`; taken.add(g.k); });
+        fresh.forEach(g => { const K = KINDS[g.kind]; let n = K.from + 1; while (taken.has(`${g.cls}-${n}`) && n < K.from + kindMax(g.kind)) n++; g.k = `${g.cls}-${n}`; taken.add(g.k); });
         await commit(next => { fresh.forEach(g => { const [cl, nn] = g.k.split("-").map(Number); if (!next.chapters.some(x => ckey(x) === g.k)) next.chapters.push({ cls: cl, n: nn, title: g.title, short: "", tag: "", pages: null, soon: true, price: {}, mrp: {}, topics: [] }); }); },
           `New booklet${fresh.length > 1 ? "s" : ""} added: ${fresh.map(g => `${keyText(g.k)} ${g.title}`).join(", ")}.`);
       }
@@ -4889,18 +4989,17 @@ function bulkUploadDialog() {
     if (e.target.matches("[data-k], [data-cls]")) { check(g); draw(); }
   });
 }
-$("#t-chapters").addEventListener("click", e => { if (e.target.closest('[data-chap="bulk-up"]')) bulkUploadDialog(); if (e.target.closest('[data-chap="subjects"]')) subjectsDialog(); });
+$("#t-chapters").addEventListener("click", e => { if (e.target.closest('[data-chap="bulk-up"]')) bulkUploadDialog(); if (e.target.closest('[data-chap="subjects"]')) subjectsDialog(); if (e.target.closest('[data-chap="en-pairs"]')) englishPairsDialog(); });
 // ---------- subjects ----------
 // Chemistry (the book), JEE/NEET special, Physics, Biology and Maths are built in. Up to five more subjects can be
-// added (English, Computer …): each gets its own 100 chapter numbers (501–599, 601–699 …) and prompt letters (9-E1).
-const SUBJECT_FROMS = [500, 600, 700, 800, 900];
+// added (English, Computer …): each gets its own 40 chapter numbers (881–919 …, SUBJECT_FROMS in js/chapters.js) and prompt letters (9-E1).
 const RESERVED_KEYS = ["", "s", "b", "j", "p", "bio", "m", "x"];
 function subjectsDialog() {
   const list = (cat.subjects || []), used = id => cat.chapters.filter(c => kindOf(c) === id).length;
   openDialog("Subjects", `
     <p class="cat-sub">A class can have chapters of several subjects; each shows in its own section on the website. When you add a chapter, choose its subject in "What is it?".</p>
     <div class="ch-list">${Object.entries(KINDS).map(([k, K]) => `<div class="ch-item" style="cursor: default"><span class="no">${K.icon || "📘"}</span>
-      <span class="nm">${esc(k === "special" ? "JEE / NEET special (Bonus in Class 9, 10)" : k === "chem" ? "Chemistry (the book)" : K.subject)}<small>Prompt key: ${k === "chem" ? "11-1" : `11-${esc(K.key)}1`} · chapters ${K.from + 1}–${K.from + 99}${K.custom ? ` · ${used(k)} chapter${used(k) === 1 ? "" : "s"}` : " · built in"}</small></span>
+      <span class="nm">${esc(k === "special" ? "Extra booklets: Chemistry Plus in Class 11, 12; question banks, one-shots, mock tests, revision sheets" : k === "chem" ? "Chemistry (the book)" : K.group === "sst" ? `Social Science: ${K.subject}` : K.subject)}<small>Prompt key: ${k === "chem" ? "11-1" : `11-${esc(K.key)}1`} · chapters ${K.from + 1}–${K.from + kindMax(k)}${K.custom ? ` · ${used(k)} chapter${used(k) === 1 ? "" : "s"}` : " · built in"}</small></span>
       ${K.custom && !used(k) ? `<button class="btn btn-line btn-sm" type="button" data-subj-del="${k}">Remove</button>` : ""}</div>`).join("")}</div>
     ${list.length < SUBJECT_FROMS.length ? `<div><b>Add a subject</b></div>
     <div class="cat-row">
@@ -5115,7 +5214,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261207f" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209a" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {

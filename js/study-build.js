@@ -28,13 +28,22 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
   const chapters = A.CHAPTERS().filter(c => !A.isPart(c)).sort((a, b) => a.cls - b.cls || A.orderN(a) - A.orderN(b));
   const classes = A.classList().filter(k => chapters.some(c => c.cls === k));
   const school = k => !A.isUni(k);
-  const subjectOf = c => { const k = A.kindOf(c); return k === "special" ? "Chemistry" : A.KINDS[k].subject; };
+  const subjectOf = c => A.subjectOf ? A.subjectOf(c) : (k => k === "special" ? "Chemistry" : A.KINDS[k].subject)(A.kindOf(c));
+  const BRAND = A.BRAND || "Chemophile By Adeel Sir";
+  const brandLine = c => A.brandLine ? A.brandLine(c) : BRAND;
+  const noJee = c => A.noJeeNeet ? A.noJeeNeet(c) : false;
+  const typeLabel = c => A.typeOf && A.TYPES ? A.TYPES[A.typeOf(c)].label : "Bonus";
+  const SUBJ_ORDER = ["Chemistry", "Physics", "Biology", "Maths", "Science", "Social Science", "Accountancy", "Business Studies", "Economics"];
+  const bySubj = (a, b) => (SUBJ_ORDER.indexOf(a) + 1 || 99) - (SUBJ_ORDER.indexOf(b) + 1 || 99);
+  // Who wrote it: Adeel Sir for Chemistry, Adeel Sir's Team for every other subject.
+  const byWho = c => subjectOf(c) === "Chemistry" ? "Adeel Sir" : "Adeel Sir's Team";
   // What a chapter is called in search: "Class 10 Science Chapter 9", "Class 11 Physics Chapter 1", "Class 12 JEE/NEET special".
   function label(c) {
     const k = A.kindOf(c), cn = A.clsName(c.cls), n = A.numIn(c);
     if (!school(c.cls)) return `${cn} ${A.KINDS[k].subject === "Chemistry" ? "Organic Chemistry" : A.KINDS[k].subject}`;
-    if (k === "special") return A.isJeeCls(c.cls) ? `${cn} Chemistry, JEE/NEET special` : `${cn} Chemistry, bonus booklet`;
-    if (c.cls <= 10) return `${cn} Science Chapter ${n}`;
+    if (k === "special") return `${cn} ${subjectOf(c)}, ${typeLabel(c)}${A.isJeeCls(c.cls) && typeLabel(c) === "Chemistry Plus" ? " (JEE/NEET special)" : ""}`;
+    if (A.KINDS[k].group === "sst") return `${cn} Social Science: ${A.KINDS[k].subject} Chapter ${n}`;
+    if (c.cls <= 10 && ["chem", "phy", "bio"].includes(k)) return `${cn} Science Chapter ${n}`;
     return `${cn} ${A.KINDS[k].subject} Chapter ${n}`;
   }
   const subtopics = s => String(s || "").split(" · ").map(t => t.replace(/\s+\d+$/, "").trim()).filter(Boolean);
@@ -74,13 +83,15 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
   </head>
   <body style="--c: ${col}">
   <header class="top"><div class="wrap">
-    <a class="brand" href="/"><img src="/assets/logo/icon-96.png" alt="" width="36" height="36"><span>Chemophile<small>by Adeel Sir</small></span></a>
+    <a class="brand" href="/"><img src="/assets/logo/icon-96.png" alt="" width="36" height="36"><span>Chemophile<small>By Adeel Sir</small></span></a>
     <nav><a href="/${cls ? `?class=${cls}` : ""}#free-test">Free test</a><a href="/read.html#signup">Sign up free</a><a class="cta" href="/${cls ? `?class=${cls}` : ""}#pack">Order</a></nav>
   </div></header>
   ${body}
   <footer class="foot"><div class="wrap">
     <nav class="classes" aria-label="Study by class">${classes.map(k => `<a href="/${A.classSlug(k)}/">${esc(A.clsName(k))}</a>`).join("")}</nav>
-    <p><b>Chemophile</b> · Hinglish booklets by Mohd Adeel Khan (Adeel Sir), MSc BEd (JMI) · WhatsApp <a href="https://wa.me/919953821875">9953821875</a></p>
+    <p><b>${esc(BRAND)}</b> · ${esc(A.AUTHOR_LINE || "Mohd Adeel Khan, MSc BEd (JMI) | Ph. 9953821875 | chemophile.in")}</p>
+    <p>${esc(A.SPONSOR_LINE || "Book sponsored by Olife Gold Olive Oil")} | ${esc(A.FUNDED_LINE || "Content funded by M A Products India")}</p>
+    <p>${esc(A.COPYRIGHT_LINE || "© 2026 Mohd Adeel Khan. All rights reserved. Copying or sharing without permission is prohibited.")}</p>
     <p><a href="/">Home</a> · <a href="/policies.html#terms">Terms</a> · <a href="/policies.html#refund">Refund</a> · <a href="/policies.html#privacy">Privacy</a></p>
   </div></footer>
   </body>
@@ -100,21 +111,21 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
     const nums = [c.pages && `${c.pages} pages`, c.fig && `${c.fig} figures and diagrams`, c.solved && `${c.solved} solved examples`, c.practice && `${c.practice} practice questions`, c.qbank && `${c.qbank}-question bank with solutions`, c.qr].filter(Boolean);
     const title = `${plain(c.title)}: ${lab} Notes in Hinglish | Chemophile`;
     const uni = !school(c.cls);
-    const desc = clip(`${c.title} (${lab}) in easy Hinglish by Adeel Sir: ${topics.length ? topics.length + (uni ? " topics, " : " NCERT section-wise topics, ") : ""}${c.solved ? c.solved + " solved examples, " : ""}${uni ? "clear diagrams and mechanisms." : "diagrams and board answers in English."}${c.tag ? " " + plain(c.tag) : ""}`, 158);
+    const desc = clip(`${c.title} (${lab}) in easy Hinglish by ${byWho(c)}: ${topics.length ? topics.length + (uni ? " topics, " : " NCERT section-wise topics, ") : ""}${c.solved ? c.solved + " solved examples, " : ""}${uni ? "clear diagrams and mechanisms." : "diagrams and board answers in English."}${c.tag ? " " + plain(c.tag) : ""}`, 158);
     const same = chapters.filter(x => x.cls === c.cls && subjectOf(x) === subj);
     const other = chapters.filter(x => x.cls === c.cls && subjectOf(x) !== subj);
     const body = `<main>
   <section class="hero"><div class="wrap hero-in">
     <div>
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/${cs}/">${esc(cn)}</a> › <span>${esc(A.chNo(c))}</span></nav>
-      <p class="eyebrow">${esc(lab)}</p>
+      <p class="eyebrow">${esc(brandLine(c))} · ${esc(lab)}</p>
       <h1>${esc(c.title)}</h1>
       ${c.tag ? `<p class="tag">${esc(c.tag)}</p>` : ""}
-      <p class="lede">${uni ? "Notes in easy Hinglish by Adeel Sir: every idea explained step by step, with clear diagrams and worked examples." : `Notes in easy Hinglish by Adeel Sir: every topic starts with an everyday example, then a clear diagram, then the board answer in English. NCERT section-wise${A.isJeeCls(c.cls) ? ", with JEE/NEET extra boxes" : ""}.`}</p>
+      <p class="lede">${uni ? "Notes in easy Hinglish by Adeel Sir: every idea explained step by step, with clear diagrams and worked examples." : `Notes in easy Hinglish by ${byWho(c)}: every topic starts with an everyday example, then a clear diagram, then the board answer in English. NCERT section-wise${A.isJeeCls(c.cls) && subjectOf(c) === "Chemistry" ? ", with JEE/NEET extra boxes" : ""}.`}</p>
       ${nums.length ? `<ul class="nums">${nums.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
       <div class="acts">
         <a class="btn sun" href="/?class=${c.cls}#ch${key}">Get this chapter</a>
-        ${sampleOf(c.cls) ? `<a class="btn line" href="/${esc(sampleOf(c.cls).pdf)}">Free sample (PDF)</a>` : ""}
+        ${+c.samplePages ? `<a class="btn line" href="/?class=${c.cls}#sample-${key}">Free Sample</a>` : sampleOf(c.cls) ? `<a class="btn line" href="/${esc(sampleOf(c.cls).pdf)}">Free Sample (PDF)</a>` : ""}
         <a class="btn line" href="/?class=${c.cls}#free-test">Free 5-question test</a>
       </div>
     </div>
@@ -127,6 +138,9 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
       ${(c.highlights || []).length ? `<h2>Also in this chapter</h2><ul class="hl">${c.highlights.map(h => `<li>${rich(h)}</li>`).join("")}</ul>` : ""}
       ${uni ? "" : `<h2>How every topic is taught</h2>
       <ul class="how"><li><b>Adeel Sir ka example:</b> the idea from something you see every day</li><li><b>A clear, labelled diagram</b> on every page</li><li><b>Exam mein aise likho:</b> the board answer in English, ready to learn</li><li><b>Galti mat karna:</b> the mistakes that cost marks</li><li><b>Ab tumhari baari:</b> questions to try yourself</li></ul>`}
+      ${uni || !A.EDITIONS ? "" : `<h2>Editions</h2>
+      <ul class="how">${A.EDITIONS.map(e => `<li><b>${esc(e.name)}:</b> ${esc(A.editionNote(e, c.cls))}</li>`).join("")}</ul>
+      <p>Language: <b>Hinglish</b>${+c.enPages ? " and <b>Easy English</b> (switch in the app, same chapter)" : ". Easy English version coming soon."}</p>`}
       <p class="cta-line">Read it on your phone with the Chemophile app, or get the printed booklet. <a href="/?class=${c.cls}#ch${key}">See price and order →</a></p>
     </article>
     <aside>
@@ -147,13 +161,14 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
   // ---- class pages
   for (const k of classes) {
     const cs = A.classSlug(k) + "/", cn = A.clsName(k), list = chapters.filter(c => c.cls === k);
-    const subs = [...new Set(list.map(subjectOf))].sort((a, b) => ["Chemistry", "Physics", "Biology", "Maths"].indexOf(a) - ["Chemistry", "Physics", "Biology", "Maths"].indexOf(b));
+    const subs = [...new Set(list.map(subjectOf))].sort(bySubj);
     const solved = list.reduce((a, c) => a + (parseInt(c.solved, 10) || 0), 0), figs = list.reduce((a, c) => a + (parseInt(c.fig, 10) || 0), 0);
     const book = (cat.books || []).find(b => +b.cls === k), sample = sampleOf(k);
+    const sciName = k <= 10 ? "Science" + (subs.includes("Social Science") ? " and Social Science" : "") : null;
     const subjWords = subs.length > 1 ? subs.slice(0, -1).join(", ") + " and " + subs[subs.length - 1] : subs[0];
-    const title = school(k) ? `${cn} ${k <= 10 ? "Science" : subjWords} Notes in Hinglish (NCERT, CBSE) | Chemophile by Adeel Sir` : `${cn} ${subjWords} in Hinglish | Chemophile by Adeel Sir`;
+    const title = school(k) ? `${cn} ${sciName || subjWords} Notes in Hinglish (NCERT, CBSE) | ${BRAND}` : `${cn} ${subjWords} in Hinglish | ${BRAND}`;
     const nch = `${list.length} chapter${list.length === 1 ? "" : "s"}`;
-    const desc = clip(school(k) ? `${cn} ${subjWords} in easy Hinglish by Adeel Sir: ${nch}, NCERT section-wise${solved ? `, ${solved} solved examples` : ""}${figs ? `, ${figs} diagrams` : ""}, board answers in English. Free sample and free test.`
+    const desc = clip(school(k) ? `${cn} ${subjWords} in easy Hinglish by Adeel Sir and team: ${nch}, NCERT section-wise${solved ? `, ${solved} solved examples` : ""}${figs ? `, ${figs} diagrams` : ""}, board answers in English. Free sample and free test.`
       : `${cn} ${subjWords} in easy Hinglish by Adeel Sir: ${nch}${figs ? `, ${figs} diagrams` : ""}${solved ? `, ${solved} solved examples` : ""}, explained step by step.`, 158);
     const faq = !school(k) ? [
       [`What is in the Chemophile ${cn} book?`, `${list.map(c => c.title).join(", ")}: explained in easy Hinglish, with clear diagrams and worked examples.`],
@@ -169,9 +184,9 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
     <div>
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <span>${esc(cn)}</span></nav>
       <p class="eyebrow">${esc(book ? book.name : "Chemophile " + cn)}</p>
-      <h1>${esc(cn)} ${esc(school(k) && k <= 10 ? "Science" : subjWords)} in Hinglish</h1>
+      <h1>${esc(cn)} ${esc(school(k) && sciName || subjWords)} in Hinglish</h1>
       <p class="tag">${school(k) ? `${esc(cn)}: ab ratna nahi, samajhna hai!` : "Organic chemistry, samajh ke!"}</p>
-      <p class="lede">Chemophile booklets by Adeel Sir, a Chemistry specialist: every concept starts with an everyday example, then a diagram, then the exam-ready answer in English.</p>
+      <p class="lede">${esc(BRAND)}: Chemistry booklets by Adeel Sir, a Chemistry specialist${subs.some(s => s !== "Chemistry") ? ", and the other subjects by Adeel Sir's Team" : ""}. Every concept starts with an everyday example, then a diagram, then the exam-ready answer in English.</p>
       <ul class="nums"><li>${nch}</li>${figs ? `<li>${figs} figures and diagrams</li>` : ""}${solved ? `<li>${solved} solved examples</li>` : ""}${subs.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
       <div class="acts">
         <a class="btn sun" href="/?class=${k}">Open ${esc(cn)} on the website</a>

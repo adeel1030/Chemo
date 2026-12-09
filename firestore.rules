@@ -499,5 +499,10 @@ service cloud.firestore {
       allow read: if isAdmin() || canOpen(resource.data.ch) || previewPage(resource.data);
       allow write: if isAdmin();
     }
+    // The free sample of a booklet (8 to 12 pages, uploaded by the admin): open to everyone, no login.
+    match /samplePages/{pageId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
   }
 }

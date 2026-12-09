@@ -5,7 +5,7 @@ const WHATSAPP = "919953821875";
 // Shown on the policies page and in footers. Leave address empty to hide that line.
 const BUSINESS = {
   owner: "Mohd Adeel Khan",
-  supportedBy: "M A Products India and Olife Gold Olive Oil",
+  supportedBy: "Olife Gold Olive Oil (book sponsor) and M A Products India (content funding)",
   email: "chemhabibs@gmail.com",
   address: "M A Products India, 1310B, Near Bada Chaman Wada, Tilak Bazar, Delhi 110006",
   freeResetsPerYear: 5,   // device resets a year for every student; the admin panel can change it (catalog site.freeResets)
@@ -16,6 +16,12 @@ const BUSINESS = {
   dayQs: 5,             // today's target: questions answered (catalog site.dayQs)
   topicCheck: true      // 3 quick questions before the next topic opens (catalog site.topicCheck = false turns it off)
 };
+// The brand and the lines every footer and booklet shows (all in English).
+const BRAND = "Chemophile By Adeel Sir";
+const SPONSOR_LINE = "Book sponsored by Olife Gold Olive Oil";
+const FUNDED_LINE = "Content funded by M A Products India";
+const AUTHOR_LINE = "Mohd Adeel Khan, MSc BEd (JMI) | Ph. 9953821875 | chemophile.in";
+const COPYRIGHT_LINE = "© 2026 Mohd Adeel Khan. All rights reserved. Copying or sharing without permission is prohibited.";
 // Default price of each chapter in rupees. Key = "class-chapter", e.g. "11-1" is Class 11 Chapter 1.
 // Paperback delivery charges are extra. The admin panel (Prices page) can change all of this; its catalog wins.
 const PRICES = {
@@ -48,9 +54,20 @@ const FORMATS = {
   online: { on: true, label: "Online book", note: "Log in and read on your phone", days: 365 },
   monthly: { on: false, label: "Monthly (online)", note: "Read online, pay every month", days: 30 },
   colour: { on: true, label: "Paperback (colour)", note: "Printed in colour, delivery extra" },
-  bw: { on: false, label: "Paperback (B/W)", note: "Black and white print, delivery extra" }
+  bw: { on: false, label: "Paperback (B/W)", note: "Black and white print, delivery extra" },
+  single: { on: false, label: "Paperback (Single Colour)", note: "Printed in one ink colour, delivery extra" }
 };
-const FORMAT_IDS = ["online", "monthly", "colour", "bw"];
+const FORMAT_IDS = ["online", "monthly", "colour", "bw", "single"];
+const PAPER_IDS = ["colour", "bw", "single"];
+// The three editions of every booklet. The cover is the same in all three; only its badge changes.
+// Single Colour prints in one ink: Class 9 purple, 10 green, 11 navy, 12 maroon.
+const EDITIONS = [
+  { id: "colour", name: "Colour Edition", badge: "Colour Edition", note: "The default, made for reading on screens" },
+  { id: "bw", name: "B/W Edition", badge: "B/W Edition", note: "Black and white, for printing" },
+  { id: "single", name: "Single Colour Edition", badge: "Single Colour", note: "Printed in one ink colour" }
+];
+const EDITION_INK = { 9: ["purple", "#5b1f78"], 10: ["green", "#0d6b5f"], 11: ["navy", "#22215f"], 12: ["maroon", "#7a1f33"] };
+const editionNote = (e, cls) => e.id === "single" && EDITION_INK[cls] ? `Printed in ${EDITION_INK[cls][0]} ink` : e.note;
 // "Monthly" is a subscription: its price is for this many days of online reading.
 const monthDays = () => +(FORMATS.monthly && FORMATS.monthly.days) || 30;
 // A bought online book opens for this many days from the day the ID is made.
@@ -75,22 +92,39 @@ const isUni = cls => +cls > 100;
 //   201–299  Physics chapters (Class 9 and 10)         "Physics Ch 1"       (9-P1)
 //   301–399  Biology chapters (Class 9 and 10)         "Biology Ch 1"       (9-Bio1)
 //   401–499  Maths chapters                            "Maths Ch 1"         (11-M1)
-//   501–999  subjects the admin adds (catalog.subjects), 100 numbers each, e.g. English "English Ch 1" (9-E1)
+//   501–539  Science (one book: Class 9 and 10)        "Science Ch 1"       (9-Sc1)
+//   541–579  Social Science (Class 9, new NCERT)       "Social Science Ch 1" (9-SS1)
+//   581–599  History, 601–619 Geography, 621–639 Political Science, 641–659 Economics (Class 10 Social Science)
+//   701–759  Accountancy, 761–819 Business Studies, 821–879 Economics (Class 11 and 12 Commerce)
+//   881–999  subjects the admin adds (catalog.subjects), 40 numbers each, e.g. English "English Ch 1" (9-E1)
 //   1000+n   the JEE / NEET extra topics of chapter n, its own PDF   "Chapter 1 · JEE/NEET extra" (11-1X)
 const BONUS_FROM = 100, PART_FROM = 1000;
 // Each kind: its number range (from), names, prompt key letters, icon, and the heading and line of its shelf.
 const KINDS = { chem: { from: 0, label: "Chapter", short: "Ch", key: "", subject: "Chemistry", icon: "🧪", head: "🧪 Chemistry" },
-  special: { from: 100, label: "JEE/NEET Special", short: "Special", key: "S", subject: "Chemistry", icon: "🏆", head: "🏆 JEE / NEET special chapters",
+  special: { from: 100, label: "Chemistry Plus", short: "Plus", key: "S", subject: "Chemistry", icon: "🏆", head: "🏆 Chemistry Plus (JEE/NEET special)",
     note: "For JEE Main, JEE Advanced and NEET: advanced concepts, tricks, past-year questions and extra practice. Study them along with this class." },
   phy: { from: 200, label: "Physics Ch", short: "Phy", key: "P", subject: "Physics", icon: "⚡", head: "⚡ Physics", note: "Physics explained in Hinglish with everyday things, with exam answers in English." },
   bio: { from: 300, label: "Biology Ch", short: "Bio", key: "Bio", subject: "Biology", icon: "🧬", head: "🧬 Biology", note: "Biology in simple words, with clear labelled diagrams." },
-  maths: { from: 400, label: "Maths Ch", short: "Maths", key: "M", subject: "Maths", icon: "📐", head: "📐 Maths", note: "Maths with every step explained, and solved examples." } };
+  maths: { from: 400, label: "Maths Ch", short: "Maths", key: "M", subject: "Maths", icon: "📐", head: "📐 Maths", note: "Maths with every step explained, and solved examples." },
+  sci: { from: 500, label: "Science Ch", short: "Sci", key: "Sc", subject: "Science", icon: "🔬", head: "🔬 Science", note: "Science in easy Hinglish: everyday examples, clear diagrams and board answers in English." },
+  sst: { from: 540, label: "Social Science Ch", short: "SSt", key: "SS", subject: "Social Science", icon: "🌏", head: "🌏 Social Science", note: "Understanding Society: India and Beyond (new NCERT, Part 1 and Part 2) in easy Hinglish, with maps, timelines and board answers." },
+  hist: { from: 580, label: "History Ch", short: "Hist", key: "H", subject: "History", group: "sst", icon: "📜", head: "📜 History", note: "Social Science: History, with timelines, maps and board answers." },
+  geo: { from: 600, label: "Geography Ch", short: "Geo", key: "G", subject: "Geography", group: "sst", icon: "🗺️", head: "🗺️ Geography", note: "Social Science: Geography, with map work and board answers." },
+  pol: { from: 620, label: "Political Science Ch", short: "Pol Sc", key: "PS", subject: "Political Science", group: "sst", icon: "🏛️", head: "🏛️ Political Science", note: "Social Science: Political Science, explained with simple examples." },
+  sstEco: { from: 640, label: "Economics Ch", short: "Eco", key: "SE", subject: "Economics", group: "sst", icon: "📊", head: "📊 Economics", note: "Social Science: Economics, with everyday examples and board answers." },
+  acc: { from: 700, label: "Accountancy Ch", short: "Acc", key: "A", subject: "Accountancy", group: "com", icon: "🧾", head: "🧾 Accountancy", note: "Every chapter through real Indian business stories and our running student startup, ZK Chai & Co. Extra CUET and CA Foundation questions." },
+  bst: { from: 760, label: "Business Studies Ch", short: "BSt", key: "BS", subject: "Business Studies", group: "com", icon: "💼", head: "💼 Business Studies", note: "Every chapter through real Indian business stories and our running student startup, ZK Chai & Co. Extra CUET and CA Foundation questions." },
+  eco: { from: 820, label: "Economics Ch", short: "Eco", key: "E", subject: "Economics", group: "com", icon: "📈", head: "📈 Economics", note: "Every chapter through real Indian business stories and our running student startup, ZK Chai & Co. Extra CUET and CA Foundation questions." } };
+// Where the admin's own subjects start (catalog.subjects[].from): 40 numbers each.
+const SUBJECT_FROMS = [880, 920, 960];
 const BUILT_IN_KINDS = Object.keys(KINDS);
+// How many chapter numbers a kind has: up to the next kind's start (Chemistry and the extra booklets: 99).
+const kindMax = k => { const f = KINDS[k].from, next = [...Object.values(KINDS).map(K => K.from), ...SUBJECT_FROMS, PART_FROM].filter(x => x > f); return Math.min(f < 100 ? 99 : 999, Math.min(...next) - f - 1); };
 // Subjects added by the admin (catalog.subjects: [{ id, name, key, icon, from }]) become kinds too.
 function setSubjects(list) {
   Object.keys(KINDS).forEach(k => { if (!BUILT_IN_KINDS.includes(k)) delete KINDS[k]; });
   (list || []).forEach(x => {
-    if (!x || !x.id || !(+x.from >= 500 && +x.from <= 900) || KINDS[x.id]) return;
+    if (!x || !x.id || !SUBJECT_FROMS.includes(+x.from) || KINDS[x.id]) return;
     const name = String(x.name || x.id), icon = x.icon || "📘";
     KINDS[x.id] = { from: +x.from, label: `${name} Ch`, short: name.length > 8 ? String(x.key || name.slice(0, 4)) : name, key: String(x.key || ""), subject: name, icon, head: `${icon} ${name}`, note: `${name} in simple words, the Chemophile way.`, custom: true };
   });
@@ -104,9 +138,59 @@ const numIn = c => baseN(c.n) - KINDS[kindOf(c)].from;
 // 101–199 chapters are that class's "Bonus" booklets: a bonus chapter, a mock test, a revision sheet.
 const isJeeCls = cls => +cls === 11 || +cls === 12;
 const isExtraBook = c => kindOf(c) === "special" && c.cls != null && !isJeeCls(c.cls);
-const kindLabel = (c, short) => isExtraBook(c) ? "Bonus" : KINDS[kindOf(c)][short ? "short" : "label"];
-const chNo = c => `${kindLabel(c)} ${numIn(c)}${isPart(c) ? " · JEE/NEET extra" : ""}`;
-const chShort = c => `${kindLabel(c, true)} ${numIn(c)}${isPart(c) ? " extra" : ""}`;
+// What kind of booklet it is: a chapter booklet, or one of the class's extra booklets. The catalog's "type" wins;
+// otherwise it comes from the title. Extra booklets of Class 11 and 12 (101–199) are Chemistry Plus.
+const TYPES = {
+  chapter: { label: "Chapter booklet", head: "📘 Chapter booklets" },
+  qbank: { label: "Question Bank", head: "📝 Question Banks", note: "Chapter-wise questions, with the full solution of every question." },
+  oneshot: { label: "One-shot Revision", head: "⚡ One-shot Revision", note: "A whole chapter in one sitting: the night before the exam, or for a quick recap." },
+  plus: { label: "Chemistry Plus", head: "🏆 Chemistry Plus (JEE/NEET special)", note: "For JEE Main, JEE Advanced and NEET: advanced concepts, tricks, past-year questions and extra practice. Study them along with this class." },
+  volume: { label: "Complete Volume", head: "📚 Complete Volume", note: "Every chapter of the class in one book." },
+  mock: { label: "Mock Test Paper", head: "🧪 Mock Test Papers", note: "Full papers in the board pattern, with answers and the marking scheme." },
+  quick: { label: "Quick Revision Sheet", head: "🗒️ Quick Revision Sheets", note: "Formulas, facts and key diagrams of a chapter on a page or two." },
+  bonus: { label: "Bonus", head: "🎁 Bonus booklets", note: "Extra booklets for this class." }
+};
+const TYPE_ORDER = ["chapter", "qbank", "oneshot", "plus", "volume", "mock", "quick", "bonus"];
+function typeOf(c) {
+  if (c && c.type && TYPES[c.type]) return c.type;
+  if (isPart(c)) return "chapter";
+  const t = String((c && c.title) || "").toLowerCase(), sp = kindOf(c) === "special";
+  if (/question[\s-]*bank|\bqb\b|\d+\s*mcqs?\b/.test(t)) return "qbank";
+  if (/one[\s-]*shot/.test(t)) return "oneshot";
+  if (/\bmock\b/.test(t)) return "mock";
+  if (/quick\s*revision|revision\s*sheet/.test(t)) return "quick";
+  if (/complete\s*volume/.test(t)) return "volume";
+  if (!sp) return "chapter";
+  return isJeeCls(c.cls) ? "plus" : "bonus";
+}
+// Skill Series books name their booklets C1, P2, M3, B1 (Chemistry, Physics, Maths, Biology).
+const SKILL_LETTER = { chem: "C", phy: "P", maths: "M", bio: "B" };
+const skillNo = c => isSkill(c.cls) && SKILL_LETTER[kindOf(c)] ? `${SKILL_LETTER[kindOf(c)]}${numIn(c)}` : "";
+const kindLabel = (c, short) => kindOf(c) === "special" ? TYPES[typeOf(c)].label : KINDS[kindOf(c)][short ? "short" : "label"];
+// The number shown after the label. Chemistry Plus keeps its own number (11-S3 is Chemistry Plus 3); the other
+// extra booklets count within their type (Mock Test Paper 1, 2 …), and one of a kind has no number.
+function noIn(c) {
+  if (kindOf(c) !== "special" || isPart(c) || typeOf(c) === "plus") return String(numIn(c));
+  const ty = typeOf(c), same = [...CHAPTERS, ...SOON_CHAPTERS].filter(x => +x.cls === +c.cls && kindOf(x) === "special" && !isPart(x) && typeOf(x) === ty).map(x => +x.n).sort((a, b) => a - b);
+  const i = same.indexOf(+c.n);
+  return i < 0 ? String(numIn(c)) : same.length > 1 ? String(i + 1) : "";
+}
+const chNo = c => skillNo(c) ? `Skill ${skillNo(c)}` : `${kindLabel(c)}${noIn(c) ? " " + noIn(c) : ""}${isPart(c) ? " · JEE/NEET extra" : ""}`;
+const chShort = c => skillNo(c) || `${kindLabel(c, true)}${noIn(c) ? " " + noIn(c) : ""}${isPart(c) ? " extra" : ""}`;
+// The subject of a booklet and the brand line it carries: Chemistry booklets say only "Chemophile By Adeel Sir";
+// every other subject says "Physics (By Adeel Sir's Team)" and so on. An extra booklet's subject comes from its title.
+function subjectOf(c) {
+  const k = kindOf(c), K = KINDS[k];
+  if (k === "special") {
+    const t = String((c && c.title) || "").toLowerCase();
+    const hit = [[/chem/, "Chemistry"], [/physi|\bphy\b/, "Physics"], [/\bbio/, "Biology"], [/\bmath/, "Maths"]].filter(([r]) => r.test(t)).map(([, s]) => s);
+    return hit.length > 1 ? "Science" : hit[0] || (/science/.test(t) ? "Science" : "Chemistry");
+  }
+  return K.group === "sst" ? "Social Science" : K.subject;
+}
+const brandLine = c => subjectOf(c) === "Chemistry" ? BRAND : `${subjectOf(c)} (By Adeel Sir's Team)`;
+// Maths, Social Science and Commerce pages never mention JEE or NEET.
+const noJeeNeet = c => ["Maths", "Social Science", "Accountancy", "Business Studies", "Economics", "History", "Geography", "Political Science"].includes(subjectOf(c));
 // "Chemophile Part 1 (for 11th Class)": the book's name, with "Chemophile" in front exactly once.
 // A university book keeps its own name ("Organic Chemistry Inspired by Clayden").
 const bookName = cls => { const b = String(PART[cls] || clsName(cls)); return isUni(cls) || /^chemophile\b/i.test(b) ? b : `Chemophile ${b}`; };
@@ -386,6 +470,13 @@ const CLASS_12 = [
 ];
 CLASS_12.forEach(c => { c.cls = 12; CHAPTERS.push(c); });
 
+// The site's word rules: "approx", "answer" and "question", never the Hindi words for them, and no Devanagari.
+const cleanWords = s => String(s == null ? "" : s)
+  .replace(/\blagbhag\b/gi, "approx")
+  .replace(/\b(do|teen|chaar|char|paanch|\d+)\s+sawaa?l\b/gi, "$1 questions")
+  .replace(/\bjawaa?b(on|o)?\b/gi, (m, pl) => (/^J/.test(m) ? "Answer" : "answer") + (pl ? "s" : ""))
+  .replace(/\bsawaa?l(on|o)?\b/gi, (m, pl) => (/^S/.test(m) ? "Question" : "question") + (pl ? "s" : ""))
+  .replace(/[\u0900-\u097F]+/g, "").replace(/ {2,}/g, " ");
 // ===== Catalog from the admin panel =====
 // The admin panel saves one catalog (books, chapters, prices, MRPs, formats, combos, offer) in Firestore.
 // applyCatalog() lays it over the built-in data above, so every page shows the same, current list.
@@ -418,10 +509,14 @@ function applyCatalog(cat) {
   cat.chapters.forEach(x => {
     const old = base.get(keyOf(x));
     const c = Object.assign({ tag: "", topics: [], pages: 0, fig: 0, solved: 0, practice: 0 }, old || { custom: true }, {
-      cls: +x.cls, n: +x.n, title: x.title || (old && old.title) || chNo(x), short: x.short || "",
+      cls: +x.cls, n: +x.n, title: cleanWords(x.title || (old && old.title) || chNo(x)), short: cleanWords(x.short || ""),
       pages: +x.pages || (old && old.pages) || 0
     });
-    if (x.tag) c.tag = x.tag;
+    if (x.tag) c.tag = cleanWords(x.tag);
+    if (x.type && TYPES[x.type]) c.type = x.type;
+    // A free sample of this booklet (its own pages, free for everyone) and its English edition (Easy English pages).
+    if (+x.samplePages > 0) c.samplePages = +x.samplePages;
+    if (+x.enPages > 0) c.enPages = +x.enPages;
     // Counts and highlights read from the booklet ("Chapter info" in the admin panel) replace the built-in ones.
     ["fig", "solved", "practice", "qr"].forEach(f => { if (x[f] != null && x[f] !== "") c[f] = x[f]; });
     if (Array.isArray(x.highlights)) c.highlights = x.highlights.filter(Boolean);
@@ -429,7 +524,15 @@ function applyCatalog(cat) {
     c.free = !!x.free;
     if (isPart(c)) c.included = x.included !== false;
     if (x.qbank) c.qbank = +x.qbank;
-    if (Array.isArray(x.topics) && x.topics.length) c.topics = x.topics.map(t => [t[0], t[1] || "", +t[2] || 1, t[3] || ""]);
+    if (Array.isArray(x.topics) && x.topics.length) c.topics = x.topics.map(t => [cleanWords(t[0]), t[1] || "", +t[2] || 1, cleanWords(t[3] || "")]);
+    if (c.highlights) c.highlights = c.highlights.map(cleanWords);
+    // Maths, Social Science and Commerce never mention JEE or NEET ("Exercise + JEE" → "Exercise + Advanced").
+    if (noJeeNeet(c)) {
+      const nj = s => String(s || "").replace(/\b(?:JEE|NEET)(?:\s*(?:Main|Mains|Advanced))?(?:\s*(?:\/|,|&|and|aur|or)\s*(?:JEE|NEET)(?:\s*(?:Main|Mains|Advanced))?)*/g, "Advanced").replace(/\bAdvanced(\s+Advanced)+\b/g, "Advanced");
+      c.title = nj(c.title); c.short = nj(c.short); c.tag = nj(c.tag);
+      c.topics = c.topics.map(([a, b, s, d]) => [nj(a), nj(b), s, nj(d)]);
+      if (c.highlights) c.highlights = c.highlights.map(nj);
+    }
     PRICES[keyOf(c)] = Object.assign({}, x.price);
     MRP[keyOf(c)] = Object.assign({}, x.mrp);
     (x.soon ? soon : live).push(c);

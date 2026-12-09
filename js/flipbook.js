@@ -5,9 +5,10 @@
 //     title, pageCount,
 //     loadPage: async n => element,   // an <img> or <canvas> for page n (1-based)
 //     start: 1, toc: [[name, page], ...], onPage: n => {}, onClose: () => {},
-//     download: { href, label },       // optional button
+//     download: { href, label },       // optional button (or { label, onClick: button => {} })
 //     marks: [pages], onMarks: list => {}   // optional bookmarks (both needed to show the ★ button)
 //     onDoubt: page => {}                   // optional "Ask a doubt" button (the page being read is passed)
+//     lang: { cur: "hi" | "en", en: true, onSwitch: (lang, page) => {} }   // optional [Hinglish | English] switch
 //     guard: true                           // blur the pages whenever the window loses focus (screenshot tools, app switch)
 //                                           // or the pages turn far too fast (more than 6 in 10 seconds); onTooFast: page => {}
 //   }).open();
@@ -29,6 +30,8 @@
   .fb-btn.sun { background: #ffd24a; color: #2a2100; }
   .fb-btn[aria-pressed="true"] { background: #ffd24a; color: #2a2100; }
   .fb-btn:focus-visible, .fb-range:focus-visible, .fb-seg button:focus-visible { outline: 3px solid #ffd24a; outline-offset: 2px; }
+  .fb-lang { display: inline-flex; background: rgba(255,255,255,.08); border-radius: 999px; padding: 2px; gap: 2px; }
+  .fb-lang .fb-btn { padding: 6px 11px; font-size: .8rem; }
   .fb-btn svg { width: 18px; height: 18px; flex: none; }
 
   /* The page area fills the screen; the menus float over it and hide while reading. */
@@ -169,7 +172,8 @@
         <div class="fb-bar">
           <button class="fb-btn" type="button" data-fb="close" aria-label="Close">✕<span class="fb-lbl"> Close</span></button>
           <div class="fb-title"><b>${esc(o.title)}</b><span data-fb="count"></span></div>
-          ${o.download ? `<a class="fb-btn sun fb-opt" href="${esc(o.download.href)}" download>${esc(o.download.label)}</a>` : ""}
+          ${o.download ? (o.download.onClick ? `<button class="fb-btn sun fb-opt" type="button" data-fb="download">${esc(o.download.label)}</button>` : `<a class="fb-btn sun fb-opt" href="${esc(o.download.href)}" download>${esc(o.download.label)}</a>`) : ""}
+          ${o.lang ? `<span class="fb-lang" role="group" aria-label="Language"><button class="fb-btn" type="button" data-fb="lang-hi" aria-pressed="${o.lang.cur !== "en"}">Hinglish</button><button class="fb-btn" type="button" data-fb="lang-en" aria-pressed="${o.lang.cur === "en"}">English</button></span>` : ""}
           ${this.marksOn ? `<button class="fb-btn" type="button" data-fb="mark" aria-pressed="false" aria-label="Bookmark this page" title="Bookmark this page (B)">${ICON.star}</button>` : ""}
           ${o.onDoubt ? `<button class="fb-btn" type="button" data-fb="doubt" aria-label="Ask Adeel Sir a doubt about this page" title="Ask a doubt about this page">❓<span class="fb-lbl">Doubt</span></button>` : ""}
           <button class="fb-btn" type="button" data-fb="view" aria-label="View settings" title="View: book or scroll, night mode, zoom, full screen">${ICON.view}<span class="fb-lbl">View</span></button>
@@ -746,9 +750,21 @@
         toc: () => this.panel("toc"), view: () => this.panel("view"), "panel-close": () => this.panel(null),
         doubt: () => this.o.onDoubt && this.o.onDoubt(this.cur),
         zin: () => this.zoomStep(1), zout: () => this.zoomStep(-1), zfit: () => this.zoomTo(1),
-        night: () => this.setNight(!this.p.night), full: () => this.fullscreen(), mark: () => this.toggleMark()
+        night: () => this.setNight(!this.p.night), full: () => this.fullscreen(), mark: () => this.toggleMark(),
+        "lang-hi": () => this.lang("hi"), "lang-en": () => this.lang("en"),
+        download: () => this.o.download && this.o.download.onClick && this.o.download.onClick(b)
       }[a] || (() => {}))();
       if (["prev", "next", "zin", "zout", "zfit", "mark"].includes(a)) this.chrome(true);
+    }
+
+    // [Hinglish | English]: the same chapter in the other language, at the same page (the caller reopens the book).
+    lang(l) {
+      const L = this.o.lang;
+      if (!L || L.cur === l) return;
+      if (l === "en" && !L.en) { this.toast("English version coming soon"); return; }
+      const page = this.cur;
+      this.close();
+      L.onSwitch(l, page);
     }
 
     close() {

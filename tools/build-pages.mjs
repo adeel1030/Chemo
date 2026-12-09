@@ -20,7 +20,7 @@ const today = new Date().toISOString().slice(0, 10);
 const ctx = { console, localStorage: { getItem() { return null; }, setItem() {} }, document: { documentElement: { dataset: {} }, querySelector() { return null; }, getElementById() { return null; } } };
 vm.createContext(ctx);
 vm.runInContext(readFileSync(join(ROOT, "js/chapters.js"), "utf8") + `
-;this.A = { applyCatalog, CHAPTERS: () => CHAPTERS, studyPaths, classSlug, clsName, kindOf, isPart, isUni, isJeeCls, KINDS, numIn, chNo, orderN, classList, SAMPLE_BOOKS: () => SAMPLE_BOOKS, BUSINESS };`, ctx);
+;this.A = { applyCatalog, CHAPTERS: () => CHAPTERS, studyPaths, classSlug, clsName, kindOf, isPart, isUni, isJeeCls, KINDS, numIn, chNo, orderN, classList, SAMPLE_BOOKS: () => SAMPLE_BOOKS, BUSINESS, subjectOf, brandLine, typeOf, TYPES, noJeeNeet, BRAND, COPYRIGHT_LINE, SPONSOR_LINE, FUNDED_LINE, AUTHOR_LINE, EDITIONS, editionNote };`, ctx);
 const A = ctx.A;
 
 async function getDoc(id) {

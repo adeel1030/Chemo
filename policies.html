@@ -164,7 +164,8 @@
       <section class="card pol" id="copyright">
         <h2><span class="n">6</span>Copyright</h2>
         <ul>
-          <li>© 2026 <span data-owner>Mohd Adeel Khan</span>. All rights reserved. The text, figures, questions and examples in the booklets are the author's original work.</li>
+          <li>© 2026 <span data-owner>Mohd Adeel Khan</span>. All rights reserved. Copying or sharing without permission is prohibited.</li>
+          <li>The text, figures, questions and examples in the booklets are the author's original work.</li>
           <li>Copying, scanning, printing, screenshotting, uploading or sharing them, in full or in part, without written permission is not allowed.</li>
           <li>QR codes in the booklets open free simulations from PhET Interactive Simulations (University of Colorado Boulder), which belong to their owners.</li>
         </ul>
@@ -179,7 +180,7 @@
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261207f"></script>
+<script src="js/chapters.js?v=20261209a"></script>
 <script>
 // Contact details and limits come from BUSINESS in js/chapters.js, so they are written in one place.
 document.querySelectorAll("[data-owner]").forEach(e => { e.textContent = BUSINESS.owner; });
@@ -192,7 +193,9 @@ import("./js/firebase-config.js").then(({ firebaseConfig }) => fetch(`https://fi
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rows = [
   ["Author and seller", BUSINESS.owner],
-  ["Book supported by", BUSINESS.supportedBy],
+  ["Brand", BRAND],
+  ["Book sponsored by", "Olife Gold Olive Oil"],
+  ["Content funded by", "M A Products India"],
   ["WhatsApp / phone", `<a href="tel:+91${PHONE}">+91 ${PHONE.slice(0, 5)} ${PHONE.slice(5)}</a>`],
   ["Email", `<a href="mailto:${BUSINESS.email}">${esc(BUSINESS.email)}</a>`],
   ...(BUSINESS.address ? [["Office", esc(BUSINESS.address)]] : [])
