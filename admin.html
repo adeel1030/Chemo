@@ -757,6 +757,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="s-id">Login ID</label><input id="s-id" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="rahul11"><span class="hint">Lowercase letters and numbers, 3 to 24 characters</span></div>
           <div class="field"><label for="s-pw">Password</label><div class="pw-row"><input id="s-pw" autocomplete="off"><button class="btn btn-line btn-sm" type="button" id="gen-pw">New one</button></div></div>
           <div class="field"><label for="s-till" id="s-till-label">Access until</label><input id="s-till" type="date"><span class="hint" id="s-till-hint">The ID stops working after 11:59 pm that day. Leave it empty for no end date.</span></div>
+          <div class="field"><label for="s-cls">Class</label><select id="s-cls"></select><span class="hint">The booklet list below opens at this class.</span></div>
         </div>
         <div class="field" id="ref-field" hidden style="max-width: 320px"><label for="s-ref">Referral code (optional)</label><input id="s-ref" autocapitalize="characters" spellcheck="false" autocomplete="off" maxlength="12" placeholder="AB12CD"><span class="hint" id="ref-hint"></span></div>
         <div>
@@ -1111,14 +1112,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209g"></script>
+<script src="js/chapters.js?v=20261209h"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209g";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209h";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -1925,7 +1926,18 @@ document.addEventListener("click", e => {
   pkChanged(box);
 });
 const picked = box => [...box.querySelectorAll(".pk-list input:checked, :scope > label input:checked")].map(i => i.value);
-picks($("#new-ch"));
+// New ID: the class chosen above opens the booklet list at that class (a dropper at Class 12).
+function fillNewCls() {
+  const v = $("#s-cls").value;
+  $("#s-cls").innerHTML = `<option value="">Choose the class…</option>` + classList().filter(c => !isUni(c)).map(c => `<option value="${c}">${esc(clsName(c))}</option>`).join("") + `<option value="drop">JEE/NEET dropper (11 + 12)</option>`;
+  $("#s-cls").value = [...$("#s-cls").options].some(o => o.value === v) ? v : "";
+}
+function newPicks(keep) {
+  const v = $("#s-cls").value;
+  picks($("#new-ch"), keep ? picked($("#new-ch")) : [], v ? { cls: v === "drop" ? 12 : +v } : {});
+}
+$("#s-cls").addEventListener("change", () => newPicks(true));
+fillNewCls(); newPicks();
 
 function genPassword() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -1970,7 +1982,8 @@ $("#new-form").addEventListener("submit", async e => {
   const refCode = REFERRAL.on ? $("#s-ref").value.trim().toUpperCase() : "";
   const referrer = refCode ? students.find(x => !x.promo && refCodeOf(x.uid) === refCode) : null;
   if (refCode && !referrer) return fail(`No student has the referral code ${refCode}. Check it, or leave it empty.`);
-  const data = { chapters, expiresAt: endOfDay(till) };
+  const sc = $("#s-cls").value;
+  const data = { chapters, expiresAt: endOfDay(till), ...(sc ? { classes: sc === "drop" ? [11, 12] : [+sc] } : {}), ...(sc === "drop" ? { goal: "dropper" } : {}) };
 
   $("#new-btn").disabled = true;
   msg.className = "msg"; msg.textContent = "Creating ID…"; msg.hidden = false;
@@ -1998,7 +2011,7 @@ $("#new-form").addEventListener("submit", async e => {
     delete $("#s-id").dataset.touched;
     $("#s-pw").value = genPassword();
     planUI();
-    picks($("#new-ch"));
+    $("#s-cls").value = ""; newPicks();
     loadStudents();
   } catch (ex) {
     fail(ex.code === "auth/email-already-in-use" ? `Login ID "${id}" already exists (it may belong to a deleted student). Choose another ID.`
@@ -3990,7 +4003,7 @@ function startCatalog(saved) {
   cat.pay = Object.assign({ upi: "", payee: "", link: "" }, cat.pay || DEFAULT_PAY);
   cat.site = Object.assign({ videos: [], reviews: [] }, cat.site || {});
   $("#cat-first").hidden = !!saved;
-  picks($("#new-ch")); picks($("#p-ch"));
+  fillNewCls(); newPicks(true); picks($("#p-ch"));
   $("#n-cls").innerHTML = `<option value="0">All readers</option>` + classList().map(c => `<option value="${c}">Only ${esc(clsName(c))} readers</option>`).join("");
   planUI();
   renderCatalog();
@@ -5563,7 +5576,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209g" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209h" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
