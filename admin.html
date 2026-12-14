@@ -131,8 +131,6 @@ body { background: var(--paper); }
 .pk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pk-bar .pk-cls { flex: 1 1 210px; min-width: 0; }
 .pk-bar .pk-q { flex: 1 1 160px; min-width: 0; }
-.pk-bar .pk-sub { flex: 1 1 170px; min-width: 0; }
-.pk-bar .pk-sub[hidden] { display: none; }
 .lt-ranks { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
 .lt-ranks li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 /* The picker's and Activity's own boxes look like every other field. */
@@ -146,7 +144,22 @@ body { background: var(--paper); }
 .pk-chip.whole:hover { border-color: var(--accent); color: var(--accent); }
 .pk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 2px 14px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
 .pk-list label { display: flex; gap: 8px; align-items: center; font-size: .92rem; padding: 5px 0; cursor: pointer; }
-.pk-list label[hidden] { display: none; }
+.pk-list label[hidden], .pk-head[hidden], .pk-subs[hidden] { display: none; }
+.pk-subs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-s { border: 2px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 6px 12px; font: 600 .85rem var(--font-body); cursor: pointer; min-height: 36px; }
+.pk-s b { color: var(--muted); font-weight: 700; margin-left: 2px; }
+.pk-s[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.pk-s[aria-pressed="true"] b { color: #fff; }
+.pk-s.full:not([aria-pressed="true"]) { border-color: var(--good); color: var(--good); }
+.pk-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 8px 0 4px; margin-top: 4px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: inherit; z-index: 1; }
+.pk-head b { font-size: .95rem; }
+.pk-head button { margin-left: auto; }
+.chap-picks.pk .pk-list { background: inherit; }
+#wg-free select, #wg-cls select { max-width: 100%; min-width: 0; }
+/* Long option text (chapter names) must not make a card wider than a phone. */
+.stack > *, .grid2 > *, .field > * { min-width: 0; }
+select { max-width: 100%; text-overflow: ellipsis; }
+#wg-free .pill { white-space: normal; }
 .pk-list input { width: 18px; height: 18px; accent-color: var(--good); flex: none; }
 .creds { display: grid; gap: 10px; border: 2px dashed var(--good); border-radius: 12px; padding: 14px; }
 .creds pre { margin: 0; white-space: pre-wrap; font: .95rem/1.5 var(--font-body); background: var(--paper); border-radius: 10px; padding: 12px; user-select: all; }
@@ -746,14 +759,8 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="s-till" id="s-till-label">Access until</label><input id="s-till" type="date"><span class="hint" id="s-till-hint">The ID stops working after 11:59 pm that day. Leave it empty for no end date.</span></div>
         </div>
         <div class="field" id="ref-field" hidden style="max-width: 320px"><label for="s-ref">Referral code (optional)</label><input id="s-ref" autocapitalize="characters" spellcheck="false" autocomplete="off" maxlength="12" placeholder="AB12CD"><span class="hint" id="ref-hint"></span></div>
-        <div class="field"><label>How they pay</label>
-          <div class="plan" role="radiogroup" aria-label="How they pay">
-            <label><input type="radio" name="s-plan" value="buy" checked>Bought<small>Paid once; valid for a year (365 days)</small></label>
-            <label><input type="radio" name="s-plan" value="monthly">Monthly plan<small>Pays every month; renew with one tap</small></label>
-          </div>
-        </div>
         <div>
-          <div class="section-title" style="margin-bottom: 0"><b id="new-ch-title">Chapters bought</b><button class="btn btn-line btn-sm" type="button" id="all-ch">Select all</button></div>
+          <div class="section-title" style="margin-bottom: 0"><b id="new-ch-title">Booklets bought</b><span class="hint">Choose the class, then the subject, then tick the booklets</span></div>
           <div class="chap-picks" id="new-ch"></div>
         </div>
         <div class="msg" id="new-msg" role="status" hidden></div>
@@ -1104,14 +1111,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209f"></script>
+<script src="js/chapters.js?v=20261209g"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209f";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209g";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -1329,13 +1336,13 @@ function renderDash() {
   const h = now.getHours();
   $("#hello").textContent = `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}, Adeel Sir`;
   $("#today").textContent = now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const STAT_IC = [["Student IDs", "👥"], ["Logged in", "📖"], ["Other-device", "🛡️"], ["On a monthly", "🗓️"], ["Live promo", "🎟️"], ["Chapters", "📚"]];
+  const STAT_IC = [["Student IDs", "👥"], ["Logged in", "📖"], ["Other-device", "🛡️"], ["On a monthly", "🗓️"], ["Signed up", "🆕"], ["Live promo", "🎟️"], ["Chapters", "📚"]];
   const stat = (n, l, go, cls = "", filter = "") => `<button class="stat ${cls}" type="button" data-go="${go}"${filter ? ` data-filter="${filter}"` : ""}><span class="si" aria-hidden="true">${(STAT_IC.find(([k]) => l.startsWith(k)) || [0, "•"])[1]}</span><span class="n">${n}</span><span class="l">${l}</span></button>`;
   $("#stats").innerHTML = [
     stat(ids.length, "Student IDs", "t-students", "", "all"),
     stat(ids.filter(s => s.active !== false && s.deviceId).length, "Logged in and reading", "t-students", "good", "active"),
     stat(alerts.length, "Other-device tries", "t-students", alerts.length ? "warnc" : "", "alerts"),
-    stat(ids.filter(s => subLive(s).length).length, "On a monthly plan", "t-students", "", "monthly"),
+    ids.some(s => subKeys(s).length) ? stat(ids.filter(s => subLive(s).length).length, "On a monthly plan", "t-students", "", "monthly") : stat(ids.filter(isSignup).length, "Signed up, not bought", "t-students", "", "signup"),
     stat(live.length, `Live promo codes · ${promoUsers.length} ${promoUsers.length === 1 ? "user" : "users"}`, "t-promos"),
     stat(`${CHAPTERS.length - missing.length}/${CHAPTERS.length}`, "Chapters uploaded", "t-chapters", missing.length ? "" : "good"),
   ].join("");
@@ -1825,22 +1832,35 @@ document.addEventListener("click", e => {
 
 // ---------- new student ----------
 // ---------- chapter picker ----------
-// One class at a time (a drop-down shows how many are chosen in each class), a search box across every class,
-// "All of this class", and a line of what is chosen (tap one to remove it). Used wherever chapters are given.
+// Step 1: a class (drop-down, with how many are chosen in each). Step 2: its subjects as buttons (Chemistry 3/17,
+// Physics …), one at a time or all together. The list is grouped by subject, and each subject has "Tick all".
+// A search box finds a chapter in any class, and a line shows what is chosen (tap one to remove it).
+const SUB_ORDER = ["Chemistry", "Physics", "Biology", "Maths", "Science", "Social Science", "Accountancy", "Business Studies", "Economics"];
+const subRank = n => { const i = SUB_ORDER.indexOf(n); return i < 0 ? 50 : i; };
+const pkSubOf = c => { try { return subjectOf(c) || "Other"; } catch (e) { return "Other"; } };
+const pkExtra = c => kindOf(c) === "special" || (c.type && c.type !== "chapter") ? 1 : 0;
 function picks(box, selected = [], opts = {}) {
   const list = opts.chapters || CHAPTERS, sel = new Set(selected);
   const classes = classList().filter(cls => list.some(c => +c.cls === cls));
   const cls = opts.cls != null && classes.includes(+opts.cls) ? +opts.cls : classes.find(c => selected.some(k => +k.split("-")[0] === c)) ?? classes[0];
-  box.classList.add("pk");
+  box.classList.add("pk"); box.dataset.sub = "";
+  const rows = [...list].map(c => ({ c, sub: pkSubOf(c) }))
+    .sort((a, b) => a.c.cls - b.c.cls || subRank(a.sub) - subRank(b.sub) || a.sub.localeCompare(b.sub) || pkExtra(a.c) - pkExtra(b.c) || orderN(a.c) - orderN(b.c));
+  let last = "";
+  const html = rows.map(({ c, sub }) => {
+    const k = chapterKey(c), nm = opts.label ? opts.label(c) : chName(k), g = c.cls + "|" + sub;
+    const head = g !== last ? `<div class="pk-head" data-cls="${c.cls}" data-sub="${esc(sub)}"><b>${esc(sub)}</b><span class="hint"></span><button class="btn btn-line btn-sm" type="button" data-pk-tick="${esc(sub)}">Tick all</button></div>` : "";
+    last = g;
+    return head + `<label data-cls="${c.cls}" data-sub="${esc(sub)}" data-name="${esc((clsName(c.cls) + " " + sub + " " + nm).toLowerCase())}"><input type="checkbox" value="${k}"${sel.has(k) ? " checked" : ""}><span>${esc(nm)}</span></label>`;
+  }).join("");
   box.innerHTML = classes.length ? `<div class="pk-bar">
       <select class="pk-cls" aria-label="Class or book">${classes.map(c => `<option value="${c}"${c === cls ? " selected" : ""}>${esc(clsName(c))}</option>`).join("")}</select>
-      <select class="pk-sub" aria-label="Subject" hidden><option value="">All subjects</option></select>
-      <input class="pk-q" type="search" placeholder="🔎 Find a chapter" aria-label="Find a chapter" autocomplete="off">
+      <input class="pk-q" type="search" placeholder="🔎 Find a chapter (any class)" aria-label="Find a chapter" autocomplete="off">
       <button class="btn btn-line btn-sm" type="button" data-pk="all">All of this class</button>
       <button class="btn btn-line btn-sm" type="button" data-pk="none">Clear all</button></div>
+    <div class="pk-subs" role="group" aria-label="Subject"></div>
     <div class="pk-sum" aria-live="polite"></div>
-    <div class="pk-list">${[...list].sort((a, b) => a.cls - b.cls || orderN(a) - orderN(b)).map(c => { const k = chapterKey(c), nm = opts.label ? opts.label(c) : chName(k);
-      return `<label data-cls="${c.cls}" data-kind="${kindOf(c)}" data-name="${esc((clsName(c.cls) + " " + nm).toLowerCase())}"><input type="checkbox" value="${k}"${sel.has(k) ? " checked" : ""}><span>${esc(nm)}</span></label>`; }).join("")}</div>`
+    <div class="pk-list">${html}</div>`
     : `<p class="hint">No chapters yet.</p>`;
   pkSync(box);
 }
@@ -1848,53 +1868,64 @@ function pkSync(box) {
   if (!box || !box.classList.contains("pk") || !box.querySelector(".pk-cls")) return;
   const cls = box.querySelector(".pk-cls").value, q = box.querySelector(".pk-q").value.trim().toLowerCase();
   const labels = [...box.querySelectorAll(".pk-list label")], on = l => l.querySelector("input").checked;
-  // Subjects of the chosen class (Chemistry, Physics, Biology …): a list to show one subject at a time.
-  const subSel = box.querySelector(".pk-sub"), mineCls = labels.filter(l => l.dataset.cls === cls);
-  const kinds = [...new Set(mineCls.map(l => l.dataset.kind))].sort((a, b) => KINDS[a].from - KINDS[b].from);
-  if (!kinds.includes(subSel.value)) subSel.value = "";
-  const subNow = subSel.value;
-  subSel.innerHTML = `<option value="">All subjects</option>` + kinds.map(k => { const mine = mineCls.filter(l => l.dataset.kind === k), n = mine.filter(on).length;
-    return `<option value="${k}"${k === subNow ? " selected" : ""}>${esc(kindHead(k, +cls))} · ${n ? `${n} of ${mine.length} chosen` : mine.length}</option>`; }).join("");
-  subSel.hidden = kinds.length < 2 || !!q;
-  labels.forEach(l => { l.hidden = q ? !q.split(/\s+/).every(w => l.dataset.name.includes(w)) : l.dataset.cls !== cls || (!!subNow && l.dataset.kind !== subNow); });
+  const mineCls = labels.filter(l => l.dataset.cls === cls);
+  const subs = [...new Set(mineCls.map(l => l.dataset.sub))];
+  if (!subs.includes(box.dataset.sub)) box.dataset.sub = "";
+  const subNow = box.dataset.sub;
+  const count = ls => { const n = ls.filter(on).length; return n ? `${n}/${ls.length}` : `${ls.length}`; };
+  // Subject buttons: tap to show one subject; the number is chosen/total.
+  box.querySelector(".pk-subs").hidden = !!q || subs.length < 2;
+  box.querySelector(".pk-subs").innerHTML = `<button type="button" class="pk-s" data-pk-sub="" aria-pressed="${!subNow}">All subjects</button>` + subs.map(sb => {
+    const mine = mineCls.filter(l => l.dataset.sub === sb), all = mine.every(on);
+    return `<button type="button" class="pk-s${all ? " full" : ""}" data-pk-sub="${esc(sb)}" aria-pressed="${sb === subNow}">${all ? "✓ " : ""}${esc(sb)} <b>${count(mine)}</b></button>`;
+  }).join("");
+  labels.forEach(l => { l.hidden = q ? !q.split(/\s+/).every(w => l.dataset.name.includes(w)) : l.dataset.cls !== cls || (!!subNow && l.dataset.sub !== subNow); });
+  box.querySelectorAll(".pk-head").forEach(h => {
+    const mine = labels.filter(l => l.dataset.cls === h.dataset.cls && l.dataset.sub === h.dataset.sub), shown = mine.filter(l => !l.hidden);
+    h.hidden = !shown.length;
+    if (q && shown.length) h.querySelector("b").textContent = `${clsName(h.dataset.cls)} · ${h.dataset.sub}`; else h.querySelector("b").textContent = h.dataset.sub;
+    h.querySelector(".hint").textContent = `${mine.filter(on).length} of ${mine.length} chosen`;
+    const all = shown.length && shown.every(on);
+    const t = h.querySelector("[data-pk-tick]"); t.textContent = all ? "Untick all" : `Tick all ${shown.length}`;
+  });
   const shown = labels.filter(l => !l.hidden), all = shown.length && shown.every(on);
-  const what = subNow ? `${clsName(cls)} ${KINDS[subNow].subject}` : clsName(cls);
+  const what = subNow ? `${clsName(cls)} ${subNow}` : clsName(cls);
   box.querySelector('[data-pk="all"]').textContent = q ? (all ? "Untick these" : "Tick these") : all ? `Untick all of ${what}` : `All of ${what}`;
   box.querySelector('[data-pk="all"]').disabled = !shown.length;
   [...box.querySelectorAll(".pk-cls option")].forEach(o => {
     const mine = labels.filter(l => l.dataset.cls === o.value), n = mine.filter(on).length;
-    o.textContent = `${clsName(o.value)} · ${n ? `${n} of ${mine.length} chosen` : `${mine.length} chapter${mine.length === 1 ? "" : "s"}`}`;
+    o.textContent = `${clsName(o.value)} · ${n ? `${n} of ${mine.length} chosen` : `${mine.length} booklet${mine.length === 1 ? "" : "s"}`}`;
   });
-  // What is chosen: a whole class in one word, otherwise each chapter (tap to remove).
+  // What is chosen: a whole class or subject in one chip, otherwise each booklet (tap to remove).
   const chosen = labels.filter(on), byCls = [...new Set(chosen.map(l => l.dataset.cls))];
   box.querySelector(".pk-sum").innerHTML = chosen.length ? `<b>${chosen.length} chosen</b>` + byCls.map(c => {
     const mine = labels.filter(l => l.dataset.cls === c), got = mine.filter(on);
-    return got.length === mine.length && mine.length > 1
-      ? `<button type="button" class="pk-chip whole" data-pk-go="${c}">${esc(clsName(c))}: all ${mine.length} ✓</button>`
-      : got.map(l => `<button type="button" class="pk-chip" data-pk-off="${l.querySelector("input").value}" title="Remove">${byCls.length > 1 || c !== cls ? esc(clsName(c)) + " · " : ""}${esc(l.querySelector("span").textContent)} ×</button>`).join("");
-  }).join("") : `<span class="hint">Nothing chosen yet. Pick a class, then tick its chapters.</span>`;
+    if (got.length === mine.length && mine.length > 1) return `<button type="button" class="pk-chip whole" data-pk-go="${c}">${esc(clsName(c))}: all ${mine.length} ✓</button>`;
+    return [...new Set(got.map(l => l.dataset.sub))].map(sb => {
+      const ms = mine.filter(l => l.dataset.sub === sb), gs = ms.filter(on), pre = byCls.length > 1 || c !== cls ? esc(clsName(c)) + " · " : "";
+      return gs.length === ms.length && ms.length > 1 ? `<button type="button" class="pk-chip whole" data-pk-go="${c}" data-pk-gosub="${esc(sb)}">${pre}${esc(sb)}: all ${ms.length} ✓</button>`
+        : gs.map(l => `<button type="button" class="pk-chip" data-pk-off="${l.querySelector("input").value}" title="Remove">${pre}${esc(l.querySelector("span").textContent)} ×</button>`).join("");
+    }).join("");
+  }).join("") : `<span class="hint">Nothing chosen yet. Pick the class, then a subject, then tick the booklets.</span>`;
 }
 const pkChanged = box => { pkSync(box); box.dispatchEvent(new Event("change", { bubbles: true })); };
-document.addEventListener("change", e => { const box = e.target.closest(".pk"); if (box && (e.target.matches(".pk-cls, .pk-sub") || e.target.matches(".pk-list input"))) pkSync(box); });
+document.addEventListener("change", e => { const box = e.target.closest(".pk"); if (!box) return; if (e.target.matches(".pk-cls")) box.dataset.sub = ""; if (e.target.matches(".pk-cls") || e.target.matches(".pk-list input")) pkSync(box); });
 document.addEventListener("input", e => { if (e.target.matches(".pk-q")) pkSync(e.target.closest(".pk")); });
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-pk], [data-pk-off], [data-pk-go]"), box = b && b.closest(".pk");
+  const b = e.target.closest("[data-pk], [data-pk-off], [data-pk-go], [data-pk-sub], [data-pk-tick]"), box = b && b.closest(".pk");
   if (!box) return;
   const labels = [...box.querySelectorAll(".pk-list label")];
-  if (b.dataset.pk === "all") { const shown = labels.filter(l => !l.hidden), all = shown.every(l => l.querySelector("input").checked); shown.forEach(l => { l.querySelector("input").checked = !all; }); }
+  const flip = ls => { const all = ls.every(l => l.querySelector("input").checked); ls.forEach(l => { l.querySelector("input").checked = !all; }); };
+  if (b.dataset.pk === "all") flip(labels.filter(l => !l.hidden));
   if (b.dataset.pk === "none") labels.forEach(l => { l.querySelector("input").checked = false; });
+  if (b.dataset.pkTick != null) { const h = b.closest(".pk-head"); flip(labels.filter(l => !l.hidden && l.dataset.cls === h.dataset.cls && l.dataset.sub === h.dataset.sub)); }
+  if (b.dataset.pkSub != null) { box.dataset.sub = b.dataset.pkSub; pkSync(box); return; }
   if (b.dataset.pkOff) { const i = box.querySelector(`.pk-list input[value="${b.dataset.pkOff}"]`); if (i) i.checked = false; }
-  if (b.dataset.pkGo) { box.querySelector(".pk-cls").value = b.dataset.pkGo; box.querySelector(".pk-q").value = ""; }
+  if (b.dataset.pkGo) { box.querySelector(".pk-cls").value = b.dataset.pkGo; box.querySelector(".pk-q").value = ""; box.dataset.sub = b.dataset.pkGosub || ""; }
   pkChanged(box);
 });
 const picked = box => [...box.querySelectorAll(".pk-list input:checked, :scope > label input:checked")].map(i => i.value);
 picks($("#new-ch"));
-$("#all-ch").addEventListener("click", () => {
-  const boxes = [...$("#new-ch").querySelectorAll(".pk-list input")];
-  const all = boxes.every(b => b.checked);
-  boxes.forEach(b => { b.checked = !all; });
-  pkChanged($("#new-ch"));
-});
 
 function genPassword() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -1903,15 +1934,11 @@ function genPassword() {
 }
 $("#s-pw").value = genPassword();
 $("#s-till").value = inAYear();
-// Bought: an end date a year ahead (optional). Monthly: paid till one month from today (needed).
+// The online book: an end date a year ahead (optional).
 function planUI() {
-  const monthly = document.querySelector('input[name="s-plan"]:checked').value === "monthly";
-  $("#s-till-label").textContent = monthly ? "Paid till" : "Access until";
-  $("#s-till-hint").textContent = monthly ? `One month (${monthDays()} days) from today. The chapters lock after this date until you renew.` : `The online book is valid for ${onlineDays()} days, so this is ${onlineDays()} days from today. Leave it empty for no end date.`;
-  $("#new-ch-title").textContent = monthly ? "Chapters on the monthly plan" : "Chapters bought";
-  $("#s-till").value = monthly ? inDays(monthDays()) : inAYear();
+  $("#s-till-hint").textContent = `The online book is valid for ${onlineDays()} days, so this is ${onlineDays()} days from today. Leave it empty for no end date.`;
+  $("#s-till").value = inAYear();
 }
-document.querySelectorAll('input[name="s-plan"]').forEach(r => r.addEventListener("change", planUI));
 $("#gen-pw").addEventListener("click", () => { $("#s-pw").value = genPassword(); });
 $("#s-name").addEventListener("input", () => {
   if ($("#s-id").dataset.touched) return;
@@ -1929,7 +1956,6 @@ $("#new-form").addEventListener("submit", async e => {
   const pw = $("#s-pw").value.trim();
   const chapters = picked($("#new-ch"));
   const till = $("#s-till").value;
-  const monthly = document.querySelector('input[name="s-plan"]:checked').value === "monthly";
   const fail = t => { msg.className = "msg bad"; msg.textContent = t; msg.hidden = false; };
   $("#creds").hidden = true;
   if (!name) return fail("Enter the student's name.");
@@ -1940,15 +1966,11 @@ $("#new-form").addEventListener("submit", async e => {
   if (pw.length < 6) return fail("Use at least 6 characters for the password.");
   if (!chapters.length) return fail("Choose at least one chapter.");
   if (till && new Date(till + "T23:59:59") < new Date()) return fail("The access date must be today or later.");
-  if (monthly && !till) return fail("Choose the date the monthly plan is paid till.");
   // Refer a friend: the code is the first 6 letters of the friend's account, in capitals.
   const refCode = REFERRAL.on ? $("#s-ref").value.trim().toUpperCase() : "";
   const referrer = refCode ? students.find(x => !x.promo && refCodeOf(x.uid) === refCode) : null;
   if (refCode && !referrer) return fail(`No student has the referral code ${refCode}. Check it, or leave it empty.`);
-  // A monthly student has no bought chapters: each plan chapter carries its own paid-till date.
-  const data = monthly
-    ? { chapters: [], expiresAt: null, subs: Object.fromEntries(chapters.map(k => [k, endOfDay(till)])) }
-    : { chapters, expiresAt: endOfDay(till) };
+  const data = { chapters, expiresAt: endOfDay(till) };
 
   $("#new-btn").disabled = true;
   msg.className = "msg"; msg.textContent = "Creating ID…"; msg.hidden = false;
@@ -2515,7 +2537,7 @@ function renderStudents() {
   cs.value = [...cs.options].some(o => o.value === cv) ? cv : ""; cn.value = [...cn.options].some(o => o.value === nv) ? nv : "";
   const base = students.filter(stuExtra);
   $("#stu-segs").innerHTML = SEGS.map(([k, label, f]) => `<button class="chip" type="button" data-filter="${k}" aria-pressed="${k === stuFilter}">${label} <b>${base.filter(f).length}</b></button>`).join("");
-  const more = FILTERS.filter(([k]) => !SEGS.some(x => x[0] === k));
+  const more = FILTERS.filter(([k]) => !SEGS.some(x => x[0] === k) && (!["monthly", "subover"].includes(k) || students.some(s => subKeys(s).length)));
   $("#stu-filters").innerHTML = more.map(([k, label, f]) => `<button class="chip" type="button" data-filter="${k}" aria-pressed="${k === stuFilter}">${label} <b>${base.filter(f).length}</b></button>`).join("");
   if (more.some(([k]) => k === stuFilter)) $("#stu-more").open = true;
   const card = s => `
@@ -2582,10 +2604,10 @@ function renderStudents() {
         <div class="actions"><button class="btn btn-danger btn-sm" type="button" data-act="reset-yes">Reset anyway</button><button class="btn btn-line btn-sm" type="button" data-act="reset-no">Cancel</button></div>
       </div>
       <div class="edit" hidden>
-        <div class="edit-part"><b>Bought chapters</b>
+        <div class="edit-part"><b>Booklets bought</b>
           <div class="field" style="max-width: 280px"><label for="till-${s.uid}">Access until</label><input class="till" id="till-${s.uid}" type="date"><span class="hint">Empty means no end date.</span></div>
           <div class="chap-picks buy-picks"></div></div>
-        ${s.promo ? "" : `<div class="edit-part"><b>Monthly plan chapters</b>
+        ${s.promo || !subKeys(s).length ? "" : `<div class="edit-part"><b>Old monthly plan chapters</b> <span class="hint">(monthly is closed for new students; untick all to end it)</span>
           <div class="field" style="max-width: 280px"><label for="subtill-${s.uid}">Paid till</label><input class="sub-till" id="subtill-${s.uid}" type="date"><span class="hint">All ticked monthly chapters open till this date.</span></div>
           <div class="chap-picks sub-picks"></div></div>`}
         <div class="actions" style="margin-top: 10px"><button class="btn btn-sun btn-sm" type="button" data-act="save">Save</button><button class="btn btn-line btn-sm" type="button" data-act="cancel">Cancel</button></div>
@@ -2715,7 +2737,7 @@ $("#students").addEventListener("click", async e => {
       picks(row.querySelector(".edit .buy-picks"), s.chapters || [], { cls: (s.classes || [])[0] });
       // Renewing an expired ID starts from a year ahead.
       row.querySelector(".edit .till").value = isOver(s) || unpaid(s) ? inAYear() : toInput(s.expiresAt);
-      if (!s.promo) {
+      if (row.querySelector(".edit .sub-picks")) {
         picks(row.querySelector(".edit .sub-picks"), subKeys(s), { cls: (s.classes || [])[0] });
         row.querySelector(".edit .sub-till").value = subKeys(s).length ? toInput(subEnd(s)) : inDays(monthDays());
       }
@@ -2728,7 +2750,7 @@ $("#students").addEventListener("click", async e => {
       if (till && new Date(till + "T23:59:59") < new Date()) return note("The access date must be today or later.", "bad");
       const expiresAt = endOfDay(till);
       const update = { chapters, expiresAt };
-      if (!s.promo) {
+      if (row.querySelector(".edit .sub-picks")) {
         // A chapter that is bought doesn't also need the monthly plan.
         const monthly = picked(row.querySelector(".edit .sub-picks")).filter(k => !chapters.includes(k));
         const subTill = row.querySelector(".edit .sub-till").value;
@@ -5541,7 +5563,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209f" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209g" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
