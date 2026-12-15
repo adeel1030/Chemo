@@ -145,7 +145,17 @@ body { background: var(--paper); }
 .pk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 2px 14px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
 .pk-list label { display: flex; gap: 8px; align-items: center; font-size: .92rem; padding: 5px 0; cursor: pointer; }
 .pk-list label[hidden], .pk-head[hidden], .pk-subs[hidden] { display: none; }
-.pk-subs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-subs, .pk-streams { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pk-streams[hidden] { display: none; }
+.pk-streams .hint { font-size: .8rem; }
+.pk-st { border: 1px dashed var(--accent); background: transparent; color: var(--accent); border-radius: 999px; padding: 4px 10px; font: 600 .8rem var(--font-body); cursor: pointer; }
+.tools-menu { position: relative; display: inline-block; }
+.tools-menu > summary { list-style: none; cursor: pointer; }
+.tools-menu > summary::-webkit-details-marker { display: none; }
+.tools-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; display: grid; gap: 2px; min-width: 270px; max-width: min(92vw, 360px); padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+.tools-pop .btn { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; border-color: transparent; }
+.tools-pop .btn:hover { border-color: var(--line); }
+@media (max-width: 700px) { .tools-pop { position: static; margin-top: 6px; box-shadow: none; max-width: none; } .tools-menu { display: block; width: 100%; } }
 .pk-s { border: 2px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 6px 12px; font: 600 .85rem var(--font-body); cursor: pointer; min-height: 36px; }
 .pk-s b { color: var(--muted); font-weight: 700; margin-left: 2px; }
 .pk-s[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -760,6 +770,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="s-pw">Password</label><div class="pw-row"><input id="s-pw" autocomplete="off"><button class="btn btn-line btn-sm" type="button" id="gen-pw">New one</button></div></div>
           <div class="field"><label for="s-till" id="s-till-label">Access until</label><input id="s-till" type="date"><span class="hint" id="s-till-hint">The ID stops working after 11:59 pm that day. Leave it empty for no end date.</span></div>
           <div class="field"><label for="s-cls">Class</label><select id="s-cls"></select><span class="hint">The booklet list below opens at this class.</span></div>
+          <div class="field" id="s-stream-f" hidden><label for="s-stream">Stream</label><select id="s-stream"><option value="">Not told</option></select><span class="hint">Choosing a stream ticks all its subjects below; untick what they did not buy.</span></div>
         </div>
         <div class="field" id="ref-field" hidden style="max-width: 320px"><label for="s-ref">Referral code (optional)</label><input id="s-ref" autocapitalize="characters" spellcheck="false" autocomplete="off" maxlength="12" placeholder="AB12CD"><span class="hint" id="ref-hint"></span></div>
         <div>
@@ -780,7 +791,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
       </details>
 
       <div class="card">
-        <div class="section-title"><h2>All students <span class="hint" id="stu-count"></span></h2><button class="btn btn-line btn-sm" type="button" id="stu-csv" title="Downloads the students shown below, as a file Excel and Google Sheets open">⬇ Download list (Excel)</button><button class="btn btn-line btn-sm" type="button" id="stu-merge" title="One school written in different ways: join them under one name">🏫 Merge schools</button><button class="btn btn-line btn-sm" type="button" id="stu-teach" title="Choose a teacher and tick the students who study with them">👩‍🏫 Put students under a teacher</button><button class="btn btn-line btn-sm" type="button" id="leak-check" title="Find whose copy a leaked screenshot or photo came from">🔍 Check a leaked page</button></div>
+        <div class="section-title"><h2>All students <span class="hint" id="stu-count"></span></h2><span class="actions"><button class="btn btn-sun btn-sm" type="button" id="stu-bulk" title="Tick many students and give them the same booklets in one go">📦 Give booklets to many</button><details class="tools-menu"><summary class="btn btn-line btn-sm">🧰 More tools ▾</summary><div class="tools-pop"><button class="btn btn-line btn-sm" type="button" id="stu-csv" title="Downloads the students shown below, as a file Excel and Google Sheets open">⬇ Download list (Excel)</button><button class="btn btn-line btn-sm" type="button" id="stu-merge" title="One school written in different ways: join them under one name">🏫 Merge schools</button><button class="btn btn-line btn-sm" type="button" id="stu-teach" title="Choose a teacher and tick the students who study with them">👩‍🏫 Put students under a teacher</button><button class="btn btn-line btn-sm" type="button" id="leak-check" title="Find whose copy a leaked screenshot or photo came from">🔍 Check a leaked page</button><button class="btn btn-line btn-sm" type="button" data-backup>💾 Backup &amp; restore</button></div></details></span></div>
         <div class="list-tools">
           <div class="field search"><input id="stu-search" type="search" placeholder="Search by name, ID, phone or school" aria-label="Search students"></div>
           <div class="field"><select id="stu-group" aria-label="Group students"><option value="">No groups</option><option value="school">🏫 Group by school</option><option value="class">📚 Group by class</option><option value="teacher">👩‍🏫 Group by teacher</option></select></div>
@@ -1097,7 +1108,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="chap-cls">Class or book</label><select id="chap-cls"></select></div>
           <div class="field" data-kind-f><label for="chap-kind">Subject</label><select id="chap-kind" data-kind-sel></select></div>
           <div class="cat-bookname"><span class="cat-sub" id="chap-book-name"></span></div>
-          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="import-all">📦 Import all (list + info + questions + PDFs)</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="hide">🙈 Hide classes / subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button></div>
+          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><details class="tools-menu"><summary class="btn btn-line btn-sm">🧰 More tools ▾</summary><div class="tools-pop"><button class="btn btn-line btn-sm" type="button" data-chap="import-all">📦 Import all (list + info + questions + PDFs)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="hide">🙈 Hide classes / subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button><button class="btn btn-line btn-sm" type="button" data-backup>💾 Backup &amp; restore</button></div></details></div>
         </div>
         <div class="meter" aria-hidden="true"><i id="chap-meter" style="width: 0"></i></div>
         <div class="chips" id="chap-filters" role="group" aria-label="Show"></div>
@@ -1114,14 +1125,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209i"></script>
+<script src="js/chapters.js?v=20261209j"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209i";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209j";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -1862,6 +1873,7 @@ function picks(box, selected = [], opts = {}) {
       <button class="btn btn-line btn-sm" type="button" data-pk="all">All of this class</button>
       <button class="btn btn-line btn-sm" type="button" data-pk="none">Clear all</button></div>
     <div class="pk-subs" role="group" aria-label="Subject"></div>
+    <div class="pk-streams" hidden><span class="hint">Tick a whole stream:</span>${Object.entries(STREAMS).map(([k, x]) => `<button type="button" class="pk-st" data-pk-stream="${k}" title="${esc(x.note)}">${esc(x.short)}</button>`).join("")}</div>
     <div class="pk-sum" aria-live="polite"></div>
     <div class="pk-list">${html}</div>`
     : `<p class="hint">No chapters yet.</p>`;
@@ -1882,6 +1894,7 @@ function pkSync(box) {
     const mine = mineCls.filter(l => l.dataset.sub === sb), all = mine.every(on);
     return `<button type="button" class="pk-s${all ? " full" : ""}" data-pk-sub="${esc(sb)}" aria-pressed="${sb === subNow}">${all ? "✓ " : ""}${esc(sb)} <b>${count(mine)}</b></button>`;
   }).join("");
+  box.querySelector(".pk-streams").hidden = !!q || !hasStream(cls) || !mineCls.length;
   labels.forEach(l => { l.hidden = q ? !q.split(/\s+/).every(w => l.dataset.name.includes(w)) : l.dataset.cls !== cls || (!!subNow && l.dataset.sub !== subNow); });
   box.querySelectorAll(".pk-head").forEach(h => {
     const mine = labels.filter(l => l.dataset.cls === h.dataset.cls && l.dataset.sub === h.dataset.sub), shown = mine.filter(l => !l.hidden);
@@ -1911,11 +1924,17 @@ function pkSync(box) {
     }).join("");
   }).join("") : `<span class="hint">Nothing chosen yet. Pick the class, then a subject, then tick the booklets.</span>`;
 }
+// Ticks every booklet of a stream's subjects (PCM: Chemistry, Physics, Maths …) in these classes.
+function pkTickStream(box, classes, k) {
+  const st = STREAMS[k]; if (!st || !box.querySelector(".pk-list")) return;
+  box.querySelectorAll(".pk-list label").forEach(l => { if (classes.includes(+l.dataset.cls) && st.subjects.includes(l.dataset.sub)) l.querySelector("input").checked = true; });
+  pkChanged(box);
+}
 const pkChanged = box => { pkSync(box); box.dispatchEvent(new Event("change", { bubbles: true })); };
 document.addEventListener("change", e => { const box = e.target.closest(".pk"); if (!box) return; if (e.target.matches(".pk-cls")) box.dataset.sub = ""; if (e.target.matches(".pk-cls") || e.target.matches(".pk-list input")) pkSync(box); });
 document.addEventListener("input", e => { if (e.target.matches(".pk-q")) pkSync(e.target.closest(".pk")); });
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-pk], [data-pk-off], [data-pk-go], [data-pk-sub], [data-pk-tick]"), box = b && b.closest(".pk");
+  const b = e.target.closest("[data-pk], [data-pk-off], [data-pk-go], [data-pk-sub], [data-pk-tick], [data-pk-stream]"), box = b && b.closest(".pk");
   if (!box) return;
   const labels = [...box.querySelectorAll(".pk-list label")];
   const flip = ls => { const all = ls.every(l => l.querySelector("input").checked); ls.forEach(l => { l.querySelector("input").checked = !all; }); };
@@ -1923,6 +1942,7 @@ document.addEventListener("click", e => {
   if (b.dataset.pk === "none") labels.forEach(l => { l.querySelector("input").checked = false; });
   if (b.dataset.pkTick != null) { const h = b.closest(".pk-head"); flip(labels.filter(l => !l.hidden && l.dataset.cls === h.dataset.cls && l.dataset.sub === h.dataset.sub)); }
   if (b.dataset.pkSub != null) { box.dataset.sub = b.dataset.pkSub; pkSync(box); return; }
+  if (b.dataset.pkStream) { pkTickStream(box, [+box.querySelector(".pk-cls").value], b.dataset.pkStream); return; }
   if (b.dataset.pkOff) { const i = box.querySelector(`.pk-list input[value="${b.dataset.pkOff}"]`); if (i) i.checked = false; }
   if (b.dataset.pkGo) { box.querySelector(".pk-cls").value = b.dataset.pkGo; box.querySelector(".pk-q").value = ""; box.dataset.sub = b.dataset.pkGosub || ""; }
   pkChanged(box);
@@ -1938,7 +1958,10 @@ function newPicks(keep) {
   const v = $("#s-cls").value;
   picks($("#new-ch"), keep ? picked($("#new-ch")) : [], v ? { cls: v === "drop" ? 12 : +v } : {});
 }
-$("#s-cls").addEventListener("change", () => newPicks(true));
+$("#s-stream").innerHTML = `<option value="">Not told</option>` + Object.entries(STREAMS).map(([k, x]) => `<option value="${k}">${esc(x.label)} (${esc(x.note)})</option>`).join("");
+const streamFor = () => { const v = $("#s-cls").value; return v === "drop" || hasStream(v); };
+$("#s-cls").addEventListener("change", () => { $("#s-stream-f").hidden = !streamFor(); if (!streamFor()) $("#s-stream").value = ""; newPicks(true); });
+$("#s-stream").addEventListener("change", () => { const v = $("#s-cls").value, k = $("#s-stream").value; if (k) pkTickStream($("#new-ch"), v === "drop" ? [11, 12] : [+v], k); });
 fillNewCls(); newPicks();
 
 function genPassword() {
@@ -1985,7 +2008,7 @@ $("#new-form").addEventListener("submit", async e => {
   const referrer = refCode ? students.find(x => !x.promo && refCodeOf(x.uid) === refCode) : null;
   if (refCode && !referrer) return fail(`No student has the referral code ${refCode}. Check it, or leave it empty.`);
   const sc = $("#s-cls").value;
-  const data = { chapters, expiresAt: endOfDay(till), ...(sc ? { classes: sc === "drop" ? [11, 12] : [+sc] } : {}), ...(sc === "drop" ? { goal: "dropper" } : {}) };
+  const data = { chapters, expiresAt: endOfDay(till), ...(sc ? { classes: sc === "drop" ? [11, 12] : [+sc] } : {}), ...(sc === "drop" ? { goal: "dropper" } : {}), ...($("#s-stream").value && (sc === "drop" || hasStream(sc)) ? { stream: $("#s-stream").value } : {}) };
 
   $("#new-btn").disabled = true;
   msg.className = "msg"; msg.textContent = "Creating ID…"; msg.hidden = false;
@@ -2013,7 +2036,7 @@ $("#new-form").addEventListener("submit", async e => {
     delete $("#s-id").dataset.touched;
     $("#s-pw").value = genPassword();
     planUI();
-    $("#s-cls").value = ""; newPicks();
+    $("#s-cls").value = ""; $("#s-stream").value = ""; $("#s-stream-f").hidden = true; newPicks();
     loadStudents();
   } catch (ex) {
     fail(ex.code === "auth/email-already-in-use" ? `Login ID "${id}" already exists (it may belong to a deleted student). Choose another ID.`
@@ -2368,6 +2391,117 @@ function groupHead(g, by = stuGroup) {
     <span class="spacer"></span>${by === "school" && g.k !== "~" ? `<button class="btn btn-line btn-sm" type="button" data-smerge="${esc(g.k)}">Merge / rename</button>` : ""}${g.k !== "~" && n ? `<button class="btn btn-line btn-sm" type="button" data-gpromo="${esc(g.id || g.k)}">🎟 Promo code to all</button>` : ""}${t ? `<button class="btn btn-line btn-sm" type="button" data-teach="${t.uid}">+ Add students</button>` : ""}</summary>`;
 }
 // Put students under a teacher: choose the teacher, narrow by school or class, tick the students.
+// ---------- tools menus ----------
+// "More tools ▾" closes when a tool in it is chosen, or on a tap anywhere else.
+document.addEventListener("click", e => {
+  document.querySelectorAll(".tools-menu[open]").forEach(m => { if (!m.contains(e.target) || e.target.closest(".tools-pop .btn")) m.open = false; });
+});
+// ---------- backup ----------
+// One file with the booklet list (all chapters, prices, website settings), the students and the promo codes,
+// saved on this phone or laptop. Passwords are never put in it. The booklet list can be put back from the file.
+document.addEventListener("click", e => { if (e.target.closest("[data-backup]")) backupDialog(); });
+function backupDialog() {
+  openDialog("💾 Backup & restore", `
+    <p class="cat-sub" style="margin: 0">Download a backup once a week, and after big changes. Keep the file safe on your laptop or phone; don't send it to anyone (it has students' phone numbers).</p>
+    <div><button class="btn btn-sun btn-sm" type="button" id="bk-get">⬇ Download backup now</button> <span class="hint" id="bk-said"></span></div>
+    <p class="hint" style="margin: 0">It has: the booklet list (chapters, info, prices, website settings), ${students.length} students with their booklets and dates, and ${promos.length} promo codes. Passwords are not in it. Covers and booklet pages are not in it (they stay in Firebase).</p>
+    <hr style="border: 0; border-top: 1px solid var(--line); width: 100%">
+    <b>Put the booklet list back from a backup</b>
+    <p class="hint" style="margin: 0">Only if chapters or prices were deleted or changed by mistake. The booklet list becomes exactly as it was in the file; students are not changed.</p>
+    <div class="field"><input id="bk-file" type="file" accept=".json,application/json"></div>
+    <div class="msg" id="bk-msg" role="status" hidden></div>`, null);
+  let backup = null;
+  dlg.querySelector("#bk-get").addEventListener("click", () => {
+    const clean = students.map(x => { const o = {}; Object.keys(x).forEach(k => { if (k !== "password") o[k] = x[k]; }); return o; });
+    const data = { what: "Chemophile backup", made: new Date().toISOString(), catalog: cat, students: clean, promos };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+    a.download = `chemophile-backup-${dmy(new Date())}.json`; document.body.appendChild(a); a.click(); a.remove();
+    $("#bk-said").textContent = "✓ Saved in Downloads.";
+  });
+  dlg.querySelector("#bk-file").addEventListener("change", async e => {
+    const f = e.target.files[0], m = $("#bk-msg"); if (!f) return;
+    try {
+      const j = JSON.parse(await f.text()), c = j && j.catalog;
+      if (!c || !Array.isArray(c.chapters) || !Array.isArray(c.books)) throw new Error("This is not a Chemophile backup file.");
+      backup = c;
+      m.className = "msg warn"; m.hidden = false;
+      m.innerHTML = `Backup of <b>${esc(new Date(j.made).toLocaleString("en-IN"))}</b>: ${c.chapters.length} chapters, ${c.books.length} classes. Now: ${cat.chapters.length} chapters, ${cat.books.length} classes.
+        <div class="actions" style="margin-top: 8px"><button class="btn btn-danger btn-sm" type="button" id="bk-put">Put this booklet list back</button></div>`;
+      dlg.querySelector("#bk-put").addEventListener("click", async ev => {
+        const b = ev.target;
+        if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Sure? Tap again to put it back"; return; }
+        b.disabled = true;
+        try {
+          await commit(n => { Object.keys(n).forEach(k => delete n[k]); Object.assign(n, JSON.parse(JSON.stringify(backup))); delete n.stamp; }, "The booklet list is back as it was in the backup.");
+          m.className = "msg good"; m.textContent = "✓ Done. The booklet list is back as it was in the backup.";
+        } catch (ex) { b.disabled = false; m.className = "msg bad"; m.textContent = "Not done: " + saveError(ex); }
+      });
+    } catch (ex) { m.className = "msg bad"; m.hidden = false; m.textContent = ex.message || "Could not read the file."; }
+  });
+}
+// ---------- give booklets to many ----------
+// Tick students (find them by class, school or search), tick booklets, and every ticked student gets them.
+// What a student already has stays; a later end date they already have is kept.
+$("#stu-bulk").addEventListener("click", () => bulkGiveDialog());
+function bulkGiveDialog() {
+  const pool = students.filter(s => !s.promo && s.role !== "teacher");
+  const schools = [...new Set(pool.filter(s => sKey(s.school)).map(s => sKey(s.school)))].map(k => [k, schoolName(k)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const classes = [...new Set(pool.flatMap(clsList))].sort((a, b) => a - b);
+  openDialog("📦 Give booklets to many students", `
+    <b>1. Choose the students</b>
+    <div class="grid2">
+      <div class="field"><label for="bg-cls">Class</label><select id="bg-cls"><option value="">Every class</option>${classes.map(c => `<option value="${c}">${esc(clsName(c))}</option>`).join("")}</select></div>
+      <div class="field"><label for="bg-school">School / coaching</label><select id="bg-school"><option value="">Every school</option>${schools.map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("")}</select></div>
+      <div class="field"><label for="bg-who">Who</label><select id="bg-who"><option value="">Everyone</option><option value="signup">Signed up, not bought</option><option value="paid">Bought</option></select></div>
+      <div class="field"><label for="bg-q">Search</label><input id="bg-q" type="search" placeholder="Name, ID or phone"></div>
+    </div>
+    <div class="section-title" style="margin: 0"><span class="hint" id="bg-n"></span><span><button class="btn btn-line btn-sm" type="button" id="bg-all">Tick all shown</button> <button class="btn btn-line btn-sm" type="button" id="bg-none">Untick all</button></span></div>
+    <div class="teach-pick" id="bg-list" style="max-height: 30vh"></div>
+    <b>2. Choose the booklets</b>
+    <div class="chap-picks" id="bg-picks"></div>
+    <b>3. Access until</b>
+    <div class="grid2"><div class="field"><input id="bg-till" type="date" value="${inAYear()}" aria-label="Access until"><span class="hint">Empty means no end date.</span></div>
+      <label class="hint" style="display: flex; gap: 8px; align-items: center"><input type="checkbox" id="bg-keep" checked> Keep a later end date a student already has</label></div>`,
+    async () => {
+      const keys = picked(dlg.querySelector("#bg-picks")), till = $("#bg-till").value, keep = $("#bg-keep").checked;
+      if (!chosen.size) throw new Error("Tick at least one student.");
+      if (!keys.length) throw new Error("Tick at least one booklet.");
+      if (till && new Date(till + "T23:59:59") < new Date()) throw new Error("The access date must be today or later.");
+      const end = endOfDay(till), list = pool.filter(s => chosen.has(s.uid)), ups = [];
+      list.forEach(s => {
+        const chapters = [...new Set([...(s.chapters || []), ...keys])];
+        const old = s.expiresAt && s.expiresAt.toMillis ? s.expiresAt.toMillis() : 0;
+        const expiresAt = keep && (!s.expiresAt && (s.chapters || []).length || (end && old > end.toMillis())) ? s.expiresAt || null : end;
+        ups.push([s, { chapters, expiresAt }]);
+      });
+      for (let i = 0; i < ups.length; i += 400) { const b = writeBatch(db); ups.slice(i, i + 400).forEach(([s, u]) => b.update(doc(db, "users", s.uid), u)); await b.commit(); }
+      ups.forEach(([s, u]) => Object.assign(s, u));
+      renderStudents();
+      $("#stu-count").textContent += ` · ✓ ${keys.length} booklet${keys.length > 1 ? "s" : ""} given to ${ups.length} student${ups.length > 1 ? "s" : ""}`;
+    }, null, { saveLabel: "Give booklets" });
+  const chosen = new Set();
+  const shown = () => {
+    const c = +$("#bg-cls").value, sk = $("#bg-school").value, who = $("#bg-who").value, q = $("#bg-q").value.trim().toLowerCase();
+    return pool.filter(s => (!c || clsList(s).includes(c)) && (!sk || sKey(s.school) === sk) && (!who || (who === "signup" ? isSignup(s) : !isSignup(s)))
+      && (!q || [s.name, s.loginId, s.phone].some(v => (v || "").toLowerCase().includes(q))));
+  };
+  const count = () => { const n = chosen.size; $("#bg-n").textContent = `${n} ticked · ${shown().length} shown`; dlg.querySelector('[data-dlg="save"]').textContent = n ? `Give booklets to ${n} student${n > 1 ? "s" : ""}` : "Give booklets"; };
+  const draw = () => {
+    const list = shown();
+    $("#bg-list").innerHTML = list.length ? list.map(s => `<label><input type="checkbox" value="${s.uid}"${chosen.has(s.uid) ? " checked" : ""}><span>${esc(s.name)} <small>${esc([clsList(s).map(clsName).join(" + "), s.school, s.loginId, isSignup(s) ? "not bought yet" : ""].filter(Boolean).join(" · "))}</small></span></label>`).join("")
+      : `<p class="hint" style="padding: 8px">No student matches.</p>`;
+    count();
+  };
+  dlg.querySelector("#bg-list").addEventListener("change", e => { if (e.target.checked) chosen.add(e.target.value); else chosen.delete(e.target.value); count(); });
+  ["#bg-school", "#bg-who"].forEach(id => dlg.querySelector(id).addEventListener("change", draw));
+  dlg.querySelector("#bg-cls").addEventListener("change", () => { draw(); const c = +$("#bg-cls").value; if (c) { const box = dlg.querySelector("#bg-picks"), sel = box.querySelector(".pk-cls"); if (sel && [...sel.options].some(o => +o.value === c)) { sel.value = c; box.dataset.sub = ""; pkSync(box); } } });
+  dlg.querySelector("#bg-q").addEventListener("input", draw);
+  dlg.querySelector("#bg-all").addEventListener("click", () => { shown().forEach(s => chosen.add(s.uid)); draw(); });
+  dlg.querySelector("#bg-none").addEventListener("click", () => { chosen.clear(); draw(); });
+  picks(dlg.querySelector("#bg-picks"), []);
+  draw();
+}
 function teachDialog(uid) {
   const ts = teachers();
   if (!ts.length) { openDialog("Put students under a teacher", `<p class="cat-sub">No teacher has signed up yet. A teacher signs up in the reader and chooses "Teacher"; then they show here.</p>`, null); return; }
@@ -4031,20 +4165,29 @@ function catSay(t, cls = "good") { ["#cat-msg", "#chap-msg", "#site-msg"].forEac
 // Save a change to the catalog. The change is made on the latest saved catalog, read inside a transaction,
 // so a save from this page never undoes one made meanwhile from another tab or phone (for example a review
 // shown on the website). Only if Firestore accepts it does the page switch to it.
+// The catalog is saved in pieces of CAT_PIECE characters (catalog/main, main-1 …), as one Firebase document holds
+// only about 1 MB. Every piece carries the save's stamp (see catalogText in js/fb.js).
+const CAT_PIECE = 400000, CAT_MAX_PIECES = 12;
 async function commit(change, done) {
   const ref = doc(db, "catalog", "main");
   const next = await runTransaction(db, async tx => {
     const s = await tx.get(ref);
-    const base = s.exists() ? JSON.parse(s.data().data) : clone(cat);
-    if (s.exists()) { startCatalogData(base); }
+    const old = s.exists() ? +s.data().parts || 1 : 0;
+    let text = s.exists() ? s.data().data : null;
+    for (let i = 1; i < old; i++) { const r = await tx.get(doc(db, "catalog", "main-" + i)); text += r.exists() ? r.data().data : ""; }
+    const base = text != null ? JSON.parse(text) : clone(cat);
+    if (text != null) { startCatalogData(base); }
     const n = clone(base);
     const problem = change(n);
     if (problem) throw new Error(problem);
     // A new stamp each time: phones keep their copy of the catalog till the stamp (catalog/stamp) changes.
     n.stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const data = JSON.stringify(n);
-    if (data.length > 1000000) throw new Error(`The book list is too big to save (${Math.round(data.length / 1000)} KB; Firebase takes about 1000 KB). Shorten some chapter info (fewer flashcards or topics) and try again.`);
-    tx.set(ref, { data, updatedAt: serverTimestamp() });
+    const data = JSON.stringify(n), pieces = [];
+    for (let i = 0; i < data.length; i += CAT_PIECE) pieces.push(data.slice(i, i + CAT_PIECE));
+    if (pieces.length > CAT_MAX_PIECES) throw new Error(`The book list is too big to save (${Math.round(data.length / 1000)} KB). Shorten some chapter info (fewer flashcards or topics) and try again.`);
+    tx.set(ref, { data: pieces[0], parts: pieces.length, at: n.stamp, updatedAt: serverTimestamp() });
+    for (let i = 1; i < pieces.length; i++) tx.set(doc(db, "catalog", "main-" + i), { data: pieces[i], at: n.stamp });
+    for (let i = pieces.length; i < old; i++) tx.delete(doc(db, "catalog", "main-" + i));
     tx.set(doc(db, "catalog", "stamp"), { at: n.stamp });
     return n;
   });
@@ -5589,7 +5732,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209i" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209j" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {

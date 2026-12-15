@@ -46,6 +46,20 @@ export const chapterKey = c => `${c.cls}-${c.n}`;
 // CHAPTERS comes from js/chapters.js, a classic script, so it is a global binding rather than a window property.
 export const findChapter = k => [...(typeof CHAPTERS !== "undefined" ? CHAPTERS : []), ...(typeof SOON_CHAPTERS !== "undefined" ? SOON_CHAPTERS : [])]
   .find(c => chapterKey(c) === k);
+// The catalog is saved in pieces (catalog/main, main-1, main-2 …), as one Firebase document holds only about 1 MB.
+// catalog/main says how many pieces there are; every piece carries the same save stamp, so pieces from two
+// different saves are never joined (then it reads them again). get(id) returns a document's fields, or null.
+export async function catalogText(get) {
+  for (let tries = 0; tries < 3; tries++) {
+    const m = await get("main");
+    if (!m || typeof m.data !== "string") return null;
+    const n = +m.parts || 1;
+    if (n === 1) return m.data;
+    const rest = await Promise.all(Array.from({ length: n - 1 }, (_, i) => get("main-" + (i + 1))));
+    if (rest.every(r => r && typeof r.data === "string" && r.at === m.at)) return m.data + rest.map(r => r.data).join("");
+  }
+  return null;
+}
 // The admin's catalog (books, chapters, prices) laid over js/chapters.js. Returns the raw catalog, or null.
 export async function loadCatalog() {
   if (!db || typeof applyCatalog === "undefined") return null;
@@ -55,10 +69,10 @@ export async function loadCatalog() {
     try { kept = JSON.parse(localStorage.getItem("chemophile-catalog")); } catch (e) {}
     try { const st = await getDoc(doc(db, "catalog", "stamp")); if (kept && kept.stamp && st.exists() && st.data().at === kept.stamp) cat = kept; } catch (e) {}
     if (!cat) {
-      const s = await getDoc(doc(db, "catalog", "main"));
-      if (!s.exists()) return null;
-      cat = JSON.parse(s.data().data);
-      try { localStorage.setItem("chemophile-catalog", s.data().data); } catch (e) {}
+      const text = await catalogText(async id => { const s = await getDoc(doc(db, "catalog", id)); return s.exists() ? s.data() : null; });
+      if (!text) return null;
+      cat = JSON.parse(text);
+      try { localStorage.setItem("chemophile-catalog", text); } catch (e) {}
     }
     if (!applyCatalog(cat)) return null;
     await loadCovers(async id => { const c = await getDoc(doc(db, "catalog", id)); return c.exists() ? JSON.parse(c.data().data) : null; });

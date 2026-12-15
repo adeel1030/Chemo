@@ -3,7 +3,7 @@
 // Also writes the chapter covers (assets/covers/), and sitemap.xml.
 //
 // Run:  node tools/build-pages.mjs            (reads the catalog from Firestore)
-//       node tools/build-pages.mjs cat.json   (reads a saved copy of catalog/main)
+//       node tools/build-pages.mjs cat.json   (reads a saved copy of the whole catalog, as {fields:{data}})
 // A GitHub Action runs it every night, so new chapters and changes in the admin panel reach Google on their own.
 import vm from "vm";
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "fs";
@@ -29,8 +29,16 @@ async function getDoc(id) {
   const j = await r.json();
   return j.fields && j.fields.data ? JSON.parse(j.fields.data.stringValue) : null;
 }
+// The catalog comes in pieces (catalog/main, main-1 …), joined in order (see catalogText in js/fb.js).
+async function getCatalog() {
+  const fields = async id => { const r = await fetch(FS + id); if (!r.ok) throw new Error(`catalog/${id}: ${r.status}`); return (await r.json()).fields || {}; };
+  const m = await fields("main"), n = m.parts ? +(m.parts.integerValue || 1) : 1;
+  const rest = await Promise.all(Array.from({ length: n - 1 }, (_, i) => fields("main-" + (i + 1))));
+  if (rest.some(f => !f.data || (f.at && m.at && f.at.stringValue !== m.at.stringValue))) throw new Error("catalog pieces are from different saves; run again");
+  return JSON.parse(m.data.stringValue + rest.map(f => f.data.stringValue).join(""));
+}
 const file = process.argv[2];
-const cat = file ? JSON.parse(JSON.parse(readFileSync(file, "utf8")).fields.data.stringValue) : await getDoc("main");
+const cat = file ? JSON.parse(JSON.parse(readFileSync(file, "utf8")).fields.data.stringValue) : await getCatalog();
 if (!cat || !A.applyCatalog(cat)) throw new Error("No catalog");
 // Covers: saved as files so Google Images and WhatsApp previews can show them.
 const covers = {};

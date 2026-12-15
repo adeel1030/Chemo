@@ -1573,7 +1573,7 @@ body {
 </div>
 
 <script>var HIDE_PUBLIC = true;</script>
-<script src="js/chapters.js?v=20261209i"></script>
+<script src="js/chapters.js?v=20261209j"></script>
 <script>
 // The Pakistan syllabus list in the FAQ (js/pk-syllabus.js), loaded the first time it is opened.
 document.addEventListener("toggle", e => {
@@ -1590,7 +1590,7 @@ document.addEventListener("toggle", e => {
 }, true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209i"></script>
+<script src="js/flipbook.js?v=20261209j"></script>
 <script>
 // The admin panel's catalog (chapters, prices, combos, offer) decides what this page sells.
 // It is read from Firestore before the page is drawn; without it (offline, or not set up yet)
@@ -1618,12 +1618,24 @@ async function loadSiteCatalog() {
         }
       } catch (e) {}
     }
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/catalog/main?key=${firebaseConfig.apiKey}`, { signal: ctl.signal });
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+    // The catalog comes in pieces (catalog/main, main-1 …): see catalogText in js/fb.js.
+    const getDoc = async id => {
+      const r = await fetch(`${base}${id}?key=${firebaseConfig.apiKey}`, { signal: ctl.signal, cache: "no-store" });
+      if (r.status === 404) return null;
+      const f = (await r.json()).fields || {};
+      return f.data ? { data: f.data.stringValue, parts: f.parts ? +(f.parts.integerValue || f.parts.doubleValue) : 1, at: f.at ? f.at.stringValue : undefined } : null;
+    };
+    let data = null;
+    for (let tries = 0; tries < 3 && !data; tries++) {
+      const m = await getDoc("main");
+      if (!m) { clearTimeout(t); try { localStorage.removeItem("chemophile-catalog"); } catch (e) {} return; }
+      const n = m.parts || 1;
+      if (n === 1) { data = m.data; break; }
+      const rest = await Promise.all(Array.from({ length: n - 1 }, (_, i) => getDoc("main-" + (i + 1))));
+      if (rest.every(x => x && x.at === m.at)) data = m.data + rest.map(x => x.data).join("");
+    }
     clearTimeout(t);
-    if (r.status === 404) { try { localStorage.removeItem("chemophile-catalog"); } catch (e) {} return; }
-    const j = await r.json();
-    const data = j.fields && j.fields.data && j.fields.data.stringValue;
     if (data && applyCatalog(JSON.parse(data))) {
       try { localStorage.setItem("chemophile-catalog", data); } catch (e) {}
       await loadCovers(async id => {

@@ -180,16 +180,23 @@
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209i"></script>
+<script src="js/chapters.js?v=20261209j"></script>
 <script>
 // Contact details and limits come from BUSINESS in js/chapters.js, so they are written in one place.
 document.querySelectorAll("[data-owner]").forEach(e => { e.textContent = BUSINESS.owner; });
 const showResets = () => document.querySelectorAll("[data-resets]").forEach(e => { e.textContent = BUSINESS.freeResetsPerYear; });
 try { const c = JSON.parse(localStorage.getItem("chemophile-catalog")); if (c) applyCatalog(c); } catch (e) {}
 showResets();
-// The number set in the admin panel, from the live catalog.
-import("./js/firebase-config.js").then(({ firebaseConfig }) => fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/catalog/main?key=${firebaseConfig.apiKey}`))
-  .then(r => r.json()).then(j => { const n = JSON.parse(j.fields.data.stringValue).site?.freeResets; if (Number.isInteger(n) && n >= 0) { BUSINESS.freeResetsPerYear = n; showResets(); } }).catch(() => {});
+// The number set in the admin panel. The catalog may come in pieces (catalog/main, main-1 …); the site
+// settings sit near the end, so the pieces are joined first.
+import("./js/firebase-config.js").then(async ({ firebaseConfig }) => {
+  const base = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/catalog/`;
+  const get = async id => (await (await fetch(`${base}${id}?key=${firebaseConfig.apiKey}`)).json()).fields || {};
+  const m = await get("main"), n = m.parts ? +(m.parts.integerValue || 1) : 1;
+  const rest = await Promise.all(Array.from({ length: n - 1 }, (_, i) => get("main-" + (i + 1))));
+  const n2 = JSON.parse(m.data.stringValue + rest.map(f => f.data.stringValue).join("")).site?.freeResets;
+  if (Number.isInteger(n2) && n2 >= 0) { BUSINESS.freeResetsPerYear = n2; showResets(); }
+}).catch(() => {});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rows = [
   ["Author and seller", BUSINESS.owner],
