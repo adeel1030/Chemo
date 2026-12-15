@@ -174,15 +174,17 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .chip b { font-weight: 700; opacity: .7; margin-left: 2px; }
 .students { display: grid; gap: 10px; }
 .stu { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; background: var(--surface); }
-.stu-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.stu-top { display: grid; grid-template-columns: auto minmax(220px, 1fr) minmax(0, auto); gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .stu-top { grid-template-columns: auto minmax(0, 1fr); } .stu-top .pills { grid-column: 1 / -1; justify-content: flex-start; } }
 @media (max-width: 640px) { .stu-top { grid-template-columns: auto minmax(0, 1fr); } .stu-top .pills { grid-column: 1 / -1; justify-content: flex-start; } .stu .actions .spacer { display: none; } }
 .avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 800 1rem var(--font-display); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .avatar.promo { background: var(--warn-bg); color: var(--fg); }
 .avatar.off { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
 .stu h3 { font-size: 1.08rem; }
 .stu .sub { font-size: .86rem; color: var(--muted); }
-.stu details.chs summary { cursor: pointer; font-size: .86rem; color: var(--muted); }
-.stu details.chs div { font-size: .86rem; color: var(--muted); margin-top: 4px; }
+.stu .chs { font-size: .88rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.subj-cls { display: inline; margin-right: 10px; } .subj-cls b { color: var(--fg); font-weight: 600; }
+.subj { white-space: nowrap; cursor: help; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .seg-chips { margin-top: 10px; }
 .seg-chips .chip { font-weight: 700; }
@@ -1112,14 +1114,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209h"></script>
+<script src="js/chapters.js?v=20261209i"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209h";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209i";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -2579,11 +2581,11 @@ function renderStudents() {
       ${s.school || s.city || countryOf(s) || (s.classes || []).length ? `<div class="sub prof">${s.school ? `🏫 ${esc(s.school)}` : ""}${s.city || countryOf(s) ? ` · 📍 ${esc([s.city, countryOf(s)].filter(Boolean).join(", "))} ${flagOf(countryOf(s))}` : ""}${(s.classes || []).length ? ` · 📚 ${esc(classesText(s))}` : ""}${s.goal ? ` · ${esc(GOAL_TEXT[s.goal] || s.goal)}` : ""}${STREAMS[s.stream] ? ` · ${esc(STREAMS[s.stream].label)}` : ""}${s.board ? ` · ${esc(s.board)}` : ""}${s.source ? ` · found us via ${esc(s.source)}` : ""}${!s.promo && (!s.country || !s.city) ? ` · <span style="color: var(--warn, #b26a00)">profile not filled yet</span>` : ""}</div>` : ""}
       ${s.adminNote ? `<div class="sub prof">📝 <i>${esc(s.adminNote)}</i></div>` : ""}
       ${grantsOf(s).length ? `<div class="subline"><span class="pill ${liveGrants(s).length ? "good" : "bad"}">Free access · ${liveGrants(s).length ? "till " + fmtDate(liveGrants(s).map(g => g.till).sort((a, b) => b.toMillis() - a.toMillis())[0]) : "ended"}</span>
-        <span>${grantsOf(s).map(g => esc(chName(g.ch))).join(", ")} <span class="hint">(${esc([...new Set(grantsOf(s).map(g => g.code === "TEACHER" ? "teacher access" : g.code === "ADMIN" ? "given by you" : "code " + g.code))].join(", "))})</span></span>
+        <span>${subjText(grantsOf(s).map(g => g.ch))} <span class="hint">(${esc([...new Set(grantsOf(s).map(g => g.code === "TEACHER" ? "teacher access" : g.code === "ADMIN" ? "given by you" : "code " + g.code))].join(", "))})</span></span>
         <button class="btn btn-line btn-sm" type="button" data-act="ungrant">Remove free access</button></div>` : ""}
-      ${isSignup(s) ? "" : (s.chapters || []).length || !subKeys(s).length ? `<details class="chs"><summary>${esc(bookSummary(s.chapters || []) || "No chapters")}${subKeys(s).length ? " (bought)" : ""}</summary><div>${(s.chapters || []).map(k => esc(chName(k))).join(", ")}</div></details>` : ""}
+      ${isSignup(s) ? "" : (s.chapters || []).length || !subKeys(s).length ? `<div class="chs">📚 ${(s.chapters || []).length ? subjText(s.chapters) : "No chapters"}${subKeys(s).length ? " (bought)" : ""}</div>` : ""}
       ${!isSignup(s) && subKeys(s).length ? `<div class="subline"><span class="pill ${subOver(s) ? "bad" : "warn"}">Monthly · ${subOver(s) ? "ended" : "paid till"} ${fmtDate(subEnd(s))}</span>
-        <span>${subKeys(s).length} chapter${subKeys(s).length > 1 ? "s" : ""}: ${subKeys(s).map(k => esc(chName(k))).join(", ")}${planPrice(subKeys(s)) ? ` · ₹${planPrice(subKeys(s))}/month` : ""}</span></div>` : ""}
+        <span>${subjText(subKeys(s))}${planPrice(subKeys(s)) ? ` · ₹${planPrice(subKeys(s))}/month` : ""}</span></div>` : ""}
       <div class="actions">
         ${isPaused(s) ? `<button class="btn btn-sun btn-sm" type="button" data-act="wake">▶ Make active</button>` : ""}
         ${isSignup(s) ? `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, buyMessage(s, !!s.buyNudgeAt))}" target="_blank" rel="noopener">Follow up on WhatsApp</a>` : `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, studentMessage(s))}" target="_blank" rel="noopener">Send on WhatsApp again</a>`}
@@ -3204,6 +3206,17 @@ function promoState(p, now = new Date()) {
   return p.active === false ? "off" : exp && exp < now ? "expired" : (p.used || 0) >= p.maxUses ? "full" : "active";
 }
 // What the code opens, without chapter names: "Class 11 full book (all 9 chapters)" or "B.Sc 1st Year, 3 chapters".
+// A student's booklets in one short line by subject: "Class 12: Chemistry 3 · Physics (all 15)". The names show on hover.
+function subjText(keys) {
+  const by = new Map();
+  [...new Set(keys)].forEach(k => { const c = findChapter(k); const cls = c ? +c.cls : +String(k).split("-")[0], sub = c ? pkSubOf(c) : "Other";
+    if (!by.has(cls)) by.set(cls, new Map()); const m = by.get(cls); if (!m.has(sub)) m.set(sub, []); m.get(sub).push(k); });
+  return [...by.keys()].sort((a, b) => a - b).map(cls => {
+    const m = by.get(cls), subs = [...m.keys()].sort((a, b) => subRank(a) - subRank(b) || a.localeCompare(b));
+    return `<span class="subj-cls"><b>${esc(clsName(cls))}:</b> ${subs.map(sb => { const ks = m.get(sb), tot = CHAPTERS.filter(c => +c.cls === cls && pkSubOf(c) === sb).length;
+      return `<span class="subj" title="${esc(ks.map(chName).join(", "))}">${esc(sb)} ${ks.length >= tot && tot > 1 ? `(all ${tot})` : ks.length}</span>`; }).join(" · ")}</span>`;
+  }).join("");
+}
 function bookSummary(keys) {
   return classList().map(cls => {
     const n = keys.filter(k => k.startsWith(cls + "-")).length, all = CHAPTERS.filter(c => c.cls === cls).length;
@@ -5576,7 +5589,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209h" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209i" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
