@@ -181,13 +181,28 @@ const chNo = c => skillNo(c) ? `Skill ${skillNo(c)}` : `${kindLabel(c)}${noIn(c)
 const chShort = c => skillNo(c) || `${kindLabel(c, true)}${noIn(c) ? " " + noIn(c) : ""}${isPart(c) ? " extra" : ""}`;
 // The subject of a booklet and the brand line it carries: Chemistry booklets say only "Chemophile By Adeel Sir";
 // every other subject says "Physics (By Adeel Sir's Team)" and so on. An extra booklet's subject comes from its title.
+// An extra booklet's subject (question bank, one-shot, mock test …): the one the admin chose (c.subject), else read
+// from its name. Several science subjects → "Science" (every science stream sees it); several Commerce subjects →
+// "Commerce" (both Commerce streams); Biology without Maths → "PCB", Maths without Biology → "PCM". No subject in the name → Chemistry.
+const EXTRA_SUBJECTS = ["Chemistry", "Physics", "Biology", "Maths", "Science", "PCB", "PCM", "Accountancy", "Business Studies", "Economics", "Commerce", "Social Science", "English"];
+function subjFromText(text, cls) {
+  const t = String(text || "").toLowerCase();
+  let hit = [[/chem/, "Chemistry"], [/physi|\bphy\b/, "Physics"], [/\bbio/, "Biology"], [/\bmath/, "Maths"], [/accountan|\bacc\b/, "Accountancy"],
+    [/business\s*stud|\bbst\b/, "Business Studies"], [/econom/, "Economics"], [/histor|geograph|politic|social\s*sci|\bsst\b/, "Social Science"],
+    [/english/, "English"], [/commerce/, "Commerce"]].filter(([r]) => r.test(t)).map(([, x]) => x);
+  if (+cls <= 10) hit = hit.map(x => x === "Economics" ? "Social Science" : x);
+  hit = [...new Set(hit)];
+  if (!hit.length && /\bpcb\b|\bneet\b/.test(t)) return "PCB";
+  if (!hit.length && /\bpcm\b|\bjee\b/.test(t)) return "PCM";
+  if (!hit.length) return /science/.test(t.replace(/social\s*science/g, "")) ? "Science" : "";
+  if (hit.length === 1) return hit[0];
+  if (hit.every(x => ["Chemistry", "Physics", "Biology", "Maths"].includes(x))) return hit.includes("Biology") === hit.includes("Maths") ? "Science" : hit.includes("Biology") ? "PCB" : "PCM";
+  if (hit.every(x => ["Accountancy", "Business Studies", "Economics", "Commerce"].includes(x))) return "Commerce";
+  return hit[0];
+}
 function subjectOf(c) {
   const k = kindOf(c), K = KINDS[k];
-  if (k === "special") {
-    const t = String((c && c.title) || "").toLowerCase();
-    const hit = [[/chem/, "Chemistry"], [/physi|\bphy\b/, "Physics"], [/\bbio/, "Biology"], [/\bmath/, "Maths"]].filter(([r]) => r.test(t)).map(([, s]) => s);
-    return hit.length > 1 ? "Science" : hit[0] || (/science/.test(t) ? "Science" : "Chemistry");
-  }
+  if (k === "special") return EXTRA_SUBJECTS.includes(c && c.subject) ? c.subject : subjFromText(c && c.title, c && c.cls) || "Chemistry";
   return K.group === "sst" ? "Social Science" : K.subject;
 }
 const brandLine = c => subjectOf(c) === "Chemistry" ? BRAND : `${subjectOf(c)} (By Adeel Sir's Team)`;
@@ -195,11 +210,11 @@ const brandLine = c => subjectOf(c) === "Chemistry" ? BRAND : `${subjectOf(c)} (
 // Class 11 and 12 streams. A student of Class 11 or 12 sees only the booklets of their stream's subjects
 // (and of the skill books); Class 9 and 10, teachers and parents see everything.
 const STREAMS = {
-  pcm: { label: "Science: PCM", short: "PCM", note: "Physics, Chemistry, Maths", sci: true, subjects: ["Chemistry", "Physics", "Maths", "Science"] },
-  pcb: { label: "Science: PCB", short: "PCB", note: "Physics, Chemistry, Biology", sci: true, subjects: ["Chemistry", "Physics", "Biology", "Science"] },
-  pcmb: { label: "Science: PCMB", short: "PCMB", note: "Physics, Chemistry, Maths, Biology", sci: true, subjects: ["Chemistry", "Physics", "Maths", "Biology", "Science"] },
-  "com-m": { label: "Commerce with Maths", short: "Commerce + Maths", note: "Accountancy, Business Studies, Economics, Maths", subjects: ["Accountancy", "Business Studies", "Economics", "Maths"] },
-  com: { label: "Commerce without Maths", short: "Commerce", note: "Accountancy, Business Studies, Economics", subjects: ["Accountancy", "Business Studies", "Economics"] }
+  pcm: { label: "Science: PCM", short: "PCM", note: "Physics, Chemistry, Maths", sci: true, subjects: ["Chemistry", "Physics", "Maths", "Science", "PCM", "English"] },
+  pcb: { label: "Science: PCB", short: "PCB", note: "Physics, Chemistry, Biology", sci: true, subjects: ["Chemistry", "Physics", "Biology", "Science", "PCB", "English"] },
+  pcmb: { label: "Science: PCMB", short: "PCMB", note: "Physics, Chemistry, Maths, Biology", sci: true, subjects: ["Chemistry", "Physics", "Maths", "Biology", "Science", "PCB", "PCM", "English"] },
+  "com-m": { label: "Commerce with Maths", short: "Commerce + Maths", note: "Accountancy, Business Studies, Economics, Maths", subjects: ["Accountancy", "Business Studies", "Economics", "Maths", "Commerce", "English"] },
+  com: { label: "Commerce without Maths", short: "Commerce", note: "Accountancy, Business Studies, Economics", subjects: ["Accountancy", "Business Studies", "Economics", "Commerce", "English"] }
 };
 // Classes and subjects the admin hid from the website (catalog.hide: "11" hides Class 11, "12:Physics" hides
 // Class 12 Physics). Hidden booklets are not shown or sold; a student who already bought one still reads it.
@@ -550,6 +565,7 @@ function applyCatalog(cat) {
     });
     if (x.tag) c.tag = cleanWords(x.tag);
     if (x.type && TYPES[x.type]) c.type = x.type;
+    if (EXTRA_SUBJECTS.includes(x.subject)) c.subject = x.subject;
     // A free sample of this booklet (its own pages, free for everyone) and its English edition (Easy English pages).
     if (+x.samplePages > 0) c.samplePages = +x.samplePages;
     if (+x.enPages > 0) c.enPages = +x.enPages;

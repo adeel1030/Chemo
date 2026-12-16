@@ -1125,14 +1125,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209n"></script>
+<script src="js/chapters.js?v=20261209o"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209n";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209o";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -4474,6 +4474,8 @@ function chapterDialog(i, kindNew, parent) {
       <span class="hint">Each subject, and each kind of extra booklet, shows in its own section of the class on the website.</span></div>` : ""}
     ${!part ? `<div class="field"><label for="d-type">Booklet type</label><select id="d-type"><option value="">Auto (from the name): ${esc(TYPES[typeOf(Object.assign({}, c, { type: "" }))].label)}</option>${TYPE_ORDER.map(y => `<option value="${y}"${c.type === y ? " selected" : ""}>${esc(TYPES[y].label)}</option>`).join("")}</select>
       <span class="hint">Groups the website's shelf: chapter booklets, Question Banks, One-shot Revision, Chemistry Plus, Complete Volume, Mock Test Papers, Quick Revision Sheets.</span></div>` : ""}
+    ${!part ? `<div class="field" id="d-subj-f"${kindOf(c) === "special" ? "" : " hidden"}><label for="d-subj">Subject: who sees it</label><select id="d-subj"><option value="">Auto (from the name): ${esc(subjFromText(c.title, c.cls) || "Chemistry")}</option>${EXTRA_SUBJECTS.map(y => `<option value="${y}"${c.subject === y ? " selected" : ""}>${esc(SUBJ_WHO[y] ? `${y} (${SUBJ_WHO[y]})` : y)}</option>`).join("")}</select>
+      <span class="hint">For extra booklets (question bank, one-shot, mock test …). Class 11 and 12 students see it only if this subject is in their stream. Class 9 and 10 see every subject.</span></div>` : ""}
     <div class="cat-row">
       ${isNew && !part ? `<div class="field sm"><label for="d-n" id="d-n-l">${kindNoLabel(c.cls, kindOf(c))}</label><input id="d-n" type="number" min="1" max="${kindMax(kindOf(c))}" inputmode="numeric" value="${numIn(c)}"></div>` : ""}
       <div class="field lg"><label for="d-title">Name</label><input id="d-title" value="${esc(c.title)}"></div>
@@ -4498,7 +4500,7 @@ function chapterDialog(i, kindNew, parent) {
       if (isNew && cat.chapters.some(x => +x.cls === +c.cls && +x.n === n)) throw new Error(`${clsName(c.cls)} already has ${chNo({ cls: c.cls, n })}.`);
       const soon = !!val("d-soon");
       if (!soon && !canSell(c)) throw new Error("It has no price yet. Keep it Coming soon, save, then set its price (₹ Price) or mark it Free.");
-      const mine = Object.assign({ n, title, short: val("d-short"), pages: num("d-pages"), soon }, custom ? { tag: val("d-tag") } : {}, !part ? { type: val("d-type") } : {});
+      const mine = Object.assign({ n, title, short: val("d-short"), pages: num("d-pages"), soon }, custom ? { tag: val("d-tag") } : {}, !part ? { type: val("d-type") } : {}, !part && kind === "special" ? { subject: val("d-subj") } : {});
       // Topics left as they were keep their sections and sub-topics.
       if (custom && val("d-topics") !== topicsText.trim()) mine.topics = val("d-topics").split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [name, pg] = l.split("|").map(x => x.trim()); return [name, "", parseInt(pg, 10) || 1, ""]; });
       // The reader's security rules read chapters/{key}.included.
@@ -4509,7 +4511,7 @@ function chapterDialog(i, kindNew, parent) {
     },
     custom && !isNew ? async () => { await commit(next => { next.chapters.splice(at(next.chapters, c, ckey), 1); }, `${clsName(c.cls)} ${chNo(c)} removed.`); } : null);
   const kindSel = dlg.querySelector("#d-kind");
-  if (kindSel) kindSel.addEventListener("change", () => { const k = kindSel.value; dlg.querySelector("#d-n").max = kindMax(k); dlg.querySelector("#d-n").value = nextN(catCls, k) - KINDS[k].from; dlg.querySelector("#d-n-l").textContent = kindNoLabel(catCls, k); });
+  if (kindSel) kindSel.addEventListener("change", () => { const k = kindSel.value; dlg.querySelector("#d-subj-f").hidden = k !== "special"; dlg.querySelector("#d-n").max = kindMax(k); dlg.querySelector("#d-n").value = nextN(catCls, k) - KINDS[k].from; dlg.querySelector("#d-n-l").textContent = kindNoLabel(catCls, k); });
   const pn = dlg.querySelector("[data-part-new]"), pe = dlg.querySelector("[data-part-edit]");
   if (pn) pn.addEventListener("click", () => chapterDialog(null, null, c));
   if (pe) pe.addEventListener("click", () => chapterDialog(cat.chapters.indexOf(myPart)));
@@ -5144,6 +5146,8 @@ function matchChapter(name) {
   if (!EXTRA_RX.test(name.toLowerCase())) return k;
   return parseKey(name.replace(/\.(pdf|txt|md)$/i, "")) === k || headKey(name) === k ? k : "";
 }
+// Who sees an extra booklet of each subject (Class 11 and 12 streams).
+const SUBJ_WHO = { Science: "every science stream", PCB: "PCB, PCMB", PCM: "PCM, PCMB", Commerce: "both Commerce streams", Maths: "PCM, PCMB, Commerce + Maths", Biology: "PCB, PCMB", Physics: "every science stream", Chemistry: "every science stream", English: "every stream" };
 // One upload of everything a booklet has: its PDF, its info and quiz (.txt) and its question bank (.txt).
 function bulkUploadDialog() {
   const all = [...CHAPTERS, ...SOON_CHAPTERS].sort((a, b) => a.cls - b.cls || orderN(a) - orderN(b));
@@ -5468,6 +5472,7 @@ function importAllDialog() {
             let c = next.chapters.find(x => ckey(x) === o.k);
             if (!c) { if (!o.isNew) return; const [cl, nn] = o.k.split("-").map(Number); c = { cls: cl, n: nn, title: o.r.title, short: "", tag: "", pages: o.r.pages, soon: true, price: {}, mrp: {}, topics: [] }; next.chapters.push(c); }
             c.type = o.r.type; c.code = o.r.code;
+            if (kindOf(c) === "special") { const sj = EXTRA_SUBJECTS.find(y => y.toLowerCase() === String(o.r.subject || "").trim().toLowerCase()) || subjFromText(o.r.subject, c.cls); if (sj) c.subject = sj; }
             if (final) {
               c.final = true;
               // Final edition question banks and chapters: Board for Social Science, Board + CUET for Commerce.
@@ -5906,7 +5911,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209n" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209o" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
