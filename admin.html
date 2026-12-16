@@ -184,6 +184,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .chip b { font-weight: 700; opacity: .7; margin-left: 2px; }
 .students { display: grid; gap: 10px; }
 .stu { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; background: var(--surface); }
+@media (max-width: 760px) { #stu-fresh, #stu-refresh .rf-t { display: none; } }
 .stu-top { display: grid; grid-template-columns: auto minmax(220px, 1fr) minmax(0, auto); gap: 12px; align-items: start; }
 @media (max-width: 1100px) { .stu-top { grid-template-columns: auto minmax(0, 1fr); } .stu-top .pills { grid-column: 1 / -1; justify-content: flex-start; } }
 @media (max-width: 640px) { .stu-top { grid-template-columns: auto minmax(0, 1fr); } .stu-top .pills { grid-column: 1 / -1; justify-content: flex-start; } .stu .actions .spacer { display: none; } }
@@ -685,6 +686,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
     <div class="head-actions">
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Theme">◐</button>
       <button class="btn btn-ghost btn-sm" type="button" data-install hidden>Install app</button>
+      <span class="hint" id="stu-fresh" style="font-size: .78rem"></span><button class="btn btn-ghost btn-sm" type="button" id="stu-refresh" hidden title="Read the students again from Firebase" aria-label="Refresh">🔄<span class="rf-t"> Refresh</span></button>
       <span class="who" id="who"></span>
       <button class="btn btn-ghost btn-sm" type="button" id="logout" hidden>Logout</button>
     </div>
@@ -1125,14 +1127,26 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209o"></script>
+<script src="js/chapters.js?v=20261209p"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, setDoc as setDoc0, updateDoc as updateDoc0, deleteDoc as deleteDoc0, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch as writeBatch0, query, where, arrayUnion, increment, collectionGroup, runTransaction as runTransaction0, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209o";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209p";
+// Every write of a student's record (users/…, their phone link or saved password) is noted here, so the next
+// student list read from this laptop's copy fetches just those students again (see loadStudents).
+const DIRTY_KEY = "chemo-admin-dirty", DIRTY_RX = /^(users|phones|secrets)\/([^/]+)/;
+const dirtyGet = () => { try { return new Set(JSON.parse(localStorage.getItem(DIRTY_KEY)) || []); } catch (e) { return new Set(); } };
+const dirtyPut = set => { try { localStorage.setItem(DIRTY_KEY, JSON.stringify([...set])); } catch (e) {} };
+const dirtyNote = ref => { const m = DIRTY_RX.exec((ref && ref.path) || ""); if (!m) return; const d = dirtyGet(); d.add(`${m[1]}/${m[2]}`); dirtyPut(d); };
+const setDoc = (r, ...a) => { dirtyNote(r); return setDoc0(r, ...a); };
+const updateDoc = (r, ...a) => { dirtyNote(r); return updateDoc0(r, ...a); };
+const deleteDoc = r => { dirtyNote(r); return deleteDoc0(r); };
+const watchWrites = w => { ["set", "update", "delete"].forEach(f => { const o = w[f].bind(w); w[f] = (r, ...a) => { dirtyNote(r); o(r, ...a); return w; }; }); return w; };
+const writeBatch = d => watchWrites(writeBatch0(d));
+const runTransaction = (d, fn, o) => runTransaction0(d, tx => fn(watchWrites(tx)), o);
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -1237,14 +1251,14 @@ const inAYear = () => { const d = new Date(Date.now() + onlineDays() * 864e5); r
 
 if (!configured || !ADMIN_EMAIL) show("v-setup");
 else onAuthStateChanged(auth, async user => {
-  if (!user) { $("#who").textContent = ""; $("#logout").hidden = true; show("v-login"); return; }
+  if (!user) { $("#who").textContent = ""; $("#logout").hidden = true; $("#stu-refresh").hidden = true; $("#stu-fresh").textContent = ""; show("v-login"); return; }
   if ((user.email || "").toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
     await signOut(auth);
     const err = $("#login-err"); err.textContent = "This is not the admin account."; err.hidden = false;
     return;
   }
   $("#who").textContent = user.email;
-  $("#logout").hidden = false;
+  $("#logout").hidden = false; $("#stu-refresh").hidden = false;
   show("v-admin");
   // After a refresh: the same section, class, subject, filters and chapter as before (see ADMIN_UI).
   const ui = adminUI();
@@ -1315,6 +1329,13 @@ $("#login-form").addEventListener("submit", async e => {
   catch (ex) { err.textContent = "Wrong email or password."; err.hidden = false; }
   $("#login-btn").disabled = false;
 });
+$("#stu-refresh").addEventListener("click", async e => {
+  const b = e.currentTarget; b.disabled = true; b.innerHTML = "🔄<span class=\"rf-t\"> Reading…</span>";
+  try { await loadStudents(true); renderDash(); } catch (ex) { alert(why(ex)); }
+  b.disabled = false; b.innerHTML = "🔄<span class=\"rf-t\"> Refresh</span>";
+});
+// Logging out leaves no copy of the student list on this laptop.
+$("#logout").addEventListener("click", () => { stuCache = null; secretsMap = null; stuCachePut(null); try { localStorage.removeItem(DIRTY_KEY); } catch (e) {} });
 $("#logout").addEventListener("click", () => { uiReady = false; try { sessionStorage.removeItem(ADMIN_UI); } catch (e) {} signOut(auth); });
 
 // ---------- overview ----------
@@ -2106,41 +2127,92 @@ function studentMessage(s, pw = s.password) {
 
 // ---------- students list ----------
 let students = [];
-async function loadStudents() {
-  const snap = await getDocs(collection(db, "users"));
+// The student list is kept on this laptop (IndexedDB) so opening the admin panel again does not read every
+// student, booklet and reading record from Firebase each time (that used up the free daily reads):
+//   · students, their booklets and phone links: read again after 30 minutes, or with 🔄 Refresh;
+//   · reading records and other-device login tries: read again after 6 hours, or with 🔄 Refresh;
+//   · a student changed from this laptop is fetched again by itself (the dirty list above);
+//   · saved passwords are never kept on the laptop: they are read each time the panel opens.
+// "Forgot password?" requests and teachers' requests are always read fresh.
+const STU_TTL = 30 * 60e3, SLOW_TTL = 6 * 3600e3, STU_DB = "chemo-admin", STU_VER = 1;
+const stuIdb = () => new Promise((ok, no) => { const r = indexedDB.open(STU_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function stuCacheGet() {
+  try { const d = await stuIdb(); return await new Promise(ok => { const q = d.transaction("kv").objectStore("kv").get(`students:${firebaseConfig.projectId}`); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }
+  catch (e) { return null; }
+}
+async function stuCachePut(v) {
+  try { const d = await stuIdb(); await new Promise(ok => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, `students:${firebaseConfig.projectId}`); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; }); } catch (e) {}
+}
+// Firestore dates survive the trip to IndexedDB and back.
+const freeze = v => v instanceof Timestamp ? { __ts: [v.seconds, v.nanoseconds] } : Array.isArray(v) ? v.map(freeze) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, freeze(x)])) : v;
+const thaw = v => v && typeof v === "object" ? (Array.isArray(v) ? v.map(thaw) : v.__ts ? new Timestamp(v.__ts[0], v.__ts[1]) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, thaw(x)]))) : v;
+let stuCache = null, secretsMap = null;
+const updatedLine = () => { const el = $("#stu-fresh"); if (!el || !stuCache) return; const m = Math.round((Date.now() - stuCache.at) / 60e3); el.textContent = m < 1 ? "Updated just now" : `Updated ${m} min ago`; };
+setInterval(updatedLine, 60e3);
+async function loadStudents(force) {
+  const now = Date.now(), me = auth.currentUser && auth.currentUser.uid;
+  let c = force ? null : (stuCache || await stuCacheGet());
+  if (c && (c.v !== STU_VER || c.me !== me)) c = null;
+  const full = !c || now - c.at > STU_TTL, slow = !c || force || now - (c.slowAt || 0) > SLOW_TTL;
+  const dirty = dirtyGet();
+  let users, grants, reading, phoneList, attempts;
+  if (full) {
+    const [u, g] = await Promise.all([getDocs(collection(db, "users")), getDocs(collectionGroup(db, "grants")).catch(e => { console.warn("grants", e); return null; })]);
+    users = u.docs.map(d => ({ id: d.id, d: d.data() }));
+    grants = g ? g.docs.map(d => ({ uid: d.ref.parent.parent.id, ch: d.id, d: d.data() })) : [];
+  } else {
+    users = c.users.map(x => ({ id: x.id, d: thaw(x.d) })); grants = c.grants.map(x => ({ ...x, d: thaw(x.d) }));
+  }
+  if (slow) {
+    reading = await getDocs(collectionGroup(db, "reading")).then(q => q.docs.map(d => ({ uid: d.ref.parent.parent.id, ch: d.id, ...d.data() })))
+      .catch(e => { console.warn("reading", e); return c ? thaw(c.reading) : []; });
+  } else reading = thaw(c.reading);
+  // Students changed from this laptop since the copy was made: only they are read again.
+  const again = full ? [] : [...new Set([...dirty].filter(k => !k.startsWith("phones/")).map(k => k.split("/")[1]))];
+  await Promise.all(again.map(async uid => {
+    const [u, g, r] = await Promise.all([getDoc(doc(db, "users", uid)), getDocs(collection(db, "users", uid, "grants")).catch(() => null), getDocs(collection(db, "users", uid, "reading")).catch(() => null)]);
+    users = users.filter(x => x.id !== uid); if (u.exists()) users.push({ id: uid, d: u.data() });
+    if (g) grants = grants.filter(x => x.uid !== uid).concat(g.docs.map(d => ({ uid, ch: d.id, d: d.data() })));
+    if (r) reading = reading.filter(x => x.uid !== uid).concat(r.docs.map(d => ({ uid, ch: d.id, ...d.data() })));
+  }));
+  // Saved passwords: read once each time the panel opens (never stored on the laptop), then only the changed ones.
+  const secretsAll = !secretsMap || force;
+  if (secretsAll) secretsMap = new Map((await getDocs(collection(db, "secrets")).catch(() => ({ docs: [] }))).docs.map(d => [d.id, d.data().password]));
+  else await Promise.all([...dirty].filter(k => k.startsWith("secrets/")).map(async k => { const uid = k.split("/")[1], d = await getDoc(doc(db, "secrets", uid)).catch(() => null); if (d && d.exists()) secretsMap.set(uid, d.data().password); else if (d) secretsMap.delete(uid); }));
   // Accounts whose chapters moved to a new login stay closed and are left out of every list.
-  students = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(s => !s.movedTo)
+  students = users.map(x => ({ uid: x.id, ...x.d })).filter(s => !s.movedTo)
     .sort((a, b) => ((b.createdAt && b.createdAt.toMillis()) || 0) - ((a.createdAt && a.createdAt.toMillis()) || 0));
   const byUid = new Map(students.map(s => [s.uid, s]));
-  // The rest comes in together (not one after another): free access, reading records, teachers' requests,
-  // saved passwords and "Forgot password?" requests.
+  grants.forEach(g => { const s = byUid.get(g.uid); if (s) (s.grants = s.grants || []).push({ ch: g.ch, ...g.d }); });
+  students.forEach(s => { if (secretsMap.has(s.uid)) s.password = secretsMap.get(s.uid); });
+  readingAll = reading;
+  // Small lists that must be fresh: teachers' requests and "Forgot password?" requests.
   await Promise.all([
-    // Free access of every student at once.
-    getDocs(collectionGroup(db, "grants")).then(q => q.forEach(d => {
-      const s = byUid.get(d.ref.parent.parent.id);
-      if (s) (s.grants = s.grants || []).push({ ch: d.id, ...d.data() });
-    })).catch(e => console.warn("grants", e)),
-    // Every reading record at once: for the graphs and for copy alerts.
-    getDocs(collectionGroup(db, "reading")).then(q => { readingAll = q.docs.map(d => ({ uid: d.ref.parent.parent.id, ch: d.id, ...d.data() })); })
-      .catch(e => { readingAll = []; console.warn("reading", e); }),
     getDocs(collection(db, "teacherRequests")).then(q => { teacherReqs = q.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0)); })
       .catch(e => { teacherReqs = []; console.warn("teacher requests", e); }),
-    // Saved passwords (needs the latest Firestore rules; without them the messages just leave the password out).
-    getDocs(collection(db, "secrets")).then(q => q.forEach(d => { const s = byUid.get(d.id); if (s) s.password = d.data().password; })).catch(() => {}),
-    // "Forgot password?" requests from the login page.
     getDocs(collection(db, "helpAsks")).then(q => { helpAsks = q.docs.map(d => ({ ...d.data(), key: d.id })).sort((a, b) => ((b.at && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis()) || 0)); })
       .catch(() => { helpAsks = []; })
   ]);
   renderTeacherReqs();
-  // Logins tried from another device: counted after the list shows (one small count per student).
-  students.forEach(s => { s.attempts = s.attempts || 0; });
-  Promise.all(students.map(s => getCountFromServer(collection(db, "users", s.uid, "attempts")).then(c => { s.attempts = c.data().count; }).catch(() => {})))
-    .then(() => { if (students.some(s => s.attempts)) renderStudents(); });
+  // Phone links: all of them with a full read (and fixed if wrong), else the copy plus the changed ones.
+  if (!full) {
+    phones = new Map(c.phones || []);
+    await Promise.all([...dirty].filter(k => k.startsWith("phones/")).map(async k => { const ph = k.split("/")[1], d = await getDoc(doc(db, "phones", ph)).catch(() => null); if (d && d.exists()) phones.set(ph, d.data()); else if (d) phones.delete(ph); }));
+  }
+  // What was read is no longer "changed" (a write made meanwhile stays on the list).
+  const left = dirtyGet(); dirty.forEach(k => left.delete(k)); dirtyPut(left);
+  // Logins tried from another device (one small count per student with a phone tied to the ID): every 6 hours.
+  attempts = slow ? null : new Map(c.attempts || []);
+  students.forEach(s => { s.attempts = attempts ? attempts.get(s.uid) || 0 : 0; });
+  const save = () => { stuCache = { v: STU_VER, me, at: full ? now : c.at, slowAt: slow ? now : c.slowAt, users: users.map(x => ({ id: x.id, d: freeze(x.d) })), grants: grants.map(x => ({ ...x, d: freeze(x.d) })), reading: freeze(reading), phones: [...phones], attempts: students.filter(s => s.attempts).map(s => [s.uid, s.attempts]) }; updatedLine(); return stuCachePut(stuCache); };
+  if (slow) Promise.all(students.filter(s => s.deviceId).map(s => getCountFromServer(collection(db, "users", s.uid, "attempts")).then(n => { s.attempts = n.data().count; }).catch(() => {})))
+    .then(() => { if (students.some(s => s.attempts)) { renderStudents(); renderDash(); } save(); });
   studentsLoaded = true;
-  publishReach().catch(e => console.warn("reach", e));
+  if (full) publishReach().catch(e => console.warn("reach", e));
   if (!students.length) $("#new-box").open = true;
   renderStudents();
-  syncPhones().then(renderStudents).catch(ex => console.warn("phones", ex));
+  if (full) syncPhones().then(() => { renderStudents(); save(); }).catch(ex => { console.warn("phones", ex); save(); });
+  else save();
 }
 // ---------- log in with a phone number ----------
 // phones/{10-digit number} = { id, uid }: the reader's login box takes a WhatsApp number instead of the ID.
@@ -5911,7 +5983,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209o" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209p" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
