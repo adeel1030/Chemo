@@ -19,7 +19,7 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
   // ---- helpers
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // Text shown on the page: formulas keep their <sub>/<sup> (CuSO<sub>4</sub>); everything else is plain text.
-  const rich = s => esc(s).replace(/&lt;(\/?)(sub|sup)&gt;/g, "<$1$2>");
+  const rich = s => { const h = esc(s).replace(/&lt;(\/?)(sub|sup)&gt;/g, "<$1$2>"); return A.sylTag ? A.sylTag(h) : h; };
   // Text in titles and descriptions: the tags dropped (CuSO4).
   const plain = s => String(s ?? "").replace(/<\/?(sub|sup)>/g, "");
   const clip = (s, n) => { s = String(s).replace(/\s+/g, " ").trim(); return s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…"; };
@@ -90,7 +90,7 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
   <footer class="foot"><div class="wrap">
     <nav class="classes" aria-label="Study by class">${classes.map(k => `<a href="/${A.classSlug(k)}/">${esc(A.clsName(k))}</a>`).join("")}</nav>
     <p><b>${esc(BRAND)}</b> · ${esc(A.AUTHOR_LINE || "Mohd Adeel Khan, MSc BEd (JMI) | Ph. 9953821875 | chemophile.in")}</p>
-    <p>${esc(A.SPONSOR_LINE || "Book sponsored by Olife Gold Olive Oil")} | ${esc(A.FUNDED_LINE || "Content funded by M A Products India")}</p>
+    <p>${esc(A.SPONSOR_LINE || "Book sponsored by Olife Gold Olive Oil")} · ${esc(A.FUNDED_LINE || "Content funded by M A Products India")}</p>
     <p>${esc(A.COPYRIGHT_LINE || "© 2026 Mohd Adeel Khan. All rights reserved. Copying or sharing without permission is prohibited.")}</p>
     <p><a href="/">Home</a> · <a href="/policies.html#terms">Terms</a> · <a href="/policies.html#refund">Refund</a> · <a href="/policies.html#privacy">Privacy</a></p>
   </div></footer>
@@ -121,6 +121,7 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
       <p class="eyebrow">${esc(brandLine(c))} · ${esc(lab)}</p>
       <h1>${esc(c.title)}</h1>
       ${c.tag ? `<p class="tag">${esc(c.tag)}</p>` : ""}
+      ${c.final && A.finalBadge && A.finalBadge(c) ? `<p class="tag"><b>✅ ${esc(A.finalBadge(c))}</b></p>` : ""}
       <p class="lede">${uni ? "Notes in easy Hinglish by Adeel Sir: every idea explained step by step, with clear diagrams and worked examples." : `Notes in easy Hinglish by ${byWho(c)}: every topic starts with an everyday example, then a clear diagram, then the board answer in English. NCERT section-wise${A.isJeeCls(c.cls) && subjectOf(c) === "Chemistry" ? ", with JEE/NEET extra boxes" : ""}.`}</p>
       ${nums.length ? `<ul class="nums">${nums.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
       <div class="acts">
@@ -135,6 +136,7 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
     <article>
       ${topics.length ? `<h2>What's inside: ${topics.length} topics</h2>
       <ol class="topics">${topics.map(t => `<li><h3>${rich(t.name)}${t.sec ? ` <small>${rich(t.sec)}</small>` : ""}</h3>${t.subs.length ? `<ul>${t.subs.map(s => `<li>${rich(s)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>` : `<h2>About this chapter</h2><p>${esc(c.title)} for ${esc(cn)}, explained in Hinglish with diagrams, solved examples and board answers in English.</p>`}
+      ${c.final && A.finalFeatures ? `<h2>✨ Final edition</h2><p>${esc(A.SYLLABUS_LABEL || "")}</p><ul class="hl">${A.finalFeatures(c).map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
       ${(c.highlights || []).length ? `<h2>Also in this chapter</h2><ul class="hl">${c.highlights.map(h => `<li>${rich(h)}</li>`).join("")}</ul>` : ""}
       ${uni ? "" : `<h2>How every topic is taught</h2>
       <ul class="how"><li><b>Adeel Sir ka example:</b> the idea from something you see every day</li><li><b>A clear, labelled diagram</b> on every page</li><li><b>Exam mein aise likho:</b> the board answer in English, ready to learn</li><li><b>Galti mat karna:</b> the mistakes that cost marks</li><li><b>Ab tumhari baari:</b> questions to try yourself</li></ul>`}

@@ -1125,14 +1125,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209j"></script>
+<script src="js/chapters.js?v=20261209k"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209j";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209k";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -1743,7 +1743,7 @@ async function updateStudyPages() {
     const have = new Map(tree.tree.filter(x => x.type === "blob").map(x => [x.path, x.sha]));
     say("Making the pages from the catalog…");
     const { buildStudy } = await import("./js/study-build.js?v=" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1]);
-    const A = { CHAPTERS: () => CHAPTERS.filter(c => !isHidden(c)), studyPaths, classSlug, clsName, kindOf, isPart, isUni, isJeeCls, KINDS, numIn, chNo, orderN, classList, SAMPLE_BOOKS: () => SAMPLE_BOOKS, BUSINESS, subjectOf, brandLine, typeOf, TYPES, noJeeNeet, BRAND, COPYRIGHT_LINE, SPONSOR_LINE, FUNDED_LINE, AUTHOR_LINE, EDITIONS, editionNote };
+    const A = { CHAPTERS: () => CHAPTERS.filter(c => !isHidden(c)), studyPaths, classSlug, clsName, kindOf, isPart, isUni, isJeeCls, KINDS, numIn, chNo, orderN, classList, SAMPLE_BOOKS: () => SAMPLE_BOOKS, BUSINESS, subjectOf, brandLine, typeOf, TYPES, noJeeNeet, BRAND, COPYRIGHT_LINE, SPONSOR_LINE, FUNDED_LINE, AUTHOR_LINE, EDITIONS, editionNote, finalFeatures, finalBadge, SYLLABUS_LABEL, sylTag };
     const res = buildStudy(A, cat, COVERS, p => have.has(p));
     let oldPages = [];
     if (have.has("tools/study-pages.json")) { try { const b = await api(`git/blobs/${have.get("tools/study-pages.json")}`); oldPages = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.content.replace(/\n/g, "")), c => c.charCodeAt(0)))); } catch (e) {} }
@@ -5317,8 +5317,20 @@ function planImport(list) {
     newBook = { cls: skillCls, name: "Skill Series", label: "Skill Series", for: fr.length ? fr : [9, 10, 11, 12] };
   }
   const clsOf = r => r.cls === "skill" ? skillCls : r.cls;
+  // A chapter's place comes from its Subject column when that names a subject: "10-P1, Political Science" is
+  // Political Science chapter 1 (P alone would be Physics), "10-E1, Economics" is the Social Science Economics.
+  const subjKind = r => {
+    const sb = String(r.subject || "").trim().toLowerCase(); if (!sb || r.type !== "chapter") return null;
+    if (sb === "economics") return +r.cls <= 10 ? "sstEco" : "eco";
+    if (sb === "chemistry") return "chem";
+    return Object.keys(KINDS).find(k => k !== "special" && k !== "sstEco" && KINDS[k].subject.toLowerCase() === sb) || null;
+  };
   const wantKey = r => {
-    if (r.cls !== "skill") { const k = parseKey(r.code); return k && +k.split("-")[0] === +r.cls ? k : null; }
+    if (r.cls !== "skill") {
+      const sk = subjKind(r), num = +((String(r.code).match(/(\d+)\s*$/) || [])[1]);
+      if (sk && num > 0 && num < kindMax(sk)) return `${+r.cls}-${KINDS[sk].from + num}`;
+      const k = parseKey(r.code); return k && +k.split("-")[0] === +r.cls ? k : null;
+    }
     const m = r.code.match(/skill\s*-?\s*([cpmb])\s*(\d+)$/i);
     return m ? `${skillCls}-${KINDS[SKILL_KIND[m[1].toUpperCase()]].from + +m[2]}` : null;
   };
@@ -5352,13 +5364,13 @@ function planImport(list) {
   return { plan, errs, newBook, skillCls, left };
 }
 // The .txt files → info + quiz and question banks by list key, the English pairing list, and errors.
-async function importTexts(files, list) {
+async function importTexts(files, list, quiet) {
   const codes = new Map(list.map(r => [codeOf(r.code), r.code])), info = new Map(), qb = new Map(), pairs = [], errs = [];
   for (const f of files) {
     const t = (await f.text()).replace(/^﻿/, "").replace(/\r/g, "");
     if (!/^\s*###/m.test(t)) {
       t.split("\n").map(l => l.trim()).filter(l => /\.pdf\b/i.test(l)).forEach(l => { const [hi, en] = l.split(/\s*(?:=>|\t|\||,)\s*/); if (hi && en) pairs.push([hi.trim(), en.trim()]); });
-      if (!pairs.length) errs.push(`${f.name}: no "### key" lines and no PDF pairs: nothing to read.`);
+      if (!pairs.length && !quiet) errs.push(`${f.name}: no "### key" lines and no PDF pairs: nothing to read.`);
       continue;
     }
     const isInfo = /^\s*title\s*[:：]/im.test(t), to = isInfo ? info : qb;
@@ -5401,21 +5413,51 @@ function importPdfs(files, list, pairs) {
   if (byName.size !== files.length) errs.push("Two PDFs have the same name.");
   return { pdfs: out, errs };
 }
+// The team's complete zip, opened in this browser (JSZip): its booklet list (.csv), its .txt files and its PDFs,
+// as files the importer reads like chosen ones. A PDF is read from the zip only when it is uploaded.
+let jszipLoad = null;
+const loadJSZip = () => jszipLoad || (jszipLoad = new Promise((ok, no) => {
+  if (window.JSZip) return ok(window.JSZip);
+  const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+  sc.onload = () => ok(window.JSZip); sc.onerror = () => { jszipLoad = null; no(new Error("Could not load the zip reader. Check the internet and try again.")); };
+  document.head.appendChild(sc);
+}));
+async function readZip(file) {
+  const JSZip = await loadJSZip();
+  const zip = await JSZip.loadAsync(file);
+  const out = { list: null, txt: [], pdf: [], other: 0 }, csvs = [];
+  zip.forEach((path, e) => {
+    if (e.dir || /(^|\/)(__MACOSX|\.)/.test(path)) return;
+    const name = path.split("/").pop();
+    const f = { name, path, text: () => e.async("string"), arrayBuffer: () => e.async("arraybuffer") };
+    if (/\.csv$/i.test(name)) csvs.push(f);
+    else if (/\.(txt|md)$/i.test(name)) out.txt.push(f);
+    else if (/\.pdf$/i.test(name)) out.pdf.push(f);
+    else out.other++;
+  });
+  out.list = csvs.find(f => /list/i.test(f.name)) || csvs[0] || null;
+  // A booklet-list saved as .txt (first line "Key,Class,…") is the list too.
+  if (!out.list) for (const f of out.txt) { const t = (await f.text()).replace(/^\uFEFF/, ""); if (/^\s*key\s*[,\t]\s*class/i.test(t)) { out.list = f; out.txt = out.txt.filter(x => x !== f); break; } }
+  return out;
+}
 function importAllDialog() {
   let st = null;
   openDialog("📦 Import all booklets", `
     <p class="cat-sub">Choose the booklet team's files. <b>1)</b> the list (booklet-list.csv). <b>2)</b> all the .txt files: info + quiz, the question banks and english-pairs.txt. <b>3)</b> PDFs, if you have them now (9-S2.pdf, 9-S2 EN.pdf, 9-S2 Sample.pdf): as many as you like, one zip's worth at a time. Each booklet goes to its own class and subject by itself: check the list below, then tap <b>Import</b>.</p>
+    <div class="field imp-zip"><label for="d-imp-zip">📦 Easiest: the complete zip from the team (list + txt files + PDFs in one)</label><input id="d-imp-zip" type="file" accept=".zip,application/zip"><span class="hint">The zip is opened here on this laptop: it is not sent anywhere. Only the booklet pages are uploaded, as always. Use Chrome on a laptop for a big zip.</span></div>
+    <p class="cat-sub" style="margin: 0">Or choose the files one by one:</p>
     <div class="field"><label for="d-imp-list">1) Booklet list (.csv)</label><input id="d-imp-list" type="file" accept=".csv,.txt,text/csv,text/plain"></div>
     <div class="field"><label for="d-imp-txt">2) Info, quiz, question bank and pairing files (.txt)</label><input id="d-imp-txt" type="file" accept=".txt,.md,text/plain" multiple></div>
     <div class="field"><label for="d-imp-pdf">3) PDFs (optional)</label><input id="d-imp-pdf" type="file" accept="application/pdf,.pdf" multiple></div>
+    <label class="cat-check"><input type="checkbox" id="d-imp-final"> <span><b>Final edition</b>: these booklets show the Final edition features on their page (memory tricks, Gen Z examples, logic chains, confusion tables, myth vs fact, CBSE 2026-27 pattern questions, mind map, "Raat ko 5 minute").</span></label>
     <label class="cat-check"><input type="checkbox" id="d-imp-rep"> <span>Upload PDFs again even if that booklet already has one (otherwise they are skipped).</span></label>
     <div id="d-imp-out" class="bulk-list" role="status"></div>`,
     async () => {
       if (!st) throw new Error("Choose the booklet list first.");
       if (st.errs.length) throw new Error(`Fix these first: ${st.errs.slice(0, 3).join(" · ")}`);
-      const { plan, newBook, data, pdfs } = st, rep = dlg.querySelector("#d-imp-rep").checked, out = dlg.querySelector("#d-imp-out");
+      const { plan, newBook, data, pdfs } = st, rep = dlg.querySelector("#d-imp-rep").checked, final = dlg.querySelector("#d-imp-final").checked, out = dlg.querySelector("#d-imp-out");
       const say = t => { out.innerHTML = `<p class="cat-sub"><b>${esc(t)}</b></p>`; };
-      dlg.querySelectorAll("#d-imp-list, #d-imp-txt, #d-imp-pdf, #d-imp-rep, [data-dlg], .dlg-x").forEach(x => { x.disabled = true; });
+      dlg.querySelectorAll("#d-imp-zip, #d-imp-list, #d-imp-txt, #d-imp-pdf, #d-imp-rep, #d-imp-final, [data-dlg], .dlg-x").forEach(x => { x.disabled = true; });
       let lock = null; try { lock = await navigator.wakeLock?.request("screen"); } catch (err) {}
       try {
         say("1/4 · Putting every booklet in its place…");
@@ -5426,6 +5468,12 @@ function importAllDialog() {
             let c = next.chapters.find(x => ckey(x) === o.k);
             if (!c) { if (!o.isNew) return; const [cl, nn] = o.k.split("-").map(Number); c = { cls: cl, n: nn, title: o.r.title, short: "", tag: "", pages: o.r.pages, soon: true, price: {}, mrp: {}, topics: [] }; next.chapters.push(c); }
             c.type = o.r.type; c.code = o.r.code;
+            if (final) {
+              c.final = true;
+              // Final edition question banks and chapters: Board for Social Science, Board + CUET for Commerce.
+              const sb = subjectOf(Object.assign({}, c, { type: c.type }));
+              c.tag = ["Accountancy", "Business Studies"].includes(sb) || (sb === "Economics" && +c.cls >= 11) ? "Board, CUET" : "Board";
+            }
           });
         }, `${plan.length} booklets placed${fresh.length ? ` (${fresh.length} new, Coming soon)` : ""}.`);
         const infos = plan.filter(o => data.get(o.r.code) && (data.get(o.r.code).info || data.get(o.r.code).qs)).map(o => ({ k: o.k, info: data.get(o.r.code).info || null, qs: data.get(o.r.code).qs || null, warns: [], isNew: false }));
@@ -5453,18 +5501,28 @@ function importAllDialog() {
         catSay(`Import done: ${plan.length} booklets (${fresh.length} new), ${infos.length} with info, ${qbs.length} question banks${jobs.length ? `, ${done.length} PDFs uploaded${skipped ? `, ${skipped} skipped (already uploaded)` : ""}` : ""}.${fresh.length ? " New booklets are Coming soon: set the price, then make them Live." : ""}${bad.length ? ` Not uploaded: ${bad.join(", ")}. Choose those PDFs again.` : ""}`, bad.length ? "bad" : "good");
       } finally {
         if (lock) lock.release().catch(() => {});
-        dlg.querySelectorAll("#d-imp-list, #d-imp-txt, #d-imp-pdf, #d-imp-rep, [data-dlg], .dlg-x").forEach(x => { x.disabled = false; });
+        dlg.querySelectorAll("#d-imp-zip, #d-imp-list, #d-imp-txt, #d-imp-pdf, #d-imp-rep, #d-imp-final, [data-dlg], .dlg-x").forEach(x => { x.disabled = false; });
       }
     }, null, { saveLabel: "Import" });
   const out = dlg.querySelector("#d-imp-out");
   async function check() {
-    const lf = dlg.querySelector("#d-imp-list").files[0];
-    if (!lf) { st = null; out.innerHTML = ""; return; }
+    const zf = dlg.querySelector("#d-imp-zip").files[0];
+    let Z = { list: null, txt: [], pdf: [], other: 0 };
+    if (zf) {
+      out.innerHTML = `<p class="cat-sub">Opening the zip (${Math.round(zf.size / 1048576)} MB)…</p>`;
+      Z = await readZip(zf);
+      if (/final/i.test(zf.name)) dlg.querySelector("#d-imp-final").checked = true;
+    }
+    const lf = dlg.querySelector("#d-imp-list").files[0] || Z.list;
+    if (!lf) { st = null; out.innerHTML = zf ? `<p class="msg bad">No booklet list (.csv) in the zip. Choose it in 1) below.</p>` : ""; return; }
     out.innerHTML = `<p class="cat-sub">Reading the files…</p>`;
     const L = listBooklets(await lf.text());
-    const P = planImport(L.list), T = await importTexts([...dlg.querySelector("#d-imp-txt").files], L.list);
-    const F = importPdfs([...dlg.querySelector("#d-imp-pdf").files], L.list, T.pairs);
-    st = { plan: P.plan.filter(o => o.k), newBook: P.newBook, data: T.data, pdfs: F.pdfs, errs: [...L.errs, ...P.errs, ...T.errs, ...F.errs] };
+    const P = planImport(L.list), T = await importTexts([...dlg.querySelector("#d-imp-txt").files, ...Z.txt], L.list, !!zf);
+    const F = importPdfs([...dlg.querySelector("#d-imp-pdf").files, ...Z.pdf], L.list, T.pairs);
+    // From a zip, a PDF that is not a booklet of the list (a map, a poster) is left out, not an error.
+    const skippedPdf = zf ? F.errs.filter(e => /no key from the list/.test(e)) : [];
+    st = { plan: P.plan.filter(o => o.k), newBook: P.newBook, data: T.data, pdfs: F.pdfs, errs: [...L.errs, ...P.errs, ...T.errs, ...F.errs.filter(e => !skippedPdf.includes(e))] };
+    if (zf) st.zipNote = `From the zip: the list ${esc(lf.name)}, ${Z.txt.length} text files, ${Z.pdf.length} PDFs${skippedPdf.length ? ` (${skippedPdf.length} left out: not in the list: ${skippedPdf.slice(0, 5).map(e => esc(e.split(":")[0])).join(", ")}${skippedPdf.length > 5 ? " …" : ""})` : ""}.`;
     const has = code => { const x = T.data.get(code) || {}, p = F.pdfs.get(code) || {};
       return [x.info && "info", x.qs && `quiz ${x.qs.length}`, x.qb && `bank ${x.qb.length}`, p.hi && "PDF", p.en && "EN", p.sample && "Sample"].filter(Boolean).join(" · ") || "—"; };
     const nInfo = st.plan.filter(o => (T.data.get(o.r.code) || {}).info).length, nQb = st.plan.filter(o => (T.data.get(o.r.code) || {}).qb).length;
@@ -5477,12 +5535,13 @@ function importAllDialog() {
     out.innerHTML = `
       ${st.errs.length ? `<div class="msg bad" style="margin: 0 0 8px">${st.errs.length} problem${st.errs.length > 1 ? "s" : ""}:<br>${st.errs.slice(0, 12).map(esc).join("<br>")}${st.errs.length > 12 ? `<br>… and ${st.errs.length - 12} more` : ""}</div>` : ""}
       <p class="msg good" style="margin: 0 0 8px">${st.plan.length} booklets: ${st.plan.length - fresh.length} already on the website, ${fresh.length} new${P.newBook ? ` (and a new book: ${esc(P.newBook.name)} for Class ${P.newBook.for.join(", ")})` : ""} · ${nInfo} with info + quiz · ${nQb} question banks · ${nPdf} PDFs</p>
+      ${st.zipNote ? `<p class="cat-sub">${st.zipNote}</p>` : ""}
       ${P.left.length ? `<p class="cat-sub">On the website but not in this list (nothing changes for them): ${P.left.map(c => `${esc(clsName(c.cls))} · ${esc(c.title)}`).join("; ")}.</p>` : ""}
       <details${fresh.length ? " open" : ""}><summary><b>Where each booklet goes</b> (${st.plan.length})</summary>
         <div class="imp-map">${st.plan.map(o => `<p class="cat-sub"><b>${esc(o.r.code)}</b> → ${name(o)}${o.isNew ? ` <span class="pill">🆕 new</span>` : ""}: ${esc(o.r.title)}${!o.isNew && normTitle(o.was) !== normTitle(o.r.title) ? ` <small>(was: ${esc(o.was)})</small>` : ""} <small>· ${has(o.r.code)}</small></p>`).join("")}</div>
       </details>`;
   }
-  ["#d-imp-list", "#d-imp-txt", "#d-imp-pdf"].forEach(id => dlg.querySelector(id).addEventListener("change", () => check().catch(ex => { out.innerHTML = `<p class="msg bad">${esc(ex.message || String(ex))}</p>`; })));
+  ["#d-imp-zip", "#d-imp-list", "#d-imp-txt", "#d-imp-pdf"].forEach(id => dlg.querySelector(id).addEventListener("change", () => check().catch(ex => { out.innerHTML = `<p class="msg bad">${esc(ex.message || String(ex))}</p>`; })));
 }
 // Hide a whole class, or one subject of a class, from the website (catalog.hide). Nothing is deleted: tick it
 // off again and it is back. Students who already bought a hidden booklet still read it in their library.
@@ -5732,7 +5791,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209j" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209k" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {

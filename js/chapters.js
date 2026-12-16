@@ -209,6 +209,22 @@ const isHiddenCls = cls => HIDE.has(hideKey(cls));
 const isHidden = c => !!c && (isHiddenCls(c.cls) || HIDE.has(hideKey(c.cls, subjectOf(c))));
 const hasStream = cls => +cls === 11 || +cls === 12;
 const inStream = (c, s) => !STREAMS[s] || !c || !(hasStream(c.cls) || isSkill(c.cls)) || STREAMS[s].subjects.includes(subjectOf(c));
+// Social Science and Commerce booklets are made by Adeel Sir's team.
+const TEAM_NOTE = "By Adeel Sir's Team";
+const isTeamKind = k => !!KINDS[k] && (k === "sst" || KINDS[k].group === "sst" || KINDS[k].group === "com");
+// Final edition booklets (catalog chapter.final): the syllabus they follow and what every one of them has.
+const SYLLABUS_LABEL = "CBSE 2026-27 + NCERT reprint 2026-27";
+function finalFeatures(c) {
+  if (!c || !c.final) return [];
+  const sb = subjectOf(c), sst = ["Social Science", "History", "Geography", "Political Science"].includes(sb) || (sb === "Economics" && +c.cls <= 10);
+  return ["🧠 Memory tricks", "📱 Gen Z examples", "🔗 Logic chains", "⚖️ Confusion tables", "❌ Myth vs ✅ fact",
+    sst ? "📝 CBSE 2026-27 pattern questions (80 marks = 4 sections × 20)" : "📝 CBSE 2026-27 board-pattern questions",
+    "🗺️ Mind map", "🌙 \"Raat ko 5 minute\" card", ...(sb === "Geography" ? ["📍 CBSE map items on the Survey of India outline map"] : [])];
+}
+const finalBadge = c => c && c.final && subjectOf(c) === "Accountancy" ? "Every NCERT exercise solved with full working" : "";
+// "(not in CBSE 2026-27)" written after a topic or question: shown as a small grey label. Takes HTML, gives HTML.
+const sylTag = html => String(html == null ? "" : html).replace(/\(\s*not\s+in\s+CBSE\s+2026-27\s*\)/gi,
+  '<span class="syl-out" style="display:inline-block;font-size:.72em;font-weight:600;line-height:1.5;color:#7d7f8f;background:rgba(125,127,143,.14);border-radius:6px;padding:0 6px;white-space:nowrap;vertical-align:middle">not in CBSE 2026-27</span>');
 const noJeeNeet = c => ["Maths", "Social Science", "Accountancy", "Business Studies", "Economics", "History", "Geography", "Political Science"].includes(subjectOf(c));
 // "Chemophile Part 1 (for 11th Class)": the book's name, with "Chemophile" in front exactly once.
 // A university book keeps its own name ("Organic Chemistry Inspired by Clayden").
@@ -542,6 +558,7 @@ function applyCatalog(cat) {
     if (Array.isArray(x.highlights)) c.highlights = x.highlights.filter(Boolean);
     if (Array.isArray(x.cards)) c.cards = x.cards.filter(y => Array.isArray(y) && y[0] && y[1]);
     c.free = !!x.free;
+    if (x.final) c.final = true;
     if (isPart(c)) c.included = x.included !== false;
     if (x.qbank) c.qbank = +x.qbank;
     if (Array.isArray(x.topics) && x.topics.length) c.topics = x.topics.map(t => [cleanWords(t[0]), t[1] || "", +t[2] || 1, cleanWords(t[3] || "")]);

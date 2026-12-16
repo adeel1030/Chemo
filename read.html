@@ -567,7 +567,7 @@
         <p class="hint"><button class="linkish" type="button" data-go-tab="login-form">← Back to log in</button></p>
       </form>
 
-      <p class="hint auth-foot">Don't have the book yet? <a href="index.html#pack">Order here</a> or <a href="index.html#free-sample">read the free sample</a>.<br><a href="policies.html">Terms, refund and privacy policies</a><br><small>© 2026 Mohd Adeel Khan. All rights reserved. Copying or sharing without permission is prohibited.</small></p>
+      <p class="hint auth-foot">Don't have the book yet? <a href="index.html#pack">Order here</a> or <a href="index.html#free-sample">read the free sample</a>.<br><a href="policies.html">Terms, refund and privacy policies</a><br><small>© 2026 Mohd Adeel Khan. All rights reserved. Copying or sharing without permission is prohibited.<br>Book sponsored by Olife Gold Olive Oil · Content funded by M A Products India</small></p>
       <p class="hint auth-foot" data-ios-tip hidden>On iPhone: tap <b>Share</b> then <b>Add to Home Screen</b> to keep Chemophile as an app.</p>
     </div>
   </div>
@@ -722,13 +722,13 @@
   <div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Chapter quiz" hidden><div class="quiz-in" id="quiz-in"></div></div>
 </main>
 
-<script src="js/chapters.js?v=20261209j"></script>
+<script src="js/chapters.js?v=20261209k"></script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209j"></script>
+<script src="js/flipbook.js?v=20261209k"></script>
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, query, where, setDoc, Timestamp, updateDoc, addDoc, collection, onSnapshot, serverTimestamp, writeBatch, increment, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, emailToId, pageId, deviceId, deviceInfo, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209j";
+import { configured, auth, db, ID_PATTERN, idToEmail, emailToId, pageId, deviceId, deviceInfo, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209k";
 import { ADMIN_EMAIL } from "./js/firebase-config.js";
 const isAdminEmail = email => !!(email && ADMIN_EMAIL && email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
 
@@ -2538,8 +2538,8 @@ function renderMyQuiz(keys) {
 }
 const LETTERS = "ABCDEF";
 // "H_2O" → H₂O, "Cu^2+" → Cu²⁺, "x^{-1}" → x⁻¹ (subscript and superscript in questions).
-const chem = t => esc(t).replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^}]*)\}/g, "<sub>$1</sub>")
-  .replace(/\^(\d*[+\-−]|\d+)/g, "<sup>$1</sup>").replace(/_(\d+)/g, "<sub>$1</sub>").replace(/_([A-Za-z])(?![A-Za-z])/g, "<sub>$1</sub>");
+const chem = t => sylTag(esc(t).replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^}]*)\}/g, "<sub>$1</sub>")
+  .replace(/\^(\d*[+\-−]|\d+)/g, "<sup>$1</sup>").replace(/_(\d+)/g, "<sub>$1</sub>").replace(/_([A-Za-z])(?![A-Za-z])/g, "<sub>$1</sub>"));
 const quizTop = () => { const c = findChapter(qz.k) || {}; return `<div class="quiz-top"><b>${qz.mode === "gate" ? `✋ Quick check · ${esc(qz.tname || "")}` : qz.mode === "mis" ? "❌ My mistakes" : `Quiz · ${esc(c.short || c.title || qz.k)}`}</b><button class="x" type="button" data-q="close">Close ✕</button></div>`; };
 async function openQuiz(k) {
   qz = { k, qs: [], i: 0, picks: [] };
@@ -2642,7 +2642,7 @@ function qbBegin() {
 function drawQB() {
   const q = qz.qs[qz.i], n = qz.qs.length, p = qz.picks[qz.i], done = p != null, open = qz.sol[qz.i];
   $("#quiz-in").innerHTML = qbTop() + `<div class="bar"><i style="width: ${Math.round(((qz.i + (done ? 1 : 0)) / n) * 100)}%"></i></div>
-    <div class="qn">Question ${qz.i + 1} of ${n}${q.lv ? ` <span class="lv">${esc(q.lv)}</span>` : ""}${q.tp ? ` <span class="tp">${esc(q.tp)}</span>` : ""}</div><div class="q">${chem(q.q)}</div>
+    <div class="qn">Question ${qz.i + 1} of ${n}${q.lv ? ` <span class="lv">${esc(q.lv)}</span>` : ""}${q.tp ? ` <span class="tp">${sylTag(esc(q.tp))}</span>` : ""}</div><div class="q">${chem(q.q)}</div>
     <div class="opts">${q.o.map((o, j) => `<button class="opt${done ? (j === q.a ? " right" : j === p ? " wrong" : "") : ""}" type="button" data-opt="${j}"${done ? " disabled" : ""}><span class="l">${LETTERS[j]}</span><span>${chem(o)}</span></button>`).join("")}</div>
     ${done ? `<div class="verdict ${p === q.a ? "ok" : "no"}" role="status">${p === q.a ? "✓ Sahi answer!" : `✗ Galat. Sahi answer: ${LETTERS[q.a]}`}</div>
       ${q.why ? `<button class="btn btn-line" type="button" data-q="sol" aria-expanded="${!!open}">${open ? "Hide solution" : "📖 See solution"}</button>${open ? `<div class="why sol">${solHtml(q.why)}</div>` : ""}` : ""}

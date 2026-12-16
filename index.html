@@ -738,6 +738,15 @@ section.block { padding-block: 64px; }
 .sheet-page { margin: 10px 0 0; font-size: .92rem; } .sheet-page a { color: var(--sun); font-weight: 700; }
 .subj-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px auto 0; }
 .subj-tabs:empty { display: none; }
+.com-cards:empty { display: none; }
+.com-cards { max-width: 760px; margin: 14px auto 0; text-align: center; }
+.com-cards h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.com-cards .cc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .com-cards .cc { grid-template-columns: 1fr; } }
+.com-cards button { border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: inherit; border-radius: 16px; padding: 14px 12px; font: inherit; cursor: pointer; text-align: left; display: grid; gap: 2px; }
+.com-cards button:hover { background: rgba(255,255,255,.13); }
+.com-cards button b { font-size: 1.02rem; }
+.com-cards button small { opacity: .75; }
 .subj-tabs button { border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: inherit; border-radius: 999px; padding: 6px 14px; font: 600 .9rem var(--font-body, inherit); cursor: pointer; }
 .subj-tabs button[aria-pressed="true"] { background: var(--sun, #ffd24a); color: #2a2100; border-color: transparent; }
 .tabs { display: inline-flex; flex-wrap: wrap; justify-content: center; max-width: 100%; gap: 4px; padding: 4px; border-radius: 28px; background: var(--surface); border: 1px solid var(--line); margin-top: 24px; }
@@ -1388,6 +1397,7 @@ body {
       <h2 class="sec-title">Choose your <span class="hl">chapters</span></h2>
       <div class="tabs" role="tablist" aria-label="Class" id="cls-tabs"></div>
       <div class="stream-bar" id="stream-bar" role="group" aria-label="Stream"></div>
+      <div class="com-cards" id="com-cards"></div>
       <div class="subj-tabs" id="subj-tabs" role="group" aria-label="Subject"></div>
       <p class="shelf-note" id="shelf-note"></p>
       <div class="skill-strip" id="skill-strip" hidden></div>
@@ -1528,7 +1538,7 @@ body {
     <nav class="foot-study" aria-label="Study by class"><b>Study by class:</b> <a href="class-9/">Class 9 Science</a> <a href="class-10/">Class 10 Science</a> <a href="class-11/">Class 11</a> <a href="class-12/">Class 12</a> <a href="msc/">MSc Organic</a></nav>
     <div><b>Chemophile By Adeel Sir</b> · Mohd Adeel Khan, MSc BEd (JMI) | Ph. 9953821875 | chemophile.in</div>
     <div>© 2026 Mohd Adeel Khan. All rights reserved. Copying or sharing without permission is prohibited.</div>
-    <div>Book sponsored by Olife Gold Olive Oil | Content funded by M A Products India</div>
+    <div>Book sponsored by Olife Gold Olive Oil · Content funded by M A Products India</div>
     <div>Based on the NCERT and CBSE syllabus. Not an NCERT publication. QR codes open free simulations from PhET Interactive Simulations (University of Colorado Boulder).</div>
     <div><a href="mailto:chemhabibs@gmail.com">chemhabibs@gmail.com</a></div>
     <div>M A Products India, 1310B, Near Bada Chaman Wada, Tilak Bazar, Delhi 110006</div>
@@ -1573,7 +1583,7 @@ body {
 </div>
 
 <script>var HIDE_PUBLIC = true;</script>
-<script src="js/chapters.js?v=20261209j"></script>
+<script src="js/chapters.js?v=20261209k"></script>
 <script>
 // The Pakistan syllabus list in the FAQ (js/pk-syllabus.js), loaded the first time it is opened.
 document.addEventListener("toggle", e => {
@@ -1590,7 +1600,7 @@ document.addEventListener("toggle", e => {
 }, true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209j"></script>
+<script src="js/flipbook.js?v=20261209k"></script>
 <script>
 // The admin panel's catalog (chapters, prices, combos, offer) decides what this page sells.
 // It is read from Firestore before the page is drawn; without it (offline, or not set up yet)
@@ -1981,7 +1991,7 @@ function ftQuestion() {
   ftShow(`<h2 id="ft-h">Question <span>${ft.i + 1}</span> of ${ft.qs.length}</h2>
     <div class="ft-bar"><i style="width: ${Math.round(ft.i / ft.qs.length * 100)}%"></i></div>
     ${c ? `<div class="ft-ch">${esc(chShort(c))}: ${esc(nameOf(c))}</div>` : ""}
-    <div class="ft-q">${esc(q.q)}</div>
+    <div class="ft-q">${sylTag(esc(q.q))}</div>
     <div class="ft-opts">${q.o.map((o, i) => `<button type="button" data-ft="${i}">${String.fromCharCode(65 + i)}. ${esc(o)}</button>`).join("")}</div>
     <div id="ft-after"></div>`);
 }
@@ -2015,7 +2025,7 @@ function ftResult() {
     </div>
     ${weak.length ? `<div class="ft-weak"><p class="hint" style="margin: 0">Read these first. Tap one to see its topics:</p>${weak.map(c => `<button type="button" data-ftsheet="${key(c)}">📘 ${esc(chNo(c))}: ${esc(c.title)} →</button>`).join("")}</div>` : ""}
     <details style="margin-top: 14px"><summary style="cursor: pointer; font-weight: 600">See all answers</summary>
-    <div class="ft-review">${ft.qs.map((q, i) => `<div><b>Q${i + 1}.</b> ${esc(q.q)}<br>${ft.picks[i] === q.a ? `<span class="r">✓ ${esc(q.o[q.a])}</span>` : `<span class="w">✗ ${esc(q.o[ft.picks[i]])}</span> · <span class="r">Right: ${esc(q.o[q.a])}</span>`}</div>`).join("")}</div></details>
+    <div class="ft-review">${ft.qs.map((q, i) => `<div><b>Q${i + 1}.</b> ${sylTag(esc(q.q))}<br>${ft.picks[i] === q.a ? `<span class="r">✓ ${esc(q.o[q.a])}</span>` : `<span class="w">✗ ${esc(q.o[ft.picks[i]])}</span> · <span class="r">Right: ${esc(q.o[q.a])}</span>`}</div>`).join("")}</div></details>
     <p class="hint" style="margin-top: 14px">These questions come from the Chemophile ${esc(clsName(ft.cls))} chapters. Sign up free: your details from this test are filled in for you, and a 🎁 surprise gift waits inside.</p>
     <div class="ft-next" style="justify-content: stretch">
       <a class="btn btn-sun" style="flex: 1 1 100%; text-align: center" href="read.html#signup">🎁 Sign up free and open your gift</a>
@@ -2036,7 +2046,7 @@ function renderQotd(c, pool) {
   const ch = q.ch && CHAPTERS.find(x => key(x) === q.ch);
   box.hidden = false;
   box.innerHTML = `<div class="qh"><b>🧠 Aaj ka question</b><span class="streak">${st.streak && (st.day === day || st.day === yday()) ? `🔥 ${st.streak} day${st.streak > 1 ? "s" : ""} in a row` : "A new question every day"}</span></div>
-    <div class="q">${esc(q.q)}</div>${ch ? `<div class="ch">${esc(clsName(c))} · ${esc(chShort(ch))}: ${esc(nameOf(ch))}</div>` : ""}
+    <div class="q">${sylTag(esc(q.q))}</div>${ch ? `<div class="ch">${esc(clsName(c))} · ${esc(chShort(ch))}: ${esc(nameOf(ch))}</div>` : ""}
     <div class="opts">${q.o.map((o, i) => `<button type="button" data-qd="${i}"${done ? " disabled" : ""} class="${done ? (i === q.a ? "ok" : i === done.pick ? "no" : "") : ""}">${String.fromCharCode(65 + i)}. ${esc(o)}</button>`).join("")}</div>
     <div class="after">${done ? qotdAfter(q, done.pick) : ""}</div>`;
   box.onclick = e => {
@@ -2370,7 +2380,7 @@ function soonCover(u) {
 const secOf = x => typeOf(x) !== "chapter" ? "t:" + typeOf(x) : kindOf(x);
 const tabOf = x => typeOf(x) !== "chapter" ? "t:" + typeOf(x) : KINDS[kindOf(x)].group === "sst" ? "sst" : kindOf(x);
 const secRank = s => s.startsWith("t:") ? 5000 + TYPE_ORDER.indexOf(s.slice(2)) : KINDS[s].from;
-const secHead = s => s.startsWith("t:") ? [TYPES[s.slice(2)].head, TYPES[s.slice(2)].note || ""] : [KINDS[s].head, s === "chem" ? "" : KINDS[s].note || ""];
+const secHead = s => s.startsWith("t:") ? [TYPES[s.slice(2)].head, TYPES[s.slice(2)].note || ""] : [KINDS[s].head + (isTeamKind(s) ? ` (${TEAM_NOTE})` : ""), s === "chem" ? "" : KINDS[s].note || ""];
 // A chapter's JEE/NEET extra topics: shown on the chapter's own card when included, as a card when sold on their own.
 const extraOf = c => CHAPTERS.find(x => isPart(x) && x.cls === c.cls && baseN(x.n) === +c.n);
 const extraChips = c => { const x = !isPart(c) && !noJeeNeet(c) && extraOf(c);
@@ -2451,6 +2461,11 @@ function renderShelf() {
   if (!tabs.includes(subj)) subj = "all";
   $("#subj-tabs").innerHTML = tabs.length > 1 ? [["all", "Everything"], ...tabs.map(k => [k, subjLabel(k)])]
     .map(([v, l]) => `<button type="button" data-subj="${v}" aria-pressed="${subj === v}">${esc(l)}</button>`).join("") : "";
+  // Class 11 and 12 Commerce: a card for each subject (Accountancy, Business Studies, Economics) with its booklets.
+  const COM = ["acc", "bst", "eco"], comOf = k => every.filter(x => !x.s && x.tab === k).length;
+  const showCom = hasStream(cls) && subj === "all" && (!stream || /^com/.test(stream)) && COM.some(comOf);
+  $("#com-cards").innerHTML = showCom ? `<h3>${esc(clsName(cls))} Commerce · ${COM.reduce((a, k) => a + comOf(k), 0)} booklets</h3><div class="cc">${COM.filter(comOf).map(k => `<button type="button" data-com-subj="${k}">
+      <b>${KINDS[k].icon} ${esc(KINDS[k].subject)}</b><span>${comOf(k)} booklet${comOf(k) === 1 ? "" : "s"}</span><small>${esc(TEAM_NOTE)}</small></button>`).join("")}</div>` : "";
   const items = every.filter(x => subj === "all" || x.tab === subj);
   const many = new Set(items.map(x => x.sec)).size > 1;
   let lastSec = null;
@@ -2503,6 +2518,7 @@ function renderShelf() {
 $("#stream-bar").addEventListener("click", e => { const b = e.target.closest("[data-stream-pick]"); if (!b) return; setStream(b.dataset.streamPick); subj = "all"; numbers(); renderSubjects(); renderShelf(); meChip(); });
 $("#skill-strip").addEventListener("click", e => { const b = e.target.closest("button[data-cls]"); if (b) setClass(+b.dataset.cls); });
 renderSubjects();
+$("#com-cards").addEventListener("click", e => { const b = e.target.closest("[data-com-subj]"); if (b) { subj = b.dataset.comSubj; saveSiteUI({ subj: { cls, k: subj } }); renderShelf(); } });
 $("#subj-tabs").addEventListener("click", e => { const b = e.target.closest("[data-subj]"); if (b) { subj = b.dataset.subj; saveSiteUI({ subj: { cls, k: subj } }); renderShelf(); } });
 $("#cls-tabs").innerHTML = CLASSES.map(k => {
   const ready = CHAPTERS.filter(c => c.cls === k && !isPart(c)).length;
@@ -2716,10 +2732,10 @@ function openSheet(k, topicId) {
   const on = pack.has(k);
   const topics = c.topics.map(([name, sec, start, subs], i) => {
     const isRev = i === c.topics.length - 1;
-    const subHtml = (subs ? parseSubs(subs) : []).map(s => `<span>${s.name}${s.page ? `&nbsp;<b>${s.page}</b>` : ""}</span>`).join("<i>·</i>");
+    const subHtml = (subs ? parseSubs(subs) : []).map(s => `<span>${sylTag(s.name)}${s.page ? `&nbsp;<b>${s.page}</b>` : ""}</span>`).join("<i>·</i>");
     return `<li class="topic${isRev ? " rev" : ""}" id="t-${k}-${i + 1}" style="--c: var(${TOPIC_COLORS[i % TOPIC_COLORS.length]})">
       <div class="num">${i + 1}</div>
-      <div style="min-width:0"><h5>${name}<span class="sec">${sec}</span></h5><p class="subs">${subHtml}</p></div>
+      <div style="min-width:0"><h5>${sylTag(name)}<span class="sec">${sec}</span></h5><p class="subs">${subHtml}</p></div>
       <span class="start" title="Page number">${start}</span>
     </li>`;
   }).join("");
@@ -2753,8 +2769,11 @@ function openSheet(k, topicId) {
         c.qbank ? `<li>📝 <b>Question bank</b>: ${c.qbank} questions, chapter-wise practice in the app, with the full solution of every question</li>` : "",
         parentC ? `<li>📘 The extra topics of <b>${esc(chNo(parentC))}: ${esc(parentC.title)}</b></li>` : ""].join("");
       return rows ? `<h4 class="sub">Comes with this chapter</h4><ul class="hl-list">${rows}</ul>` : ""; })()}
+    ${c.final ? `<h4 class="sub">✨ Final edition · ${esc(SYLLABUS_LABEL)}</h4>
+    ${finalBadge(c) ? `<p class="tag" style="font-weight:700">✅ ${esc(finalBadge(c))}</p>` : ""}
+    <ul class="hl-list">${finalFeatures(c).map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
     ${(c.highlights || []).length ? `<h4 class="sub">Highlights of this chapter</h4>
-    <ul class="hl-list">${c.highlights.map(h => `<li>${h}</li>`).join("")}</ul>` : ""}
+    <ul class="hl-list">${c.highlights.map(h => `<li>${sylTag(h)}</li>`).join("")}</ul>` : ""}
     ${samples ? `<h4 class="sub">Free sample pages</h4>
     <div class="sample-row">${samples}</div>` : ""}
     ${topics ? `<h4 class="sub">What's in this chapter</h4>
