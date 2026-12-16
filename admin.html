@@ -1108,7 +1108,7 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
           <div class="field"><label for="chap-cls">Class or book</label><select id="chap-cls"></select></div>
           <div class="field" data-kind-f><label for="chap-kind">Subject</label><select id="chap-kind" data-kind-sel></select></div>
           <div class="cat-bookname"><span class="cat-sub" id="chap-book-name"></span></div>
-          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="go-live">🚀 Make Live (tick)</button><details class="tools-menu"><summary class="btn btn-line btn-sm">🧰 More tools ▾</summary><div class="tools-pop"><button class="btn btn-line btn-sm" type="button" data-chap="import-all">📦 Import all (list + info + questions + PDFs)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="hide">🙈 Hide classes / subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button><button class="btn btn-line btn-sm" type="button" data-backup>💾 Backup &amp; restore</button></div></details></div>
+          <div class="actions"><button class="btn btn-sun btn-sm" type="button" data-chap="new-ch">+ Add chapter</button><button class="btn btn-line btn-sm" type="button" data-chap="bulk-up">⬆ Upload booklets (PDF + info + quiz + questions)</button><button class="btn btn-line btn-sm" type="button" data-chap="samples">🎁 Upload free samples</button><button class="btn btn-line btn-sm" type="button" data-chap="go-live">🚀 Make Live (tick)</button><details class="tools-menu"><summary class="btn btn-line btn-sm">🧰 More tools ▾</summary><div class="tools-pop"><button class="btn btn-line btn-sm" type="button" data-chap="import-all">📦 Import all (list + info + questions + PDFs)</button><button class="btn btn-line btn-sm" type="button" data-chap="en-pairs">🔤 English PDFs (pairing list)</button><button class="btn btn-line btn-sm" type="button" data-chap="subjects">📚 Subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="hide">🙈 Hide classes / subjects</button><button class="btn btn-line btn-sm" type="button" data-chap="edit-class">Edit class</button><button class="btn btn-line btn-sm" type="button" data-chap="new-class">+ Add class, university or skill book</button><button class="btn btn-line btn-sm" type="button" data-backup>💾 Backup &amp; restore</button></div></details></div>
         </div>
         <div class="meter" aria-hidden="true"><i id="chap-meter" style="width: 0"></i></div>
         <div class="chips" id="chap-filters" role="group" aria-label="Show"></div>
@@ -1125,14 +1125,14 @@ body { background: var(--d-bg); color: var(--d-ink); -webkit-font-smoothing: ant
   </div>
 </main>
 
-<script src="js/chapters.js?v=20261209m"></script>
+<script src="js/chapters.js?v=20261209n"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc, updateDoc, deleteDoc, collection, getDocs, getDoc, getCountFromServer, serverTimestamp, Timestamp, writeBatch, query, where, arrayUnion, increment, collectionGroup, runTransaction, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, READER_URL } from "./js/firebase-config.js";
-import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209m";
+import { configured, auth, db, ID_PATTERN, idToEmail, pageId, chapterKey, findChapter, esc, loadCatalog } from "./js/fb.js?v=20261209n";
 
 const $ = s => document.querySelector(s);
 const show = id => ["v-loading", "v-setup", "v-login", "v-admin"].forEach(v => { $("#" + v).hidden = v !== id; });
@@ -5604,6 +5604,62 @@ function goLiveDialog() {
   });
   sync();
 }
+// The free samples of many booklets at once: loose PDFs, or the team's zip (only its files with "Sample" in the name,
+// never a full booklet). Each file finds its booklet by the key in its name (10-P1 Sample.pdf, 12-3 sample.pdf);
+// the admin can change any row. A sample has at most 12 pages, so a full booklet chosen by mistake is refused.
+function samplesDialog() {
+  const all = [...CHAPTERS, ...SOON_CHAPTERS].filter(c => !isPart(c)).sort((a, b) => a.cls - b.cls || orderN(a) - orderN(b));
+  const has = k => +((cat.chapters.find(y => ckey(y) === k) || {}).samplePages) || 0;
+  const opts = sel => `<option value="">Choose the booklet…</option>` + [...new Set(all.map(c => c.cls))].map(cls => `<optgroup label="${esc(clsName(cls))}">${all.filter(c => c.cls === cls).map(c => { const k = chapterKey(c); return `<option value="${k}"${k === sel ? " selected" : ""}>${esc(chName(k))}${has(k) ? " (has sample)" : ""}</option>`; }).join("")}</optgroup>`).join("");
+  const stem = n => n.replace(/\.pdf$/i, "").replace(/[\s_-]*\(?\b(free\s*sample|sample)\b\)?/ig, " ").trim();
+  const find = n => { const s = stem(n), c = (cat.chapters || []).find(c => c.code && codeOf(c.code) === codeOf(s)); return c ? ckey(c) : (matchChapter(s) || guessChapter(s) || ""); };
+  let rows = [], skipped = 0;
+  openDialog("🎁 Upload free samples", `
+    <p class="cat-sub">Choose the <b>sample PDFs</b> (8 to 12 pages each), many together, or the team's <b>zip</b>: from a zip only the files with <b>Sample</b> in the name are taken. Each one finds its booklet by its name (<b>10-P1 Sample.pdf</b>, <b>12-3 Sample.pdf</b>); check the list and change a booklet if it is wrong. Anyone can read and download a sample free, so a PDF with more than 12 pages is refused.</p>
+    <div class="field"><label for="d-smp-files">Sample PDFs or zip</label><input id="d-smp-files" type="file" accept="application/pdf,.pdf,.zip,application/zip" multiple></div>
+    <div class="bulk-list" id="d-smp-list" role="status"></div>
+    <label class="cat-check"><input type="checkbox" id="d-smp-rep"> <span>Replace samples already uploaded (otherwise those booklets are skipped).</span></label>`,
+    async () => {
+      if (!rows.length) throw new Error("Choose the sample PDFs first.");
+      read();
+      const miss = rows.filter(r => !r.k); if (miss.length) throw new Error(`Choose the booklet for ${miss[0].f.name}.`);
+      const ks = rows.map(r => r.k); if (new Set(ks).size !== ks.length) throw new Error("Two files are set to the same booklet.");
+      const rep = dlg.querySelector("#d-smp-rep").checked, todo = rows.filter(r => rep || !has(r.k));
+      if (!todo.length) throw new Error('All these booklets have a sample already: tick "Replace" to upload them again.');
+      dlg.querySelectorAll("#d-smp-list select, #d-smp-files, #d-smp-rep, [data-dlg], .dlg-x").forEach(x => { x.disabled = true; });
+      let lock = null; try { lock = await navigator.wakeLock?.request("screen"); } catch (err) {}
+      const ok = [], bad = [];
+      for (const [i, r] of todo.entries()) {
+        const st = r.row.querySelector(".st"); st.style.color = "";
+        try { const n = await uploadExtraPdf(r.k, r.f, "sample", t => { st.textContent = `${i + 1} of ${todo.length} · ${t}`; }); st.textContent = `✓ ${n} pages uploaded`; st.style.color = "var(--good)"; ok.push(r); }
+        catch (ex) { st.textContent = `✗ ${ex.message || ex}`; st.style.color = "var(--bad)"; bad.push(r); }
+      }
+      if (lock) lock.release().catch(() => {});
+      dlg.querySelectorAll("#d-smp-list select, #d-smp-files, #d-smp-rep, [data-dlg], .dlg-x").forEach(x => { x.disabled = false; });
+      renderChapRows();
+      const left = rows.length - todo.length;
+      if (bad.length) throw new Error(`${ok.length} sample${ok.length === 1 ? "" : "s"} uploaded. Not uploaded: ${bad.map(r => r.f.name).join(", ")} (see the red lines).`);
+      catSay(`🎁 ${ok.length} free sample${ok.length === 1 ? "" : "s"} uploaded: ${ok.map(r => keyText(r.k)).join(", ")}.${left ? ` ${left} skipped (they had a sample already).` : ""}`, "good");
+    }, null, { saveLabel: "Upload samples" });
+  const list = dlg.querySelector("#d-smp-list");
+  const read = () => list.querySelectorAll("[data-i]").forEach(el => { const r = rows[+el.dataset.i]; r.row = el; r.k = el.querySelector("select").value; });
+  const draw = () => {
+    list.innerHTML = (skipped ? `<p class="cat-sub">${skipped} full booklet PDF${skipped === 1 ? "" : "s"} in the zip left out (no "Sample" in the name).</p>` : "") + rows.map((r, i) => `<div class="bulk-row" data-i="${i}"><span class="fn">📄 ${esc(r.f.name)}</span><select aria-label="Booklet for ${esc(r.f.name)}">${opts(r.k)}</select><span class="st hint">${r.k && has(r.k) ? `Has a ${has(r.k)}-page sample now` : ""}</span></div>`).join("");
+    rows.forEach((r, i) => { r.row = list.querySelector(`[data-i="${i}"]`); });
+  };
+  dlg.querySelector("#d-smp-files").addEventListener("change", async e => {
+    rows = []; skipped = 0; list.innerHTML = `<p class="cat-sub">Reading…</p>`;
+    try {
+      for (const f of e.target.files) {
+        if (/\.zip$/i.test(f.name)) { const z = await readZip(f); z.pdf.forEach(p => { if (/sample/i.test(p.name)) rows.push({ f: p }); else skipped++; }); }
+        else if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") rows.push({ f });
+      }
+    } catch (ex) { list.innerHTML = `<p class="cat-sub" style="color: var(--bad)">${esc(ex.message || String(ex))}</p>`; return; }
+    rows.sort((a, b) => a.f.name.localeCompare(b.f.name, undefined, { numeric: true })).forEach(r => { r.k = find(r.f.name); });
+    draw();
+  });
+  list.addEventListener("change", e => { if (e.target.matches("select")) { read(); const r = rows[+e.target.closest("[data-i]").dataset.i]; r.row.querySelector(".st").textContent = r.k && has(r.k) ? `Has a ${has(r.k)}-page sample now` : ""; } });
+}
 function hideDialog() {
   const SUBJ_ORDER = ["Chemistry", "Physics", "Biology", "Maths", "Science", "Social Science", "Accountancy", "Business Studies", "Economics"];
   const subjectsIn = cls => {
@@ -5625,7 +5681,7 @@ function hideDialog() {
       renderChapRows();
     });
 }
-$("#t-chapters").addEventListener("click", e => { if (e.target.closest('[data-chap="go-live"]')) goLiveDialog(); if (e.target.closest('[data-chap="bulk-up"]')) bulkUploadDialog(); if (e.target.closest('[data-chap="import-all"]')) importAllDialog(); if (e.target.closest('[data-chap="subjects"]')) subjectsDialog(); if (e.target.closest('[data-chap="hide"]')) hideDialog(); if (e.target.closest('[data-chap="en-pairs"]')) englishPairsDialog(); });
+$("#t-chapters").addEventListener("click", e => { if (e.target.closest('[data-chap="go-live"]')) goLiveDialog(); if (e.target.closest('[data-chap="samples"]')) samplesDialog(); if (e.target.closest('[data-chap="bulk-up"]')) bulkUploadDialog(); if (e.target.closest('[data-chap="import-all"]')) importAllDialog(); if (e.target.closest('[data-chap="subjects"]')) subjectsDialog(); if (e.target.closest('[data-chap="hide"]')) hideDialog(); if (e.target.closest('[data-chap="en-pairs"]')) englishPairsDialog(); });
 // ---------- subjects ----------
 // Chemistry (the book), JEE/NEET special, Physics, Biology and Maths are built in. Up to five more subjects can be
 // added (English, Computer …): each gets its own 40 chapter numbers (881–919 …, SUBJECT_FROMS in js/chapters.js) and prompt letters (9-E1).
@@ -5850,7 +5906,7 @@ $("#chap-rows").addEventListener("click", e => { const b = e.target.closest("[da
 let rdCls = null, bookLibs = null;
 const loadScript = src => new Promise((ok, no) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => no(new Error("The book viewer could not load. Check the internet and try again.")); document.head.append(t); });
 const bookLib = () => bookLibs || (bookLibs = (window.St ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"))
-  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209m" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
+  .then(() => window.Flipbook ? null : loadScript("js/flipbook.js?v=20261209n" + (document.querySelector('script[src*="chapters.js?v="]') || { src: "?v=1" }).src.split("?v=")[1])).catch(ex => { bookLibs = null; throw ex; }));
 const lastPageKey = k => `chemophile-admin-last-${k}`;
 const lastPage = k => { try { return +localStorage.getItem(lastPageKey(k)) || 0; } catch (e) { return 0; } };
 function renderShelf() {
