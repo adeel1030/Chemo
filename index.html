@@ -1583,7 +1583,7 @@ body {
 </div>
 
 <script>var HIDE_PUBLIC = true;</script>
-<script src="js/chapters.js?v=20261209k"></script>
+<script src="js/chapters.js?v=20261209l"></script>
 <script>
 // The Pakistan syllabus list in the FAQ (js/pk-syllabus.js), loaded the first time it is opened.
 document.addEventListener("toggle", e => {
@@ -1600,7 +1600,7 @@ document.addEventListener("toggle", e => {
 }, true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-<script src="js/flipbook.js?v=20261209k"></script>
+<script src="js/flipbook.js?v=20261209l"></script>
 <script>
 // The admin panel's catalog (chapters, prices, combos, offer) decides what this page sells.
 // It is read from Firestore before the page is drawn; without it (offline, or not set up yet)
@@ -1752,11 +1752,15 @@ let stream = STREAMS[store.get("chemophile-stream")] ? store.get("chemophile-str
 const streamOk = c => who === "teacher" || inStream(c, stream);
 const streamKindOk = (kind, k) => who === "teacher" || !STREAMS[stream] || !hasStream(k) || STREAMS[stream].subjects.includes(KINDS[kind].group === "sst" ? "Social Science" : KINDS[kind].subject);
 function setStream(s) { stream = STREAMS[s] ? s : ""; store.set("chemophile-stream", stream); }
+// A Class 11 / 12 student (or dropper) of a stream: the stream decides the subjects everywhere on the page.
+const streamOn = () => who !== "teacher" && !!STREAMS[stream] && (dropper || hasStream(me) || myList.some(hasStream));
+const comStream = () => streamOn() && !STREAMS[stream].sci;
+const subjInStream = sb => !streamOn() || STREAMS[stream].subjects.includes(sb);
 // The chosen class, with the skill books made for it.
 const inMe = c => me ? (+c.cls === me || skillsFor(me).includes(+c.cls)) : myList.length ? withSkills(myList).includes(+c.cls) : true;
 const firsts = () => me ? [me] : myList;
 const MINE = () => CHAPTERS.filter(c => inMe(c) && streamOk(c));
-const subjectsOf = k => [...new Set(CHAPTERS.filter(c => c.cls === k && !isPart(c)).map(kindOf))].filter(x => x !== "special").sort((a, b) => KINDS[a].from - KINDS[b].from);
+const subjectsOf = k => [...new Set(CHAPTERS.filter(c => c.cls === k && !isPart(c) && streamOk(c)).map(kindOf))].filter(x => x !== "special" && streamKindOk(x, k)).sort((a, b) => KINDS[a].from - KINDS[b].from);
 // Words for each school class, from its own syllabus. A pain point names a chapter ("need"); if that chapter is
 // no longer in the catalog the point is left out and a general one takes its place.
 const CLASS_COPY = {
@@ -1812,7 +1816,8 @@ function heroCopy() {
   }
   if (!me) return;
   const C = CLASS_COPY[me] || {}, name = clsName(me), subs = subjectsOf(me), others = subs.filter(k => k !== "chem");
-  put("hero-pill", esc(C.pill || name));
+  if (hasStream(me) && comStream()) { commerceHero(name, subs); return; }
+  put("hero-pill", esc((C.pill || name) + (hasStream(me) && streamOn() ? ` · ${STREAMS[stream].short}` : "")));
   if (C.hook) put("hero-hook", esc(C.hook));
   put("hero-ytag", esc(name));
   put("hero-h1", esc(C.h1 || `No more fear of ${name}.`));
@@ -1827,16 +1832,36 @@ function heroCopy() {
   put("final-p", `Start with the free ${esc(name)} reading. If you like it, build your pack and begin today.`);
   document.title = `Chemophile ${name}: ${C.pill ? C.pill.split(" · ")[0].replace(/^Class \d+ /, "") : "Chemistry"} in Hinglish | Adeel Sir`;
 }
+// Class 11 / 12 Commerce: the hero speaks of Accountancy, Business Studies and Economics (and Maths).
+function commerceHero(name, subs) {
+  const put = (id, html) => { const el = document.getElementById(id); if (el && html != null) el.innerHTML = html; };
+  const st = STREAMS[stream], words = subs.map(k => `${KINDS[k].icon} <b>${esc(KINDS[k].subject)}</b>`);
+  put("hero-pill", esc(`${name} · ${st.label}`));
+  put("hero-hook", esc(`${name} Commerce: ratna nahi, samajhna hai!`));
+  put("hero-ytag", esc(`${name} Commerce`));
+  put("hero-h1", esc(`No more fear of ${name} Commerce.`));
+  put("hero-lede", esc(`${st.note}: every chapter through real Indian business stories, in easy Hinglish, with the board answer in English. Memory tricks, logic chains, confusion tables and CBSE 2026-27 pattern questions, for the Boards and CUET.`));
+  put("hero-subj", words.length ? `${words.join(", ")} for ${esc(name)} Commerce, by Adeel Sir's Team. <a href="#chapters">See chapters →</a>` : `${esc(name)} Commerce booklets are coming soon. <a href="#chapters">See what's planned →</a>`);
+  put("chalk", ["Assets = Liabilities + Capital", "Dr. | Cr.", "GDP = C + I + G + (X − M)", "Profit = Revenue − Cost", "Demand ↑ Price ↑", "Planning → Organising", "MPC + MPS = 1", "Journal → Ledger → Trial Balance"].map((t, i) => `<span style="${CHALK_POS[i % CHALK_POS.length]}">${esc(t)}</span>`).join(""));
+  put("subj-eyebrow", `What's inside for ${esc(name)} Commerce`);
+  put("final-h", `Ready to <span>understand</span> your next ${esc(name)} Commerce chapter?`);
+  put("final-p", `Start with the free ${esc(name)} Commerce reading. If you like it, build your pack and begin today.`);
+  document.title = `Chemophile ${name} Commerce: Accountancy, Business Studies, Economics in Hinglish | Adeel Sir's Team`;
+}
 // The three covers in the hero: books of the student's class, a different subject each where it can.
 const FAN0 = [...document.querySelectorAll("#cover-fan img")].map(i => [i.dataset.cover, i.getAttribute("src")]);
 function heroFan() {
   const imgs = [...document.querySelectorAll("#cover-fan img")];
   let keys = FAN0.map(x => x[0]);
   if (me) {
-    const withCover = CHAPTERS.filter(c => c.cls === me && !isPart(c) && coverOf(c)), picked = [];
-    ["chem", "phy", "bio", "maths", "special"].forEach(k => { const c = withCover.find(x => kindOf(x) === k); if (c && picked.length < 3) picked.push(c); });
+    const withCover = CHAPTERS.filter(c => c.cls === me && !isPart(c) && coverOf(c) && streamOk(c)), picked = [];
+    const order = streamOn() ? [...STREAMS[stream].subjects] : ["Chemistry", "Physics", "Biology", "Maths"];
+    order.forEach(sb => { const c = withCover.find(x => typeOf(x) === "chapter" && subjectOf(x) === sb); if (c && picked.length < 3) picked.push(c); });
     withCover.forEach(c => { if (picked.length < 3 && !picked.includes(c)) picked.push(c); });
     if (picked.length === 3) keys = [picked[1], picked[2], picked[0]].map(c => `${c.cls}-${c.n}`);
+    else if (picked.length && comStream()) keys = [picked[1] || picked[0], picked[2] || picked[0], picked[0]].map(c => `${c.cls}-${c.n}`);
+    // A Commerce student never sees Chemistry covers: with no Commerce cover yet, the fan stays empty.
+    $("#cover-fan").style.visibility = comStream() && !picked.length ? "hidden" : "";
   }
   imgs.forEach((img, i) => {
     img.dataset.cover = keys[i];
@@ -1851,6 +1876,14 @@ function renderPain() {
   const box = $("#pain"), C = CLASS_COPY[me];
   if (!box) return;
   if (!me || !C) { box.innerHTML = HERO0.pain; return; }
+  if (hasStream(me) && comStream()) {
+    box.innerHTML = [["Journal entries confuse me: Dr. kya, Cr. kya?", "Every entry starts with a <b>real Indian business story</b>, so the debit and credit follow from logic, not ratta."],
+      ["Business Studies answers are too long to learn.", "<b>Logic chains</b> and <b>memory tricks</b> turn every answer into points you remember, in the board pattern."],
+      ["Economics graphs and terms get mixed up.", "<b>Confusion tables</b> and <b>myth vs fact</b> boxes put the look-alike ideas side by side."],
+      ["Boards and CUET both? Kaise?", "<b>Question banks</b> for Board and CUET, with the full solution of every question, and a <b>\"Raat ko 5 minute\"</b> card for each chapter."]]
+      .map(([q, p]) => `<div><q>${esc(q)}</q><p>${p}</p></div>`).join("");
+    return;
+  }
   const list = MINE().filter(c => !isPart(c)), solved = list.reduce((a, c) => a + (parseInt(c.solved, 10) || 0), 0);
   const generic = [["I know the concept but can't write it in the exam.", "Every topic has an <b>\"Exam mein aise likho\"</b> box: the board answer in English, on ruled lines, ready to learn."],
     ["Studied everything and still lost marks.", "The <b>\"Galti mat karna\"</b> box points out the mistakes that cost the most marks, before the exam does."],
@@ -1866,7 +1899,7 @@ function faqMe() {
   if (!d) return;
   d.hidden = !me;
   if (!me) return;
-  const name = clsName(me), ready = CHAPTERS.filter(c => c.cls === me && !(isPart(c) && c.included !== false)), soon = UPCOMING.filter(u => u.cls === me);
+  const name = clsName(me), ready = CHAPTERS.filter(c => c.cls === me && !(isPart(c) && c.included !== false) && streamOk(c)), soon = UPCOMING.filter(u => u.cls === me && streamOk(u));
   const kinds = [...new Set([...ready, ...soon].map(kindOf))].sort((a, b) => KINDS[a].from - KINDS[b].from);
   const head = k => k === "special" ? (isJeeCls(me) ? "🏆 Chemistry Plus and extra booklets" : "🎁 Extra booklets") : `${KINDS[k].icon} ${KINDS[k].subject}`;
   d.innerHTML = `<summary>What is there for ${esc(name)}?</summary><p>${ready.length} chapter${ready.length === 1 ? "" : "s"} ready${soon.length ? `, ${soon.length} coming soon` : ""}. Tap any chapter in "Chapters" above to see its topics.</p>
@@ -1933,20 +1966,31 @@ async function ftPool(c) {
   return ftPools[c];
 }
 const ftClasses = () => CLASSES.filter(k => !isUni(k));
+// The subject of a test question (from its chapter, or its chapter number); old questions without a chapter are Chemistry.
+const ftSubOf = q => {
+  const c = q.ch && [...CHAPTERS, ...SOON_CHAPTERS].find(x => key(x) === q.ch); if (c) return subjectOf(c);
+  const [cl, n] = String(q.ch || "").split("-").map(Number);
+  return n > 0 ? subjectOf({ cls: cl, n, title: "" }) : "Chemistry";
+};
+// A class's questions for this student: only the subjects of their stream (Class 11 / 12), and one subject if chosen.
+const ftFor = (pool, cls, sub) => pool.filter(q => { const sb = ftSubOf(q); return (!hasStream(cls) || subjInStream(sb)) && (!sub || sb === sub); });
+const ftSubjects = (pool, cls) => { const n = {}; ftFor(pool, cls, "").forEach(q => { const sb = ftSubOf(q); n[sb] = (n[sb] || 0) + 1; }); return Object.keys(n).filter(sb => n[sb] >= 5).sort((a, b) => (SUBJ_RANK[a] ?? 50) - (SUBJ_RANK[b] ?? 50)); };
+const SUBJ_RANK = { Chemistry: 0, Physics: 1, Biology: 2, Maths: 3, Science: 4, "Social Science": 5, History: 6, Geography: 7, "Political Science": 8, Economics: 9, Accountancy: 10, "Business Studies": 11 };
 let ft = null;
 async function renderFreeTest() {
   const c = me || myList[0] || null, sec = $("#free-test");
-  const pool = c ? await ftPool(c) : [];
+  const pool = c ? ftFor(await ftPool(c), c, "") : [];
   const any = c ? pool.length >= 5 : (await Promise.all(ftClasses().map(ftPool))).some(p => p.length >= 5);
   sec.hidden = !any;
   // The test is the first offer on the page: a card at the top of the hero and the first hero button.
   document.querySelectorAll(".ft-offer, #hero-test").forEach(x => { x.hidden = !any; });
   $("#hero-read").className = any ? "btn btn-ghost" : "btn btn-sun";
   if (!any) { $("#qotd").hidden = true; return; }
-  $("#ft-offer-h").textContent = c ? `${clsName(c)} test: kitna aata hai?` : "Chemistry test: kitna aata hai?";
+  const stw = c && hasStream(c) && streamOn() ? ` ${STREAMS[stream].short}` : "";
+  $("#ft-offer-h").textContent = c ? `${clsName(c)}${stw} test: kitna aata hai?` : "Free test: kitna aata hai?";
   renderQotd(c, pool);
   ftPopLater();
-  $("#ft-intro").textContent = c ? `5 quick questions from your ${clsName(c)} chapters. See your score and the right answers at once.` : "5 quick questions from your class's chapters. See your score and the right answers at once.";
+  $("#ft-intro").textContent = c ? `5 quick questions from your ${clsName(c)}${stw} chapters (choose a subject, or all of them). See your score and the right answers at once.` : "5 quick questions from your class's chapters. See your score and the right answers at once.";
   $("#ft-count").textContent = c ? `${pool.length} questions in the ${clsName(c)} test bank` : "";
 }
 function ftPick(pool) {
@@ -1967,10 +2011,19 @@ function ftDetails() {
       <label>School<input id="ft-school" maxlength="100" autocomplete="organization" value="${esc(saved.school || "")}"></label>
       <label>WhatsApp number<span class="ph-row"><select id="ft-cc" aria-label="Country code"></select><input id="ft-phone" inputmode="tel" autocomplete="tel-national" placeholder="WhatsApp number" value="${esc(phoneParts(saved.phone)[1])}"></span></label>
       <label>Class<select id="ft-cls">${ftClasses().map(k => `<option value="${k}"${+c === k ? " selected" : ""}>${esc(clsName(k))}</option>`).join("")}</select></label>
+      <label>Subject<select id="ft-sub"><option value="">All my subjects</option></select></label>
       <div class="ft-err" id="ft-err" role="alert"></div>
       <button class="btn btn-sun" type="submit">Start the test →</button>
     </form>`);
   ccOptions($("#ft-cc"), phoneParts(saved.phone)[0]);
+  // The subjects of the chosen class (of the student's stream in Class 11 / 12) that have a test.
+  const subs = async () => {
+    const k = +$("#ft-cls").value, list = ftSubjects(await ftPool(k), k), was = $("#ft-sub").value || saved.sub || "";
+    $("#ft-sub").innerHTML = `<option value="">All my subjects${hasStream(k) && streamOn() ? ` (${esc(STREAMS[stream].short)})` : ""}</option>` + list.map(sb => `<option value="${esc(sb)}">${esc(sb)}</option>`).join("");
+    $("#ft-sub").value = list.includes(was) ? was : "";
+    $("#ft-sub").closest("label").hidden = list.length < 2;
+  };
+  $("#ft-cls").addEventListener("change", subs); subs();
   $("#ft-form").addEventListener("submit", async e => {
     e.preventDefault();
     const name = $("#ft-name").value.trim(), school = $("#ft-school").value.trim(), phone = phoneFrom($("#ft-cc").value, $("#ft-phone").value), cls = +$("#ft-cls").value;
@@ -1978,9 +2031,10 @@ function ftDetails() {
     if (name.length < 2) return err("Please write your name.");
     if (school.length < 2) return err("Please write your school's name.");
     if (!phone) return err($("#ft-cc").value === "91" ? "Please write your 10-digit WhatsApp number." : "Please write your WhatsApp number, and check the country code.");
-    store.set("chemophile-tester", { name, school, phone, cls });
-    const pool = await ftPool(cls);
-    if (pool.length < 5) return err(`The ${clsName(cls)} test is not ready yet. Please choose another class.`);
+    const sub = $("#ft-sub").value;
+    store.set("chemophile-tester", { name, school, phone, cls, sub });
+    const pool = ftFor(await ftPool(cls), cls, sub);
+    if (pool.length < 5) return err(sub ? `The ${clsName(cls)} ${sub} test is not ready yet. Please choose another subject.` : `The ${clsName(cls)} test is not ready yet. Please choose another class.`);
     ft = { name, school, phone, cls, qs: ftPick(pool), i: 0, picks: [] };
     ftQuestion();
   });
@@ -2184,12 +2238,12 @@ $("#me-chip").addEventListener("click", openGate);
 function numbers() {
   // Stat chips like the ones on every cover: the number in yellow, then what it counts (for the student's class).
   const mine = MINE(), sum = f => mine.reduce((a, c) => a + (parseInt(c[f], 10) || 0), 0);
-  const jee = !me || isJeeCls(me), bonus = mine.some(c => kindOf(c) === "special");
+  const jee = (!me || isJeeCls(me)) && !comStream(), bonus = mine.some(c => kindOf(c) === "special");
   const items = [
     [mine.filter(c => !isPart(c)).length, me ? `${clsName(me)} chapters ready` : "chapters ready"], [sum("fig"), "figures and diagrams"], [sum("solved"), "solved examples"],
     [sum("practice") + "+", "practice questions"], [Object.keys(SAMPLE_BOOKS).filter(k => inMe({ cls: +k })).length + mine.filter(c => c.free).length, "free books and chapters"],
     ...(mine.some(c => c.qbank) ? [[sum("qbank"), "question bank MCQs with solutions"]] : []),
-    ["", jee ? "JEE/NEET extra boxes" : bonus ? "Bonus: mock test + quick revision" : "Exam mein aise likho boxes"], ["", "QR simulations"], ["", "Board pattern test"]
+    ["", jee ? "JEE/NEET extra boxes" : comStream() ? "Board + CUET question banks" : bonus ? "Bonus: mock test + quick revision" : "Exam mein aise likho boxes"], ...(comStream() ? [["", "Memory tricks + logic chains"]] : [["", "QR simulations"]]), ["", "Board pattern test"]
   ].filter(([v]) => v === "" || parseInt(v, 10) > 0);
   $("#numbers").innerHTML = items.map(([v, l]) => `<span class="chip">${v !== "" ? `<b data-to="${parseInt(v, 10)}" data-suffix="${String(v).replace(/^\d+/, "")}">${v}</b> ` : ""}${l}</span>`).join("");
   // Numbers count up from zero the first time they come into view.
@@ -2219,7 +2273,7 @@ numbers();
 
 // ---------- bento ----------
 function bento() {
-  const sum = f => MINE().reduce((a, c) => a + (parseInt(c[f], 10) || 0), 0), jee = !me || isJeeCls(me);
+  const sum = f => MINE().reduce((a, c) => a + (parseInt(c[f], 10) || 0), 0), jee = (!me || isJeeCls(me)) && !comStream();
   const T = [
     ["t1 w2 h2", "🗣️", "Hinglish mein samjho, English mein likho", "Every idea is explained the way you talk, and every topic gives the board answer in English.", ""],
     ["t2", "🖼️", "Diagrams", "On every page, in colour.", sum("fig") + "+"],
@@ -2228,7 +2282,7 @@ function bento() {
     ["", "🏅", "Quiz + certificate", "Test yourself after each chapter and earn a certificate to share.", ""],
     ["t4 w2", "🔥", "Daily streaks", "15 minutes a day, a ring to fill, a streak to protect. Studying becomes a habit.", ""],
     ["", "📱", "Phone or laptop", "Turns like a real book. Zoom, bookmarks, night and dark mode.", ""],
-    jee ? ["", "🎯", "JEE/NEET extra", "Advanced boxes in every chapter, plus PhET simulations by QR.", ""] : ["", "🎁", "Bonus booklets", "Mock test and quick revision sheets for the exam, plus PhET simulations by QR.", ""]
+    jee ? ["", "🎯", "JEE/NEET extra", "Advanced boxes in every chapter, plus PhET simulations by QR.", ""] : comStream() ? ["", "🧠", "Memory tricks", "Logic chains, confusion tables and a \"Raat ko 5 minute\" card in every chapter.", ""] : ["", "🎁", "Bonus booklets", "Mock test and quick revision sheets for the exam, plus PhET simulations by QR.", ""]
   ];
   $("#bento").innerHTML = T.map(([cls, ic, h, p, big]) => `<div class="tile ${cls}">${cls.includes("t") ? '<span class="glow"></span>' : ""}<div class="ic" aria-hidden="true">${ic}</div>
     <div>${big ? `<div class="big">${big}</div>` : ""}<h3>${h}</h3><p>${p}</p></div></div>`).join("");
@@ -2319,7 +2373,10 @@ document.addEventListener("click", e => {
   g.hidden = !open; b.setAttribute("aria-expanded", String(open));
 });
 function samplesOf(cls) {
-  const b = SAMPLE_BOOKS[cls], free = CHAPTERS.filter(c => c.cls === cls && c.free), name = clsName(cls);
+  // A stream sees only its own subjects: the Chemistry sample book only if Chemistry is in it, and the free
+  // chapters and booklet samples of its subjects.
+  const b = (!hasStream(cls) || subjInStream("Chemistry")) && SAMPLE_BOOKS[cls], free = CHAPTERS.filter(c => c.cls === cls && c.free && streamOk(c)), name = clsName(cls);
+  const own = CHAPTERS.filter(c => c.cls === cls && !c.free && +c.samplePages > 0 && streamOk(c) && (!hasStream(cls) || subjInStream(subjectOf(c)))).slice(0, 6);
   const n = CHAPTERS.filter(c => c.cls === cls && !c.custom).length, cards = [];
   if (b) cards.push(`<div class="sample-card">
     <button class="cv" type="button" data-sample="${cls}" aria-label="Read the ${esc(name)} free sample"><img src="${sampleImg(cls, 1, true)}" alt="" width="360" height="509" loading="lazy"></button>
@@ -2340,6 +2397,15 @@ function samplesOf(cls) {
       <h3>${chNo(c)}: ${esc(c.title)}</h3>
       <p>${[c.pages && `${c.pages} pages`, c.topics.length && `${c.topics.length} topics`].filter(Boolean).join(" · ") || "The complete chapter"}. Sign up free, tick ${esc(name)}, and read it in the app.</p>
       <div class="acts"><a class="btn btn-sun" href="read.html#signup">Sign up and read free</a><button class="btn btn-line" type="button" data-sheet="${key(c)}">See topics</button></div>
+    </div>
+  </div>`));
+  own.forEach(c => cards.push(`<div class="sample-card">
+    <button class="cv" type="button" data-bsample="${key(c)}" aria-label="Free sample of ${esc(chNo(c))}">${coverHtml(c)}</button>
+    <div style="min-width:0">
+      <span class="free-badge">Free sample · ${c.samplePages} pages</span>
+      <h3>${chNo(c)}: ${esc(c.title)}</h3>
+      <p>${esc(subjectOf(c))} · ${[c.pages && `${c.pages} pages in the booklet`, c.topics.length && `${c.topics.length} topics`].filter(Boolean).join(" · ")}. No login needed.</p>
+      <div class="acts"><button class="btn btn-sun" type="button" data-bsample="${key(c)}">Read the free sample</button><button class="btn btn-line" type="button" data-sheet="${key(c)}">See topics</button></div>
     </div>
   </div>`));
   return cards;
@@ -2515,7 +2581,9 @@ function renderShelf() {
   $("#skill-strip").hidden = !$("#skill-strip").innerHTML;
   document.querySelectorAll("#cls-tabs button").forEach(b => b.setAttribute("aria-selected", String(+b.dataset.cls === cls)));
 }
-$("#stream-bar").addEventListener("click", e => { const b = e.target.closest("[data-stream-pick]"); if (!b) return; setStream(b.dataset.streamPick); subj = "all"; numbers(); renderSubjects(); renderShelf(); meChip(); });
+$("#stream-bar").addEventListener("click", e => { const b = e.target.closest("[data-stream-pick]"); if (!b) return; setStream(b.dataset.streamPick); subj = "all";
+  // A new stream changes the whole page: hero words and covers, numbers, free reading, test, pack list.
+  heroCopy(); heroFan(); numbers(); bento(); renderSamples(); renderSubjects(); renderPain(); renderShelf(); renderPick(); faqMe(); meChip(); renderFreeTest(); });
 $("#skill-strip").addEventListener("click", e => { const b = e.target.closest("button[data-cls]"); if (b) setClass(+b.dataset.cls); });
 renderSubjects();
 $("#com-cards").addEventListener("click", e => { const b = e.target.closest("[data-com-subj]"); if (b) { subj = b.dataset.comSubj; saveSiteUI({ subj: { cls, k: subj } }); renderShelf(); } });
@@ -2533,7 +2601,7 @@ document.querySelector(".tabs").addEventListener("click", e => {
 // ---------- pack builder ----------
 function renderPick() {
   $("#pick-list").innerHTML = [...firsts(), ...CLASSES.filter(k => !firsts().includes(k))].map(k => {
-    const list = BUYABLE.filter(c => c.cls === k);
+    const list = BUYABLE.filter(c => c.cls === k && streamOk(c));
     if (!list.length) return "";
     const all = list.every(c => pack.has(key(c)));
     return `<li class="pick-group"><b>${esc(clsName(k))}</b><button class="more-btn" type="button" data-pick-cls="${k}">${all ? "Remove " + esc(clsName(k)) : "All of " + esc(clsName(k))}</button></li>` +
@@ -2543,7 +2611,8 @@ function renderPick() {
       <span>${chShort(c)} · ${esc(nameOf(c))}</span><span class="pp">${v ? `${mrp ? `<s class="mrp">${rupee(mrp)}</s>` : ""}${rupee(v)}${per(fmt)}` : "Ask"}</span></label></li>`;
       }).join("");
   }).join("");
-  $("#pick-all").textContent = pack.size === BUYABLE.length ? "Remove all" : "All chapters";
+  const vis = BUYABLE.filter(streamOk);
+  $("#pick-all").textContent = vis.length && vis.every(c => pack.has(key(c))) ? "Remove all" : "All chapters";
 }
 function renderSummary() {
   const chosen = CHAPTERS.filter(c => pack.has(key(c)));
@@ -2704,14 +2773,14 @@ $("#pick-list").addEventListener("change", e => { if (e.target.dataset.pick) tog
 $("#pick-list").addEventListener("click", e => {
   const b = e.target.closest("[data-pick-cls]");
   if (!b) return;
-  const list = BUYABLE.filter(c => c.cls === +b.dataset.pickCls);
+  const list = BUYABLE.filter(c => c.cls === +b.dataset.pickCls && streamOk(c));
   const all = list.every(c => pack.has(key(c)));
   list.forEach(c => all ? pack.delete(key(c)) : pack.add(key(c)));
   renderShelf(); renderPick(); renderSummary();
 });
 $("#pick-all").addEventListener("click", () => {
-  const all = pack.size === BUYABLE.length;
-  BUYABLE.forEach(c => all ? pack.delete(key(c)) : pack.add(key(c)));
+  const vis = BUYABLE.filter(streamOk), all = vis.every(c => pack.has(key(c)));
+  vis.forEach(c => all ? pack.delete(key(c)) : pack.add(key(c)));
   renderShelf(); renderPick(); renderSummary();
 });
 $("#order-btn").addEventListener("click", e => { if (!pack.size) { e.preventDefault(); location.hash = "pack"; } });
