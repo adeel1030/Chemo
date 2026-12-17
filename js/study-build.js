@@ -66,6 +66,8 @@ export function buildStudy(A, cat, covers, has = () => false, today = new Date()
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="author" content="Mohd Adeel Khan (Adeel Sir)">
   <meta name="theme-color" content="${col}">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/logo/icon-96.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/logo/icon-192.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/logo/icon-32.png">
   <link rel="apple-touch-icon" href="/assets/logo/apple-touch-icon.png">
   <meta property="og:type" content="article">
