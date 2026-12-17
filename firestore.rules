@@ -143,6 +143,11 @@ service cloud.firestore {
         && request.resource.data.lastSeenAt == request.time
         && awake(resource.data)
       ) || (
+        // The time they last opened booklets with a promo code (the admin panel then reads their booklets again).
+        signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['codeAt'])
+        && request.resource.data.codeAt == request.time
+      ) || (
         // A paused student asks the admin to make the ID active again.
         signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wakeAsk'])
@@ -328,6 +333,10 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
     match /{path=**}/reading/{ch} {
+      allow read: if isAdmin();
+    }
+    // How many tries from another device there are in all: the admin counts each student's only when this changes.
+    match /{path=**}/attempts/{id} {
       allow read: if isAdmin();
     }
     // Every student's quiz scores at once, for the admin's "who scored what" list.
